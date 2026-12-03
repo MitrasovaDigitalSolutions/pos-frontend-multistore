@@ -512,8 +512,8 @@ function CheckoutContent() {
                 <PastTransactionsDialog
                     open={isPastTransactionsOpen}
                     onOpenChange={setIsPastTransactionsOpen}
-                    onReprint={(uid) => {
-                        state.handleReprint(uid);
+                    onReprint={(target) => {
+                        state.handleReprint(target);
                         setIsPastTransactionsOpen(false);
                     }}
                     lastTransactionId={state.lastTransactionId}

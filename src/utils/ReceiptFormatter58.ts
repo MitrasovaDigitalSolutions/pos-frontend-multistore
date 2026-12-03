@@ -1,26 +1,23 @@
-export interface ReceiptRawItem {
-    nama_produk?: string;
-    kuantitas?: number;
-    harga_satuan?: number;
-    harga_grosir?: number | null;
-    min_qty_grosir?: number | null;
-    diskon_item?: number | null;
-    [key: string]: unknown;
-}
+import type {
+    NormalizedCompoundedItem,
+    NormalizedReceiptData,
+    NormalizedReceiptItem,
+} from "@/features/printer/types/receipt.types";
+import {
+    computeItemWholesaleDiscount,
+    extractCompoundedItems,
+} from "@/features/printer/utils/receipt-normalizer";
 
-export interface ReceiptProcessedItem extends ReceiptRawItem {
+export type ReceiptRawItem = NormalizedReceiptItem;
+
+export interface ReceiptProcessedItem extends NormalizedReceiptItem {
     qty: number;
     isWholesaleActive: boolean;
     wholesaleQty: number;
     totalSavings: number;
 }
 
-export interface ReceiptData {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sale: Record<string, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    setting: Record<string, any>;
-}
+export type ReceiptData = NormalizedReceiptData;
 
 const money = (value: number | string) =>
     new Intl.NumberFormat("id-ID", {
@@ -66,10 +63,11 @@ export function buildReceipt58(data: ReceiptData): string {
             qty >= minQty;
 
         const wholesaleQty = isWholesaleActive && minQty ? Math.floor(qty / minQty) * minQty : 0;
-        const normalQty = qty - wholesaleQty;
-        const totalSavings = isWholesaleActive
-            ? Math.max(0, qty * normalPrice - (wholesaleQty * (hGrosir ?? 0) + normalQty * normalPrice))
+        const computedSavings = isWholesaleActive
+            ? computeItemWholesaleDiscount(qty, normalPrice, hGrosir, minQty)
             : 0;
+        const explicitDiscount = Number(item.diskon_item || 0);
+        const totalSavings = explicitDiscount > 0 ? explicitDiscount : computedSavings;
 
         return { ...item, qty, isWholesaleActive, wholesaleQty, totalSavings };
     });
@@ -231,7 +229,7 @@ ${
 </div>
 
 <div class="row">
-    <span class="trx">${sale.nomor_transaksi}</span>
+    <span class="trx">${sale.nomor_transaksi ?? sale.uid ?? "-"}</span>
     <span class="date">${formatDate(sale.tanggal_transaksi || sale.created_at)}</span>
 </div>
 
@@ -258,11 +256,11 @@ ${items.map((item: ReceiptProcessedItem) => `
     </div>
 
     ${
-        item.diskon_item && item.diskon_item > 0
+        item.totalSavings > 0
             ? `
     <div class="item-detail" style="font-weight:bold">
         <span>*Potongan Grosir :</span>
-        <span>-${money(item.diskon_item)}</span>
+        <span>-${money(item.totalSavings)}</span>
     </div>`
             : ""
     }
@@ -271,22 +269,14 @@ ${items.map((item: ReceiptProcessedItem) => `
 
 ${
     (() => {
-        const compoundedList = Array.isArray(sale.compounded_items) && sale.compounded_items.length > 0
-            ? sale.compounded_items
-            : Array.isArray(sale.prescriptions) && sale.prescriptions.length > 0
-                ? sale.prescriptions
-                : Array.isArray(sale.prescription_histories) && sale.prescription_histories.length > 0
-                    ? sale.prescription_histories
-                    : Array.isArray(sale.prescriptionHistories) && sale.prescriptionHistories.length > 0
-                        ? sale.prescriptionHistories
-                        : [];
+        const compoundedList: NormalizedCompoundedItem[] = extractCompoundedItems(sale);
 
         if (compoundedList.length === 0) return "";
 
-        return compoundedList.map((comp: Record<string, unknown>) => {
+        return compoundedList.map((comp) => {
             const ingredients = Array.isArray(comp.ingredients) ? comp.ingredients : [];
             const ingredientNames = ingredients
-                .map((i: Record<string, unknown>) => (i.nama_produk as string) || (i.product as Record<string, unknown>)?.nama as string)
+                .map((i) => i.nama_produk || i.product?.nama)
                 .filter(Boolean)
                 .join(", ");
 
@@ -327,7 +317,7 @@ ${
         ? `
 <div class="total-row">
     <span>Diskon:</span>
-    <span>- ${money(sale.diskon)}</span>
+    <span>- ${money(sale.diskon ?? 0)}</span>
 </div>`
         : ""
 }
@@ -337,7 +327,7 @@ ${
         ? `
 <div class="total-row">
     <span>Diskon Grosir:</span>
-    <span>- ${money(sale.diskon_grosir)}</span>
+    <span>- ${money(sale.diskon_grosir ?? 0)}</span>
 </div>`
         : ""
 }
@@ -347,7 +337,7 @@ ${
         ? `
 <div class="total-row">
     <span>Pajak:</span>
-    <span>${money(sale.pajak)}</span>
+    <span>${money(sale.pajak ?? 0)}</span>
 </div>`
         : ""
 }
@@ -372,7 +362,7 @@ hasCardDp
 ? `
 <div class="total-row" style="font-weight:bold">
     <span>DP Transfer:</span>
-    <span>${money(sale.card_amount)}</span>
+    <span>${money(sale.card_amount ?? 0)}</span>
 </div>
 
 <div class="card-note">

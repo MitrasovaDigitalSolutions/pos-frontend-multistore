@@ -9,12 +9,9 @@ import { useTransactionDetail, useVoidTransaction } from "../api/transactions-ap
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { toast } from "sonner";
-import PrinterService from "@/services/printer.service";
 import axios from "axios";
-import { buildReceipt58 } from "@/utils/ReceiptFormatter58";
-import { buildReceiptMobileApp58 } from "@/utils/ReceiptMobileApp58";
-import { useSettingsStore } from "@/stores/settings-store";
-import { usePrinterStore } from "@/stores/printer-store";
+import { normalizeSaleToReceiptData } from "@/features/printer/utils/receipt-normalizer";
+import { printSaleReceipt } from "@/features/printer/utils/receipt-print-orchestrator";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query-keys";
 import { useAppPreset } from "@/features/license/hooks/use-app-preset";
@@ -107,8 +104,6 @@ export function TransactionDetailPage({ transactionId }: TransactionDetailPagePr
         : realTransaction;
     const isLoading = !isDummy && isRealLoading;
     const error = !isDummy && realError;
-    const getSetting = useSettingsStore((state) => state.getSetting);
-    const { printerId } = usePrinterStore();
     const [isVoidDialogOpen, setIsVoidDialogOpen] = useState(false);
 
     const voidMutation = useVoidTransaction();
@@ -143,22 +138,12 @@ export function TransactionDetailPage({ transactionId }: TransactionDetailPagePr
     const formattedDate = format(date, "dd MMMM yyyy, HH:mm", { locale: localeId });
 
     const handlePrint = async () => {
-        if (transaction?.uid) {
-            const toastId = toast.success("Mencetak struk...");
-            const { data } = await axios.get(`/api/proxy/v1/transactions-print/${transaction.uid}`);
-
-            // const receipt = buildReceipt(data);
-            const isFlutter = typeof window !== "undefined" && typeof window.FlutterBridge?.postMessage === "function";
-            const receipt = isFlutter ? buildReceiptMobileApp58(data) : buildReceipt58(data);
-            const printerName = printerId || getSetting("printer_id") || "EPSON LX-310 ESC/P";
-            await PrinterService.print(printerName, receipt);
-
-            setTimeout(() => {
-                toast.dismiss(toastId);
-            }, 3000);
-        } else {
+        if (!transaction?.uid) {
             toast.error("Gagal mencetak struk: ID transaksi tidak ditemukan.");
+            return;
         }
+        const receiptData = normalizeSaleToReceiptData(transaction);
+        await printSaleReceipt(receiptData);
     };
 
     const handleVoid = (reason: string) => {

@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { IconCircleCheck, IconPrinter } from "@tabler/icons-react";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import type { Receipt } from "../types";
+import type { ReprintTarget } from "@/features/printer/types/receipt.types";
+import { normalizeSaleToReceiptData } from "@/features/printer/utils/receipt-normalizer";
+import { printSaleReceipt } from "@/features/printer/utils/receipt-print-orchestrator";
 import { Scrollable } from "@/components/ui/scrollable";
 import { useSettingsStore } from "@/stores/settings-store";
 import { formatDate } from "@/lib/date-utils";
@@ -15,7 +18,7 @@ interface ReceiptDialogProps {
     receipt: Receipt | null;
     cashierName: string;
     onNewTransaction: () => void;
-    onReprint?: (uid?: string) => void;
+    onReprint?: (target?: ReprintTarget) => void;
 }
 
 export function ReceiptDialog({
@@ -228,17 +231,12 @@ export function ReceiptDialog({
                 <Button
                     variant="outline"
                     onClick={() => {
-                        if (receipt?.uid) {
-                            if (onReprint) {
-                                onReprint(String(receipt.uid));
-                            } else {
-                                const isOfflineTx = String(receipt.uid).startsWith("OFFLINE-");
-                                if (isOfflineTx) {
-                                    window.print();
-                                } else {
-                                    window.open(`/api/proxy/v1/transactions-print/${receipt.uid}`, "_blank");
-                                }
-                            }
+                        if (!receipt) return;
+                        if (onReprint) {
+                            onReprint(receipt);
+                        } else {
+                            const normalized = normalizeSaleToReceiptData(receipt, { cashierName });
+                            void printSaleReceipt(normalized);
                         }
                     }}
                     className="border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs h-11 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"

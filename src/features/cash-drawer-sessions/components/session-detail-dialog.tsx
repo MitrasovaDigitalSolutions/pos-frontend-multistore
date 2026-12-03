@@ -163,6 +163,7 @@ export function SessionDetailDialog({
                     </div>
                     <CloseShiftForm
                         sessionId={session.uid}
+                        activeSession={session}
                         expectedCash={session.expected_cash}
                         onSuccess={() => {
                             setIsClosingShift(false);

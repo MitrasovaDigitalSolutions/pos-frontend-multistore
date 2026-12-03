@@ -143,14 +143,14 @@ export function useSettingsForm() {
         setQzError(null);
         try {
             const list = await PrinterService.findAllPrinters();
-            const isFlutter = typeof window !== "undefined" && typeof window.FlutterBridge?.postMessage === "function";
+            const isFlutter = PrinterService.isFlutter();
             const options = list.map((p: PrinterDevice) => ({
                 value: isFlutter ? p.id! : p.name,
                 label: p.name,
             }));
 
             // Preserve currently saved printer_id in options
-            if (printerId && !list.some((p: PrinterDevice) => p.name === printerId)) {
+            if (printerId && !list.some((p: PrinterDevice) => (isFlutter ? p.id : p.name) === printerId)) {
                 options.push({ value: printerId, label: `${printerId} (Tidak Ditemukan)` });
             }
 
