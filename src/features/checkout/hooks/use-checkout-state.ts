@@ -1,8 +1,18 @@
 "use client";
 
 import { lookupBarcode } from "@/features/checkout/api/checkout-api";
-import type { CartItem, HoldTransaction, Receipt, ReceiptItem } from "@/features/checkout/types";
+import type { CartItem, HoldTransaction, Receipt } from "@/features/checkout/types";
 import type { Product } from "@/features/master/products/types";
+import type { Transaction } from "@/features/transactions/types";
+import type { ReprintTarget } from "@/features/printer/types/receipt.types";
+import {
+    hasPrintableItems,
+    loadLastReceiptCache,
+    normalizeSaleToReceiptData,
+    saveLastReceiptCache,
+} from "@/features/printer/utils/receipt-normalizer";
+import { printSaleReceipt } from "@/features/printer/utils/receipt-print-orchestrator";
+import { apiGetData } from "@/shared/api/api-client";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { useCheckoutStore } from "@/stores/checkout-store";
 import { useSession } from "next-auth/react";
@@ -18,10 +28,7 @@ import {
     getBatchExpiryMeta,
     getPrimaryFefoBatch,
 } from "@/features/checkout/utils/batch-utils";
-import { buildReceipt58 } from "@/utils/ReceiptFormatter58";
-import printerService from "@/services/printer.service";
 import { formatDate } from "@/lib/date-utils";
-import axios from "axios";
 
 import { useActiveStoreStore } from "@/stores/active-store-store";
 import { useAppPreset } from "@/features/license/hooks/use-app-preset";
@@ -35,7 +42,6 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
     const router = useAppRouter();
     const { data: session, update } = useSession();
     const user = session?.user;
-    const getSetting = useSettingsStore((state) => state.getSetting);
     const activeStoreUid = useActiveStoreStore((state) => state.activeStoreUid);
 
     const isOnline = useNetworkStatus();
@@ -405,93 +411,31 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
         }
     }, [storeHoldList, removeHoldTransaction, activeRecallId, addHoldTransaction, namaTransaksi, reloadLocalProducts]);
 
-    const printOnlineReceipt = useCallback(async (uid: string) => {
-        const printerName = getSetting("printer_id");
-        if (!printerName) {
-            toast.warning("Printer belum dikonfigurasi! Membuka menu Pengaturan...");
-            setIsSettingsOpen(true);
-            return;
-        }
+    const printOfflineReceiptByUid = useCallback(
+        async (uid: string, onMissingPrinter: () => void) => {
+            try {
+                const clientUid = uid.startsWith("OFFLINE-") ? uid.replace("OFFLINE-", "") : uid;
+                const record = await db.offlineTransactions.get(clientUid);
+                if (!record || !record.receiptData) {
+                    toast.error("Data transaksi offline tidak ditemukan.");
+                    return;
+                }
 
-        const toastId = toast.success("Mencetak struk...");
-        try {
-            const { data } = await axios.get(`/api/proxy/v1/transactions-print/${uid}`);
-            const receiptText = buildReceipt58(data);
-            await printerService.print(printerName, receiptText);
-        } catch (err) {
-            console.error("Gagal mencetak struk:", err);
-            toast.error("Gagal mencetak struk. Pastikan Print Service aktif.");
-        } finally {
-            setTimeout(() => {
-                toast.dismiss(toastId);
-            }, 3000);
-        }
-    }, [getSetting]);
-
-    const printOfflineReceipt = useCallback(async (uid: string) => {
-        const printerName = getSetting("printer_id");
-        if (!printerName) {
-            toast.warning("Printer belum dikonfigurasi! Membuka menu Pengaturan...");
-            setIsSettingsOpen(true);
-            return;
-        }
-
-        const toastId = toast.success("Mencetak struk offline...");
-        try {
-            const clientUid = uid.startsWith("OFFLINE-") ? uid.replace("OFFLINE-", "") : uid;
-            const record = await db.offlineTransactions.get(clientUid);
-            if (!record || !record.receiptData) {
-                toast.error("Data transaksi offline tidak ditemukan.");
-                return;
+                const normalized = normalizeSaleToReceiptData(record.receiptData, {
+                    cashierName: user?.name || "Kasir Offline",
+                    createdAt: record.timestamp || new Date().toISOString(),
+                });
+                await printSaleReceipt(normalized, {
+                    onMissingPrinter,
+                    loadingMessage: "Mencetak struk offline...",
+                });
+            } catch (err) {
+                console.error("Gagal mencetak struk offline:", err);
+                toast.error("Gagal memuat transaksi offline untuk dicetak.");
             }
-
-            const receiptData = record.receiptData;
-
-            // Prepare items with subtotal computed (since buildReceipt expects item.subtotal)
-            const formattedItems = (receiptData.items || []).map((item: ReceiptItem) => ({
-                ...item,
-                subtotal: item.harga_satuan * item.kuantitas,
-            }));
-
-            // Prepare the sale object matching ReceiptData.sale
-            const sale = {
-                uid: receiptData.uid,
-                nomor_transaksi: receiptData.uid,
-                nama_transaksi: receiptData.nama_transaksi,
-                created_at: record.timestamp || new Date().toISOString(),
-                user: {
-                    name: user?.name || "Kasir Offline",
-                },
-                member: receiptData.member,
-                metode_pembayaran: receiptData.metode_pembayaran,
-                subtotal: receiptData.subtotal,
-                diskon: receiptData.diskon || 0,
-                total: receiptData.total,
-                nominal_bayar: receiptData.nominal_bayar || 0,
-                kembalian: receiptData.kembalian || 0,
-                cash_received: receiptData.cash_received || 0,
-                debt_amount: receiptData.debt_amount || 0,
-                items: formattedItems,
-            };
-
-            const setting = {
-                app_name: getSetting("app_name", "Mitrasova POS"),
-                app_address: getSetting("app_address", "Indonesia"),
-                app_phone: getSetting("app_phone", ""),
-            };
-
-            const receiptText = buildReceipt58({ sale, setting });
-            await printerService.print(printerName, receiptText);
-
-        } catch (err) {
-            console.error("Gagal mencetak struk offline:", err);
-            toast.error("Gagal mencetak struk offline. Pastikan Print Service aktif.");
-        } finally {
-            setTimeout(() => {
-                toast.dismiss(toastId);
-            }, 3000);
-        }
-    }, [getSetting, user]);
+        },
+        [user]
+    );
 
     const handleNewTransaction = () => {
         clearCart();
@@ -531,19 +475,100 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
         toast.error("Semua transaksi hold telah dihapus.");
     }, [clearHoldList]);
 
-    const handleReprint = useCallback((uid?: string) => {
-        const targetId = uid || lastTransactionId;
-        if (targetId) {
-            const isOfflineTx = String(targetId).startsWith("OFFLINE-");
-            if (isOfflineTx) {
-                printOfflineReceipt(String(targetId));
-            } else {
-                printOnlineReceipt(String(targetId));
+    const handleReprint = useCallback(
+        async (target?: ReprintTarget) => {
+            const onMissingPrinter = () => setIsSettingsOpen(true);
+
+            // 1. Pre-normalized receipt data
+            if (typeof target === "object" && target !== null && "sale" in target && "setting" in target) {
+                await printSaleReceipt(target, { onMissingPrinter });
+                return;
             }
-        } else {
-            toast.error("Tidak ada transaksi yang dapat dicetak ulang.");
-        }
-    }, [lastTransactionId, printOfflineReceipt, printOnlineReceipt]);
+
+            // 2. Full Transaction / Receipt object passed directly from ReceiptDialog or PastTransactionsDialog
+            if (typeof target === "object" && target !== null) {
+                if (hasPrintableItems(target)) {
+                    const normalized = normalizeSaleToReceiptData(target, {
+                        cashierName: user?.name || "Kasir",
+                    });
+                    await printSaleReceipt(normalized, { onMissingPrinter });
+                    return;
+                }
+
+                if (target.uid) {
+                    if (String(target.uid).startsWith("OFFLINE-")) {
+                        await printOfflineReceiptByUid(String(target.uid), onMissingPrinter);
+                        return;
+                    }
+                    try {
+                        const fullTx = await apiGetData<Transaction>(`/v1/transactions/${target.uid}`);
+                        const normalized = normalizeSaleToReceiptData(fullTx, {
+                            cashierName: user?.name || "Kasir",
+                        });
+                        await printSaleReceipt(normalized, { onMissingPrinter });
+                    } catch (err) {
+                        console.error("Gagal memuat detail transaksi untuk reprint:", err);
+                        toast.error("Gagal memuat detail transaksi untuk dicetak.");
+                    }
+                    return;
+                }
+            }
+
+            // 3. String UID or undefined (F4 / "Cetak Terakhir" / offline UID)
+            const targetId =
+                typeof target === "string" && target.trim().length > 0
+                    ? target
+                    : lastTransactionId;
+
+            if (!targetId) {
+                const cached = loadLastReceiptCache();
+                if (cached && hasPrintableItems(cached.sale)) {
+                    await printSaleReceipt(cached, { onMissingPrinter });
+                    return;
+                }
+                toast.error("Tidak ada transaksi yang dapat dicetak ulang.");
+                return;
+            }
+
+            if (String(targetId).startsWith("OFFLINE-")) {
+                await printOfflineReceiptByUid(String(targetId), onMissingPrinter);
+                return;
+            }
+
+            if (receipt && String(receipt.uid) === String(targetId) && hasPrintableItems(receipt)) {
+                const normalized = normalizeSaleToReceiptData(receipt, {
+                    cashierName: user?.name || "Kasir",
+                });
+                await printSaleReceipt(normalized, { onMissingPrinter });
+                return;
+            }
+
+            const cached = loadLastReceiptCache();
+            if (
+                cached &&
+                String(cached.sale.uid) === String(targetId) &&
+                hasPrintableItems(cached.sale)
+            ) {
+                await printSaleReceipt(cached, { onMissingPrinter });
+                return;
+            }
+
+            // Safety fallback for older transactions not in memory/cache:
+            // fetch standard REST detail via apiClient (carries X-Store-UID), then print 100% FE.
+            try {
+                const fullTx = await apiGetData<Transaction>(`/v1/transactions/${targetId}`);
+                const normalized = normalizeSaleToReceiptData(fullTx, {
+                    cashierName: user?.name || "Kasir",
+                });
+                saveLastReceiptCache(normalized);
+                await printSaleReceipt(normalized, { onMissingPrinter });
+            } catch (err) {
+                console.error("Gagal memuat detail transaksi untuk reprint:", err);
+                toast.error("Gagal memuat detail transaksi untuk dicetak.");
+            }
+        },
+        [lastTransactionId, printOfflineReceiptByUid, receipt, user]
+    );
 
     const optionsRef = useRef(options);
     useEffect(() => {

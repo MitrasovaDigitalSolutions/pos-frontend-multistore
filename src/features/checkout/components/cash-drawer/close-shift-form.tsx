@@ -26,14 +26,13 @@ import {
     type CloseCashDrawerInput,
 } from "../../schemas/cash-drawer-schema";
 import { db } from "@/lib/db";
-import axios from "axios";
-import { useSettingsStore } from "@/stores/settings-store";
-import { usePrinterStore } from "@/stores/printer-store";
-import PrinterService from "@/services/printer.service";
-import { buildCashDepositText } from "@/utils/ReceiptCashierSession";
+import type { CashDrawerSession } from "../../types/cash-drawer";
+import { normalizeCashDrawerToDepositData } from "@/features/printer/utils/receipt-normalizer";
+import { printCashDepositReceipt } from "@/features/printer/utils/receipt-print-orchestrator";
 
 interface CloseShiftFormProps {
     sessionId: string;
+    activeSession: CashDrawerSession;
     expectedCash: number;
     token?: string;
     onSuccess: () => void;
@@ -42,6 +41,7 @@ interface CloseShiftFormProps {
 
 export function CloseShiftForm({
     sessionId,
+    activeSession,
     expectedCash,
     token,
     onSuccess,
@@ -71,20 +71,12 @@ export function CloseShiftForm({
         setValue("actual_closing_balance", expectedCash, { shouldValidate: true });
     }, [expectedCash, setValue]);
 
-    const getSetting = useSettingsStore((state) => state.getSetting);
-    const { printerId } = usePrinterStore();
-
     const onPrint = async () => {
-        try {
-            const { data } = await axios.get(
-                `/api/proxy/v1/cash-drawer/sessions/${sessionId}/struk-setoran`
-            );
-            const printerName = printerId || getSetting("printer_id") || "EPSON LX-310 ESC/P";
-            await PrinterService.print(printerName, buildCashDepositText(data));
-        } catch (error: unknown) {
-            console.error("Print failed:", error);
-            toast.error("Gagal Mencetak Struk");
-        }
+        const depositData = normalizeCashDrawerToDepositData(
+            activeSession,
+            session?.user?.name || "Kasir"
+        );
+        await printCashDepositReceipt(depositData);
     };
 
     const onSubmit = async (data: CloseCashDrawerInput) => {

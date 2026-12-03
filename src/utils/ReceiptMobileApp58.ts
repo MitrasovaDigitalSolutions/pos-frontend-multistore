@@ -1,19 +1,15 @@
-export interface ReceiptRawItem {
-    nama_produk?: string;
-    kuantitas?: number;
-    harga_satuan?: number;
-    harga_grosir?: number | null;
-    min_qty_grosir?: number | null;
-    diskon_item?: number | null;
-    [key: string]: unknown;
-}
+import type {
+    NormalizedCompoundedItem,
+    NormalizedReceiptData,
+    NormalizedReceiptItem,
+} from "@/features/printer/types/receipt.types";
+import {
+    computeItemWholesaleDiscount,
+    extractCompoundedItems,
+} from "@/features/printer/utils/receipt-normalizer";
 
-export interface ReceiptData {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    sale: Record<string, any>;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    setting: Record<string, any>;
-}
+export type ReceiptRawItem = NormalizedReceiptItem;
+export type ReceiptData = NormalizedReceiptData;
 
 const WIDTH = 32;
 
@@ -254,6 +250,7 @@ export function buildReceiptMobileApp58(
         leftRight(
             String(
                 sale.nomor_transaksi ??
+                    sale.uid ??
                     "-",
             ),
             formatDate(
@@ -323,16 +320,24 @@ export function buildReceiptMobileApp58(
             ),
         );
 
-        if (
-            item.diskon_item &&
-            item.diskon_item > 0
-        ) {
+        const explicitDiscount = Number(
+            item.diskon_item || 0,
+        );
+        const itemDiscount =
+            explicitDiscount > 0
+                ? explicitDiscount
+                : computeItemWholesaleDiscount(
+                      qty,
+                      price,
+                      item.harga_grosir,
+                      item.min_qty_grosir,
+                  );
+
+        if (itemDiscount > 0) {
             lines.push(
                 leftRight(
                     "*Potongan Grosir:",
-                    `-${money(
-                        item.diskon_item,
-                    )}`,
+                    `-${money(itemDiscount)}`,
                 ),
             );
         }
@@ -344,15 +349,8 @@ export function buildReceiptMobileApp58(
     // COMPOUNDED ITEMS (RACIKAN)
     // =========================
 
-    const compoundedList = Array.isArray(sale.compounded_items) && sale.compounded_items.length > 0
-        ? sale.compounded_items
-        : Array.isArray(sale.prescriptions) && sale.prescriptions.length > 0
-            ? sale.prescriptions
-            : Array.isArray(sale.prescription_histories) && sale.prescription_histories.length > 0
-                ? sale.prescription_histories
-                : Array.isArray(sale.prescriptionHistories) && sale.prescriptionHistories.length > 0
-                    ? sale.prescriptionHistories
-                    : [];
+    const compoundedList: NormalizedCompoundedItem[] =
+        extractCompoundedItems(sale);
 
     if (compoundedList.length > 0) {
         for (const comp of compoundedList) {
@@ -366,7 +364,7 @@ export function buildReceiptMobileApp58(
 
             const ingredients = Array.isArray(comp.ingredients) ? comp.ingredients : [];
             const ingNames = ingredients
-                .map((i: Record<string, unknown>) => (i.nama_produk as string) || (i.product as Record<string, unknown>)?.nama as string)
+                .map((i) => i.nama_produk || i.product?.nama)
                 .filter(Boolean)
                 .join(", ");
 
@@ -406,7 +404,7 @@ export function buildReceiptMobileApp58(
             leftRight(
                 "Diskon:",
                 `-${money(
-                    sale.diskon,
+                    sale.diskon ?? 0,
                 )}`,
             ),
         );
@@ -420,7 +418,7 @@ export function buildReceiptMobileApp58(
             leftRight(
                 "Diskon Grosir:",
                 `-${money(
-                    sale.diskon_grosir,
+                    sale.diskon_grosir ?? 0,
                 )}`,
             ),
         );
@@ -431,7 +429,7 @@ export function buildReceiptMobileApp58(
             leftRight(
                 "Pajak:",
                 money(
-                    sale.pajak,
+                    sale.pajak ?? 0,
                 ),
             ),
         );
@@ -471,7 +469,7 @@ export function buildReceiptMobileApp58(
                 leftRight(
                     "DP Transfer:",
                     money(
-                        sale.card_amount,
+                        sale.card_amount ?? 0,
                     ),
                 ),
             );

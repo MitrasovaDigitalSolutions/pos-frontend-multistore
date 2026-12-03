@@ -23,6 +23,8 @@ import {
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { DataTable } from "@/components/ui/data-table";
 import { DataTableTextActionButton } from "@/components/ui/data-table-actions";
+import type { Transaction } from "@/features/transactions/types";
+import type { ReprintTarget } from "@/features/printer/types/receipt.types";
 import { useTutorialStore } from "@/stores/tutorial-store";
 
 export interface PastTransactionDisplayItem {
@@ -38,6 +40,7 @@ export interface PastTransactionDisplayItem {
     debt_amount: number;
     status: string;
     isOffline?: boolean;
+    rawTransaction?: Transaction;
 }
 
 interface TransactionFilterValues {
@@ -51,7 +54,7 @@ interface TransactionFilterValues {
 interface PastTransactionsDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    onReprint: (uid?: string) => void;
+    onReprint: (target?: ReprintTarget) => void;
     lastTransactionId?: string | null;
 }
 
@@ -180,6 +183,7 @@ export function PastTransactionsDialog({
             debt_amount: tx.debt_amount || 0,
             status: tx.status || "completed",
             isOffline: false,
+            rawTransaction: tx,
         }));
 
         if (page === 1 && offlineList.length > 0) {
@@ -398,7 +402,11 @@ export function PastTransactionsDialog({
                                 size="sm"
                                 onClick={() => {
                                     refetch();
-                                    if (lastTransactionId) onReprint(lastTransactionId);
+                                    if (lastTransactionId) {
+                                        onReprint(lastTransactionId);
+                                    } else {
+                                        onReprint();
+                                    }
                                 }}
                                 className="h-7 px-2.5 rounded-lg border-slate-200 text-slate-700 hover:bg-white font-bold text-[11px] shrink-0 flex items-center gap-1 cursor-pointer shadow-2xs"
                             >
@@ -463,7 +471,7 @@ export function PastTransactionsDialog({
                             <DataTableTextActionButton
                                 id="btn-reprint-action-first"
                                 variant="emerald"
-                                onClick={() => onReprint(row.uid)}
+                                onClick={() => onReprint(row.rawTransaction ?? row.uid)}
                                 icon={<IconPrinter size={13} />}
                                 tooltip="Cetak Struk"
                             >

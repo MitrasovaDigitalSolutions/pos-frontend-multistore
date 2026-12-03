@@ -7,6 +7,8 @@ const FIRST_CONNECT_TIMEOUT = 15000;
 // Scanning seluruh printer di Windows butuh waktu ekstra bila ada printer offline/network.
 const PRINTER_SCAN_TIMEOUT = 20000;
 
+const FLUTTER_BRIDGE_TIMEOUT_MS = 25000;
+
 export interface PrinterDevice {
     id?: string;
     name: string;
@@ -39,6 +41,7 @@ class PrinterService {
         {
             resolve: (data: unknown) => void;
             reject: (error: Error) => void;
+            timer: ReturnType<typeof setTimeout>;
         }
     >();
 
@@ -54,7 +57,7 @@ class PrinterService {
      * true hanya ketika website sedang dibuka
      * melalui Flutter WebView.
      */
-    private isFlutter(): boolean {
+    public isFlutter(): boolean {
         return (
             typeof window !== "undefined" &&
             typeof window.FlutterBridge?.postMessage === "function"
@@ -113,6 +116,7 @@ class PrinterService {
                 return;
             }
 
+            clearTimeout(pending.timer);
             this.pendingRequests.delete(
                 response.requestId
             );
@@ -154,12 +158,23 @@ class PrinterService {
             }
 
             const requestId = crypto.randomUUID();
+            const timer = setTimeout(() => {
+                if (this.pendingRequests.has(requestId)) {
+                    this.pendingRequests.delete(requestId);
+                    reject(
+                        new Error(
+                            "Timeout menunggu respons printer Bluetooth. Pastikan printer aktif dan dalam jangkauan."
+                        )
+                    );
+                }
+            }, FLUTTER_BRIDGE_TIMEOUT_MS);
 
             this.pendingRequests.set(requestId, {
-                resolve: (data: unknown) => {
-                    resolve(data as T);
+                resolve: (resData: unknown) => {
+                    resolve(resData as T);
                 },
                 reject,
+                timer,
             });
 
             window.FlutterBridge!.postMessage(

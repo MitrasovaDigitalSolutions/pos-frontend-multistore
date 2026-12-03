@@ -30,19 +30,51 @@ export interface HoldTransaction {
 
 export interface ReceiptItem {
     uid: string;
+    product_uid?: string | null;
     nama_produk: string;
     kuantitas: number;
     harga_satuan: number;
+    subtotal?: number;
     harga_grosir?: number | null;
     min_qty_grosir?: number | null;
+    diskon_item?: number | null;
+}
+
+export interface ReceiptCompoundedIngredient {
+    nama_produk?: string | null;
+    product?: {
+        nama?: string | null;
+    } | null;
+}
+
+export interface ReceiptCompoundedItem {
+    uid?: string;
+    nama_racikan: string;
+    jumlah_kemasan?: number | null;
+    aturan_pakai?: string | null;
+    tuslah_fee?: number | null;
+    embalase_fee?: number | null;
+    total_harga?: number | null;
+    ingredients?: ReceiptCompoundedIngredient[] | null;
 }
 
 export interface Receipt {
     uid: string;
-    nama_transaksi?: string;
+    nomor_transaksi?: string | null;
+    nama_transaksi?: string | null;
+    tanggal_transaksi?: string | null;
+    created_at?: string | null;
+    user?: {
+        name?: string | null;
+        nama?: string | null;
+    } | null;
     items: ReceiptItem[];
+    compounded_items?: ReceiptCompoundedItem[];
+    prescriptions?: ReceiptCompoundedItem[];
+    prescription_histories?: ReceiptCompoundedItem[];
     subtotal: number;
     diskon?: number;
+    diskon_grosir?: number | null;
     pajak: number;
     total: number;
     metode_pembayaran: "cash" | "card" | "debt";

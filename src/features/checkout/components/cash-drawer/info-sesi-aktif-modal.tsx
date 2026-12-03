@@ -108,6 +108,7 @@ export function InfoSesiAktifModal({
             {subView === "close_shift" && sessionId && activeSession && (
                 <CloseShiftForm
                     sessionId={sessionId}
+                    activeSession={activeSession}
                     expectedCash={activeSession.expected_cash}
                     token={token}
                     onSuccess={handleCloseSuccess}

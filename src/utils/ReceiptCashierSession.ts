@@ -1,20 +1,11 @@
-export interface CashDepositReceiptData {
-    session: {
-        opening_balance: number
-        cash_sales_total: number
-        user: {
-            name: string
-        }
-    }
-    waktu: string
-    app_setting: {
-        app_name: string
-        app_address?: string | null
-    }
-}
+import type { CashDepositReceiptData } from "@/features/printer/types/receipt.types";
+
+export type { CashDepositReceiptData };
+
+const MOBILE_WIDTH = 32;
 
 function rupiah(value: number) {
-    return new Intl.NumberFormat("id-ID").format(value)
+    return new Intl.NumberFormat("id-ID").format(value);
 }
 
 function formatDate(value: string) {
@@ -24,7 +15,77 @@ function formatDate(value: string) {
         year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
-    })
+    });
+}
+
+function centerText(text: string, width = MOBILE_WIDTH): string {
+    const clean = String(text || "").replace(/\u00A0/g, " ").trim();
+    if (clean.length >= width) return clean.substring(0, width);
+    const left = Math.floor((width - clean.length) / 2);
+    return " ".repeat(left) + clean;
+}
+
+function leftRightText(left: string, right: string, width = MOBILE_WIDTH): string {
+    const l = String(left || "").replace(/\u00A0/g, " ");
+    const r = String(right || "").replace(/\u00A0/g, " ");
+    const space = width - l.length - r.length;
+    if (space < 1) {
+        return (l.substring(0, Math.max(0, width - r.length - 1)) + " " + r).substring(0, width);
+    }
+    return l + " ".repeat(space) + r;
+}
+
+function wrapTextLines(text: string, width = MOBILE_WIDTH): string[] {
+    const words = String(text || "").replace(/\u00A0/g, " ").split(/\s+/);
+    const lines: string[] = [];
+    let current = "";
+
+    for (const word of words) {
+        if (!word) continue;
+        if (!current) {
+            current = word;
+        } else if (current.length + 1 + word.length <= width) {
+            current += ` ${word}`;
+        } else {
+            lines.push(current);
+            current = word;
+        }
+    }
+    if (current) lines.push(current);
+    return lines;
+}
+
+export function buildCashDepositMobileApp58(
+    data: CashDepositReceiptData
+): string {
+    const total =
+        data.session.opening_balance +
+        data.session.cash_sales_total;
+    const divider = "-".repeat(MOBILE_WIDTH);
+    const lines: string[] = [];
+
+    lines.push(...wrapTextLines(data.app_setting.app_name || "Mitrasova POS").map((l) => centerText(l)));
+    if (data.app_setting.app_address) {
+        lines.push(...wrapTextLines(data.app_setting.app_address).map((l) => centerText(l)));
+    }
+    lines.push("");
+    lines.push(centerText("STRUK SETORAN KASIR"));
+    lines.push(divider);
+    lines.push(leftRightText("Waktu", formatDate(data.waktu).replace(/\u00A0/g, " ")));
+    lines.push(leftRightText("Kasir", data.session.user.name || "Kasir"));
+    lines.push(divider);
+    lines.push(centerText("SALDO AWAL"));
+    lines.push(centerText(`Rp ${rupiah(data.session.opening_balance)}`));
+    lines.push(divider);
+    lines.push(centerText("PENDAPATAN"));
+    lines.push(centerText(`Rp ${rupiah(data.session.cash_sales_total)}`));
+    lines.push(divider);
+    lines.push(centerText("TOTAL SETORAN"));
+    lines.push(centerText(`Rp ${rupiah(total)}`));
+    lines.push(divider);
+    lines.push(centerText("Selamat Istirahat"));
+
+    return lines.join("\n");
 }
 
 export function buildCashDepositText(
