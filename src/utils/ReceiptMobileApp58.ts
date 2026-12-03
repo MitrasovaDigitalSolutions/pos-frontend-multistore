@@ -11,7 +11,8 @@ import {
 export type ReceiptRawItem = NormalizedReceiptItem;
 export type ReceiptData = NormalizedReceiptData;
 
-const WIDTH = 32;
+const WIDTH = 40;
+const TITLE_WIDTH = 32;
 
 const money = (
     value: number | string,
@@ -40,28 +41,6 @@ const formatDate = (
         minute: "2-digit",
         hour12: false,
     }).format(new Date(value));
-};
-
-const center = (
-    text: string,
-    width = WIDTH,
-): string => {
-    const value = String(text)
-        .replace(/\u00A0/g, " ")
-        .trim();
-
-    if (value.length >= width) {
-        return value.substring(0, width);
-    }
-
-    const left = Math.floor(
-        (width - value.length) / 2,
-    );
-
-    return (
-        " ".repeat(left) +
-        value
-    );
 };
 
 const leftRight = (
@@ -181,56 +160,39 @@ export function buildReceiptMobileApp58(
 
     lines.push(
         ...wrapText(
-            String(app.app_name ??
-                "Mitrasova POS",
-        ),
-        ).map((line) =>
-            center(line),
-        ),
+            String(
+                app.app_name ??
+                    "Mitrasova POS",
+            ).toUpperCase(),
+            TITLE_WIDTH,
+        ).map((line) => `[[TITLE]]${line}`),
     );
 
     if (app.app_address) {
         lines.push(
             ...wrapText(
                 String(app.app_address),
-            ).map((line) =>
-                center(line),
-            ),
+                WIDTH,
+            ).map((line) => `[[C]]${line}`),
         );
     }
 
     if (app.app_phone) {
         lines.push(
-            center(
-                `TELP: ${app.app_phone}`,
-            ),
+            `[[CB]]TELP: ${app.app_phone}`,
         );
     }
 
-    lines.push(
-        divider(),
-    );
+    lines.push(divider());
 
     // =========================
     // OFFLINE
     // =========================
 
     if (isOffline) {
-        lines.push(
-            center(
-                "*** OFFLINE DRAFT ***",
-            ),
-        );
-
-        lines.push(
-            center(
-                "BELUM DISINKRONISASI",
-            ),
-        );
-
-        lines.push(
-            divider(),
-        );
+        lines.push("[[CB]]*** OFFLINE DRAFT ***");
+        lines.push("[[CB]]BELUM DISINKRONISASI");
+        lines.push(divider());
     }
 
     // =========================
@@ -243,6 +205,7 @@ export function buildReceiptMobileApp58(
                 sale.user?.name || sale.user?.nama || "-"
             }`,
             "POS-01",
+            WIDTH,
         ),
     );
 
@@ -256,37 +219,27 @@ export function buildReceiptMobileApp58(
             formatDate(
                 sale.tanggal_transaksi || sale.created_at,
             ),
+            WIDTH,
         ),
     );
 
     if (sale.member?.nama) {
+        const memberDisplay = sale.member.kode
+            ? `${sale.member.nama} (${sale.member.kode})`
+            : String(sale.member.nama);
         lines.push(
-            leftRight(
+            `[[B]]${leftRight(
                 "Member:",
-                String(
-                    sale.member.nama,
-                ),
-            ),
+                memberDisplay,
+                WIDTH,
+            )}`,
         );
-
-        if (sale.member.kode) {
-            lines.push(
-                leftRight(
-                    "Kode:",
-                    String(
-                        sale.member.kode,
-                    ),
-                ),
-            );
-        }
     }
 
-    lines.push(
-        divider(),
-    );
+    lines.push(divider());
 
     // =========================
-    // ITEMS
+    // ITEMS (COMPACT)
     // =========================
 
     for (const item of items) {
@@ -310,13 +263,15 @@ export function buildReceiptMobileApp58(
         lines.push(
             ...wrapText(
                 productName,
+                WIDTH,
             ),
         );
 
         lines.push(
             leftRight(
-                `${qty} x ${money(price)}`,
+                `  ${qty} x ${money(price)}`,
                 money(qty * price),
+                WIDTH,
             ),
         );
 
@@ -335,14 +290,13 @@ export function buildReceiptMobileApp58(
 
         if (itemDiscount > 0) {
             lines.push(
-                leftRight(
-                    "*Potongan Grosir:",
+                `[[B]]${leftRight(
+                    "  *Potongan Grosir :",
                     `-${money(itemDiscount)}`,
-                ),
+                    WIDTH,
+                )}`,
             );
         }
-
-        lines.push("");
     }
 
     // =========================
@@ -355,11 +309,17 @@ export function buildReceiptMobileApp58(
     if (compoundedList.length > 0) {
         for (const comp of compoundedList) {
             const kemasan = comp.jumlah_kemasan ?? 1;
-            const namaRacikan = `[RACIKAN] ${comp.nama_racikan} (${kemasan} bks)`;
-            lines.push(...wrapText(namaRacikan));
+            const namaRacikan = `[RACIKAN] ${comp.nama_racikan} (${kemasan} bungkus)`;
+            lines.push(
+                ...wrapText(namaRacikan, WIDTH).map(
+                    (l) => `[[B]]${l}`,
+                ),
+            );
 
             if (comp.aturan_pakai) {
-                lines.push(...wrapText(`Signa: ${comp.aturan_pakai}`));
+                lines.push(
+                    ...wrapText(`  Signa: ${comp.aturan_pakai}`, WIDTH),
+                );
             }
 
             const ingredients = Array.isArray(comp.ingredients) ? comp.ingredients : [];
@@ -369,22 +329,25 @@ export function buildReceiptMobileApp58(
                 .join(", ");
 
             if (ingNames) {
-                lines.push(...wrapText(`Bahan: ${ingNames}`));
+                lines.push(...wrapText(`  Bahan: ${ingNames}`, WIDTH));
             }
 
             const totalFees = Number(comp.tuslah_fee || 0) + Number(comp.embalase_fee || 0);
             if (totalFees > 0) {
-                lines.push(leftRight("Tuslah & Embalase:", money(totalFees)));
+                lines.push(leftRight("  Tuslah & Embalase", money(totalFees), WIDTH));
             }
 
-            lines.push(leftRight("Total Racikan:", money(Number(comp.total_harga || 0))));
-            lines.push("");
+            lines.push(
+                `[[B]]${leftRight(
+                    "  Total Racikan",
+                    money(Number(comp.total_harga || 0)),
+                    WIDTH,
+                )}`,
+            );
         }
     }
 
-    lines.push(
-        divider(),
-    );
+    lines.push(divider());
 
     // =========================
     // TOTAL
@@ -396,6 +359,7 @@ export function buildReceiptMobileApp58(
             money(
                 sale.subtotal ?? 0,
             ),
+            WIDTH,
         ),
     );
 
@@ -403,9 +367,10 @@ export function buildReceiptMobileApp58(
         lines.push(
             leftRight(
                 "Diskon:",
-                `-${money(
+                `- ${money(
                     sale.diskon ?? 0,
                 )}`,
+                WIDTH,
             ),
         );
     }
@@ -417,9 +382,10 @@ export function buildReceiptMobileApp58(
         lines.push(
             leftRight(
                 "Diskon Grosir:",
-                `-${money(
+                `- ${money(
                     sale.diskon_grosir ?? 0,
                 )}`,
+                WIDTH,
             ),
         );
     }
@@ -431,22 +397,22 @@ export function buildReceiptMobileApp58(
                 money(
                     sale.pajak ?? 0,
                 ),
+                WIDTH,
             ),
         );
     }
 
     lines.push(
-        leftRight(
+        `[[TOTAL]]${leftRight(
             "TOTAL:",
             money(
                 sale.total ?? 0,
             ),
-        ),
+            TITLE_WIDTH,
+        )}`,
     );
 
-    lines.push(
-        divider(),
-    );
+    lines.push(divider());
 
     // =========================
     // PAYMENT
@@ -454,82 +420,89 @@ export function buildReceiptMobileApp58(
 
     if (isDebt) {
         lines.push(
-            leftRight(
+            `[[B]]${leftRight(
                 "DP Tunai:",
                 money(
                     sale.cash_amount ??
                         sale.cash_received ??
                         0,
                 ),
-            ),
+                WIDTH,
+            )}`,
         );
 
         if (hasCardDp) {
             lines.push(
-                leftRight(
+                `[[B]]${leftRight(
                     "DP Transfer:",
                     money(
                         sale.card_amount ?? 0,
                     ),
-                ),
+                    WIDTH,
+                )}`,
             );
 
             lines.push(
                 leftRight(
-                    "Kartu:",
+                    "  Kartu:",
                     String(
                         sale.jenis_kartu ??
                             "Debit",
                     ).toUpperCase(),
+                    WIDTH,
                 ),
             );
 
             lines.push(
                 leftRight(
-                    "No Kartu:",
+                    "  No Kartu:",
                     `**** ${
                         sale.nomor_kartu_akhir ??
                         "0000"
                     }`,
+                    WIDTH,
                 ),
             );
         }
 
         lines.push(
-            leftRight(
+            `[[B]]${leftRight(
                 "Hutang Baru:",
                 money(
                     sale.debt_amount ??
                         0,
                 ),
-            ),
+                WIDTH,
+            )}`,
         );
     } else if (
         sale.metode_pembayaran ===
         "cash"
     ) {
         lines.push(
-            leftRight(
+            `[[B]]${leftRight(
                 "Tunai:",
                 money(
                     sale.nominal_bayar ??
                         0,
                 ),
-            ),
+                WIDTH,
+            )}`,
         );
 
         lines.push(
-            leftRight(
+            `[[B]]${leftRight(
                 "Kembali:",
                 money(
                     sale.kembalian ??
                         0,
                 ),
-            ),
+                WIDTH,
+            )}`,
         );
     } else {
         lines.push(
-            leftRight(
+            `[[B]]${leftRight(
                 `Kartu ${
                     sale.jenis_kartu ??
                     ""
@@ -538,41 +511,20 @@ export function buildReceiptMobileApp58(
                     sale.nomor_kartu_akhir ??
                     ""
                 }`,
-            ),
+                WIDTH,
+            )}`,
         );
     }
 
-    lines.push(
-        divider(),
-    );
+    lines.push(divider());
 
     // =========================
     // FOOTER
     // =========================
 
-    lines.push(
-        center(
-            "Terima Kasih Atas",
-        ),
-    );
-
-    lines.push(
-        center(
-            "Kunjungan Anda",
-        ),
-    );
-
-    lines.push(
-        center(
-            "Barang yang sudah dibeli",
-        ),
-    );
-
-    lines.push(
-        center(
-            "tidak dapat ditukar/dikembalikan",
-        ),
-    );
+    lines.push("[[C]]Terima Kasih Atas Kunjungan Anda");
+    lines.push("[[C]]Barang yang sudah dibeli");
+    lines.push("[[C]]tidak dapat ditukar/dikembalikan");
 
     return lines.join("\n");
 }
