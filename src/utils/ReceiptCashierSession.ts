@@ -2,7 +2,8 @@ import type { CashDepositReceiptData } from "@/features/printer/types/receipt.ty
 
 export type { CashDepositReceiptData };
 
-const MOBILE_WIDTH = 32;
+const MOBILE_WIDTH = 40;
+const TITLE_WIDTH = 32;
 
 function rupiah(value: number) {
     return new Intl.NumberFormat("id-ID").format(value);
@@ -16,13 +17,6 @@ function formatDate(value: string) {
         hour: "2-digit",
         minute: "2-digit",
     });
-}
-
-function centerText(text: string, width = MOBILE_WIDTH): string {
-    const clean = String(text || "").replace(/\u00A0/g, " ").trim();
-    if (clean.length >= width) return clean.substring(0, width);
-    const left = Math.floor((width - clean.length) / 2);
-    return " ".repeat(left) + clean;
 }
 
 function leftRightText(left: string, right: string, width = MOBILE_WIDTH): string {
@@ -64,26 +58,34 @@ export function buildCashDepositMobileApp58(
     const divider = "-".repeat(MOBILE_WIDTH);
     const lines: string[] = [];
 
-    lines.push(...wrapTextLines(data.app_setting.app_name || "Mitrasova POS").map((l) => centerText(l)));
+    lines.push(
+        ...wrapTextLines(
+            (data.app_setting.app_name || "Mitrasova POS").toUpperCase(),
+            TITLE_WIDTH
+        ).map((l) => `[[TITLE]]${l}`)
+    );
     if (data.app_setting.app_address) {
-        lines.push(...wrapTextLines(data.app_setting.app_address).map((l) => centerText(l)));
+        lines.push(
+            ...wrapTextLines(data.app_setting.app_address, MOBILE_WIDTH).map(
+                (l) => `[[C]]${l}`
+            )
+        );
     }
-    lines.push("");
-    lines.push(centerText("STRUK SETORAN KASIR"));
+    lines.push("[[CB]]STRUK SETORAN KASIR");
     lines.push(divider);
     lines.push(leftRightText("Waktu", formatDate(data.waktu).replace(/\u00A0/g, " ")));
     lines.push(leftRightText("Kasir", data.session.user.name || "Kasir"));
     lines.push(divider);
-    lines.push(centerText("SALDO AWAL"));
-    lines.push(centerText(`Rp ${rupiah(data.session.opening_balance)}`));
+    lines.push("[[CB]]SALDO AWAL");
+    lines.push(`[[TITLE]]Rp ${rupiah(data.session.opening_balance)}`);
     lines.push(divider);
-    lines.push(centerText("PENDAPATAN"));
-    lines.push(centerText(`Rp ${rupiah(data.session.cash_sales_total)}`));
+    lines.push("[[CB]]PENDAPATAN");
+    lines.push(`[[TITLE]]Rp ${rupiah(data.session.cash_sales_total)}`);
     lines.push(divider);
-    lines.push(centerText("TOTAL SETORAN"));
-    lines.push(centerText(`Rp ${rupiah(total)}`));
+    lines.push("[[CB]]TOTAL SETORAN");
+    lines.push(`[[TITLE]]Rp ${rupiah(total)}`);
     lines.push(divider);
-    lines.push(centerText("Selamat Istirahat"));
+    lines.push("[[C]]Selamat Istirahat");
 
     return lines.join("\n");
 }
