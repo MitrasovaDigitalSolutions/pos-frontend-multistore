@@ -28,6 +28,7 @@ export interface NormalizedCompoundedIngredient {
 export interface NormalizedCompoundedItem {
     uid?: string;
     nama_racikan: string;
+    jenis_racikan?: string | null;
     jumlah_kemasan?: number | null;
     aturan_pakai?: string | null;
     tuslah_fee?: number | null;
@@ -100,9 +101,8 @@ export interface FlutterSaleReceiptItemPayload {
 
 export interface FlutterSaleCompoundedPayload {
     title: string;
+    qty_label: string;
     signa?: string;
-    bahan?: string;
-    fees_formatted?: string;
     total_formatted: string;
 }
 

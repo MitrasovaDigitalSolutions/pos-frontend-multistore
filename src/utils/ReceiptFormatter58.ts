@@ -274,31 +274,20 @@ ${
         if (compoundedList.length === 0) return "";
 
         return compoundedList.map((comp) => {
-            const ingredients = Array.isArray(comp.ingredients) ? comp.ingredients : [];
-            const ingredientNames = ingredients
-                .map((i) => i.nama_produk || i.product?.nama)
-                .filter(Boolean)
-                .join(", ");
-
-            const totalFees = Number(comp.tuslah_fee || 0) + Number(comp.embalase_fee || 0);
             const totalRacikan = Number(comp.total_harga || 0);
             const kemasan = comp.jumlah_kemasan ?? 1;
+            const jenisRacikan = comp.jenis_racikan || "bungkus";
 
             return `
 <div class="item">
     <div class="product-name" style="font-weight:bold;">
-        [RACIKAN] ${comp.nama_racikan} (${kemasan} bungkus)
+        [RACIKAN] ${comp.nama_racikan}
     </div>
-    ${comp.aturan_pakai ? `<div style="font-size:8px; color:#333; padding-left:6px;">Signa: ${comp.aturan_pakai}</div>` : ""}
-    ${ingredientNames ? `<div style="font-size:7.5px; color:#555; padding-left:6px;">Bahan: ${ingredientNames}</div>` : ""}
     <div class="item-detail">
-        <span style="padding-left:6px; font-size:8px;">Tuslah & Embalase</span>
-        <span>${money(totalFees)}</span>
-    </div>
-    <div class="item-detail" style="font-weight:bold;">
-        <span style="padding-left:6px;">Total Racikan</span>
+        <span style="padding-left:20px"><b>${kemasan} ${jenisRacikan}</b></span>
         <span>${money(totalRacikan)}</span>
     </div>
+    ${comp.aturan_pakai ? `<div style="font-size:8px; color:#333; padding-left:6px;">Signa: ${comp.aturan_pakai}</div>` : ""}
 </div>
             `;
         }).join("");

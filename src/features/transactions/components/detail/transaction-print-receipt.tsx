@@ -93,29 +93,21 @@ export function TransactionPrintReceipt({ transaction, formattedDate }: Transact
                             Obat Racikan
                         </div>
                         {compoundedList.map((comp, idx) => {
-                            const totalFees = (comp.tuslah_fee || 0) + (comp.embalase_fee || 0);
-                            const ingNames = comp.ingredients?.map((i) => i.nama_produk).filter(Boolean).join(", ");
+                            const kemasan = comp.jumlah_kemasan ?? 1;
+                            const jenis = comp.jenis_racikan || "bungkus";
 
                             return (
                                 <div key={comp.uid || `comp-${idx}`} className="text-[8.5px] space-y-0.5">
-                                    <div className="flex justify-between font-bold">
-                                        <span className="truncate max-w-[160px]">[R/] {comp.nama_racikan} ({comp.jumlah_kemasan} bks)</span>
-                                        <span>{formatRupiah(comp.total_harga)}</span>
+                                    <div className="font-bold truncate">
+                                        [RACIKAN] {comp.nama_racikan}
+                                    </div>
+                                    <div className="flex justify-between pl-1">
+                                        <span>{kemasan} {jenis}</span>
+                                        <span className="font-semibold">{formatRupiah(comp.total_harga)}</span>
                                     </div>
                                     {comp.aturan_pakai && (
                                         <div className="text-[8px] text-gray-600 pl-1">
                                             Signa: {comp.aturan_pakai}
-                                        </div>
-                                    )}
-                                    {ingNames && (
-                                        <div className="text-[7.5px] text-gray-500 pl-1 truncate">
-                                            Bahan: {ingNames}
-                                        </div>
-                                    )}
-                                    {totalFees > 0 && (
-                                        <div className="flex justify-between text-[7.5px] text-gray-500 pl-1">
-                                            <span>Tuslah & Embalase</span>
-                                            <span>{formatRupiah(totalFees)}</span>
                                         </div>
                                     )}
                                 </div>

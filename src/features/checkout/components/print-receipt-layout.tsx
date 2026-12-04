@@ -5,6 +5,7 @@ import type { Receipt } from "../types";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { useSettingsStore } from "@/stores/settings-store";
 import { formatDate, formatToTime } from "@/lib/date-utils";
+import { extractCompoundedItems } from "@/features/printer/utils/receipt-normalizer";
 
 interface PrintReceiptLayoutProps {
     receipt: Receipt | null;
@@ -20,6 +21,7 @@ export function PrintReceiptLayout({ receipt, cashierName }: PrintReceiptLayoutP
     if (!receipt) return null;
 
     const items = receipt.items || [];
+    const compoundedItems = extractCompoundedItems(receipt);
     const isOffline = String(receipt.uid).startsWith("OFFLINE-")
 
     return (
@@ -130,6 +132,31 @@ export function PrintReceiptLayout({ receipt, cashierName }: PrintReceiptLayoutP
                                 <div className="flex justify-between pl-2 font-bold">
                                     <span>*Potongan Grosir ({wholesaleQty} Pcs):</span>
                                     <span className="tabular-nums">-{formatRupiah(totalSavings)}</span>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+
+                {compoundedItems.map((comp, idx) => {
+                    const kemasan = comp.jumlah_kemasan ?? 1;
+                    const jenis = comp.jenis_racikan || "bungkus";
+                    const totalHarga = Number(comp.total_harga || 0);
+
+                    return (
+                        <div key={comp.uid || `comp-${idx}`} className="space-y-0.5">
+                            <div className="font-bold">
+                                [RACIKAN] {comp.nama_racikan}
+                            </div>
+                            <div className="flex justify-between pl-2">
+                                <span>{kemasan} {jenis}</span>
+                                <span className="tabular-nums font-semibold">
+                                    {formatRupiah(totalHarga)}
+                                </span>
+                            </div>
+                            {comp.aturan_pakai && (
+                                <div className="pl-2 text-[7.5px]">
+                                    Signa: {comp.aturan_pakai}
                                 </div>
                             )}
                         </div>
