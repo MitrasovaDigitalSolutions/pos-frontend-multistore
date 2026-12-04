@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { ChevronsLeft, ChevronsRight } from "lucide-react";
-import { IconLogout } from "@tabler/icons-react";
+import { IconBuildingStore, IconLogout } from "@tabler/icons-react";
 
 import { Scrollable } from "@/components/ui/scrollable";
 import {
@@ -142,12 +142,18 @@ export function AdminSidebar() {
                         </>
                     ) : (
                         <>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                                src={appLogo || "/logo/logo.png"}
-                                alt="Logo"
-                                className="w-7 h-7 object-contain bg-white rounded-md p-0.5 shrink-0"
-                            />
+                            {appLogo ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                    src={appLogo}
+                                    alt={appName}
+                                    className="w-7 h-7 object-contain rounded-md p-0.5 shrink-0"
+                                />
+                            ) : (
+                                <div className="w-7 h-7 rounded-md bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0">
+                                    <IconBuildingStore size={16} />
+                                </div>
+                            )}
                             {!collapsed && (
                                 <span className="font-extrabold text-xs text-white tracking-wider truncate">
                                     {appName}
