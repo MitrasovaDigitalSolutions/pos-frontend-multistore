@@ -41,7 +41,7 @@ export function LoginCard({
     });
 
     return (
-        <Card className="shadow-[0_24px_60px_rgba(0,43,91,0.08)] border border-slate-200/80 rounded-2xl bg-white/95 backdrop-blur-md overflow-hidden">
+        <Card className="shadow-[0_20px_50px_rgba(15,23,42,0.06)] hover:shadow-[0_20px_50px_rgba(16,185,129,0.06)] border border-slate-100 hover:border-emerald-500/20 transition-all duration-500 rounded-2xl bg-white/95 backdrop-blur-sm overflow-hidden">
             <CardContent className="p-6 md:p-7 space-y-5">
                 {/* Unified Branding Header */}
                 <div className="flex flex-col items-center text-center space-y-3 pt-1">
@@ -55,10 +55,10 @@ export function LoginCard({
                             aria-hidden="true"
                         />
                         <div className="flex flex-col items-start justify-center text-left leading-none">
-                            <span className="text-[22px] sm:text-[25px] font-black tracking-[0.06em] text-[#002B5B] leading-none">
+                            <span className="text-[22px] sm:text-[25px] font-black tracking-[0.06em] bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent leading-none">
                                 POS
                             </span>
-                            <span className="text-[8px] sm:text-[8.5px] font-extrabold tracking-[0.18em] text-[#0B74C4] uppercase mt-1 leading-none">
+                            <span className="text-[8px] sm:text-[8.5px] font-extrabold tracking-[0.18em] text-emerald-600 uppercase mt-1 leading-none">
                                 POINT OF SALE
                             </span>
                         </div>
@@ -80,13 +80,13 @@ export function LoginCard({
                         </label>
                         <div className="relative group">
                             <IconUser
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#0B6BC4] transition-colors duration-300"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors duration-300"
                                 size={18}
                             />
                             <Input
                                 type="text"
                                 placeholder="Masukkan username Anda"
-                                className="pl-10 h-10 bg-slate-50/50 hover:bg-slate-50/80 focus:bg-white text-slate-800 text-[13px] border-slate-200 focus-visible:ring-2 focus-visible:ring-[#0B6BC4]/15 focus-visible:border-[#0B6BC4] transition-all duration-300 rounded-xl"
+                                className="pl-10 h-10 bg-slate-50/50 hover:bg-slate-50/80 focus:bg-white text-slate-800 text-[13px] border-slate-200 focus-visible:ring-2 focus-visible:ring-emerald-500/10 focus-visible:border-emerald-500 transition-all duration-300 rounded-xl"
                                 disabled={isLoading}
                                 {...register("username")}
                             />
@@ -104,13 +104,13 @@ export function LoginCard({
                         </label>
                         <div className="relative group">
                             <IconLock
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#0B6BC4] transition-colors duration-300"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-500 transition-colors duration-300"
                                 size={18}
                             />
                             <Input
                                 type={showPassword ? "text" : "password"}
                                 placeholder="Masukkan password Anda"
-                                className="pl-10 pr-10 h-10 bg-slate-50/50 hover:bg-slate-50/80 focus:bg-white text-slate-800 text-[13px] border-slate-200 focus-visible:ring-2 focus-visible:ring-[#0B6BC4]/15 focus-visible:border-[#0B6BC4] transition-all duration-300 rounded-xl"
+                                className="pl-10 pr-10 h-10 bg-slate-50/50 hover:bg-slate-50/80 focus:bg-white text-slate-800 text-[13px] border-slate-200 focus-visible:ring-2 focus-visible:ring-emerald-500/10 focus-visible:border-emerald-500 transition-all duration-300 rounded-xl"
                                 disabled={isLoading}
                                 {...register("password")}
                             />
@@ -138,7 +138,7 @@ export function LoginCard({
 
                     <AppButton
                         type="submit"
-                        className="w-full h-10 bg-gradient-to-r from-[#002B5B] via-[#074A8A] to-[#0B74C4] hover:from-[#003470] hover:via-[#0959A5] hover:to-[#1486DB] text-white font-bold text-[13px] rounded-xl flex items-center justify-center gap-2 mt-4 cursor-pointer shadow-lg shadow-[#002B5B]/20 hover:shadow-[#002B5B]/30 active:scale-[0.98] transition-all duration-300"
+                        className="w-full h-10 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-[13px] rounded-xl flex items-center justify-center gap-2 mt-4 cursor-pointer shadow-lg shadow-emerald-600/15 hover:shadow-emerald-600/25 active:scale-[0.98] transition-all duration-300"
                         isLoading={isLoading}
                         loadingText="Mohon tunggu..."
                     >

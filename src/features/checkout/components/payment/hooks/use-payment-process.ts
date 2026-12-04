@@ -14,6 +14,7 @@ import { useAppPreset } from "@/features/license/hooks/use-app-preset";
 import { usePharmacyCheckoutStore } from "@/features/pharmacy/hooks/use-pharmacy-checkout-store";
 import { deductBatchesFefo } from "@/features/checkout/utils/batch-utils";
 import {
+    extractCompoundedItems,
     normalizeSaleToReceiptData,
     saveLastReceiptCache,
 } from "@/features/printer/utils/receipt-normalizer";
@@ -260,7 +261,12 @@ export function usePaymentProcess({
         const saveOffline = async (notice: string) => {
             try {
                 const offlineReceiptUid = `OFFLINE-${clientUid}`;
-                const subtotalVal = cartList.reduce((acc, item) => acc + item.price * item.qty, 0);
+                const regularSubtotal = cartList.reduce((acc, item) => acc + item.price * item.qty, 0);
+                const compoundedSubtotal = currentCompoundedItems.reduce(
+                    (acc, comp) => acc + Number(comp.total_harga || 0),
+                    0
+                );
+                const subtotalVal = regularSubtotal + compoundedSubtotal;
 
                 const mockReceipt: Receipt = {
                     uid: offlineReceiptUid,
@@ -414,12 +420,11 @@ export function usePaymentProcess({
                             usePharmacyCheckoutStore.getState().clearPharmacyCheckout();
                         }
                         if (res.data) {
+                            const hasReturnedCompounded =
+                                extractCompoundedItems(res.data).length > 0;
                             const receiptWithContext: Receipt = {
                                 ...res.data,
-                                ...(currentCompoundedItems.length > 0 &&
-                                !res.data.compounded_items?.length &&
-                                !res.data.prescriptions?.length &&
-                                !res.data.prescription_histories?.length
+                                ...(currentCompoundedItems.length > 0 && !hasReturnedCompounded
                                     ? { compounded_items: currentCompoundedItems }
                                     : {}),
                             };

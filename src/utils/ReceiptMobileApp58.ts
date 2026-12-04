@@ -313,10 +313,19 @@ export function buildReceiptMobileApp58(
     if (compoundedList.length > 0) {
         for (const comp of compoundedList) {
             const kemasan = comp.jumlah_kemasan ?? 1;
-            const namaRacikan = `[RACIKAN] ${comp.nama_racikan} (${kemasan} bungkus)`;
+            const jenisRacikan = comp.jenis_racikan || "bungkus";
+            const namaRacikan = `[RACIKAN] ${comp.nama_racikan}`;
             lines.push(
                 ...wrapText(namaRacikan, WIDTH).map(
                     (l) => `[[B]]${l}`,
+                ),
+            );
+
+            lines.push(
+                leftRight(
+                    `  ${kemasan} ${jenisRacikan}`,
+                    money(Number(comp.total_harga || 0)),
+                    WIDTH,
                 ),
             );
 
@@ -325,29 +334,6 @@ export function buildReceiptMobileApp58(
                     ...wrapText(`  Signa: ${comp.aturan_pakai}`, WIDTH),
                 );
             }
-
-            const ingredients = Array.isArray(comp.ingredients) ? comp.ingredients : [];
-            const ingNames = ingredients
-                .map((i) => i.nama_produk || i.product?.nama)
-                .filter(Boolean)
-                .join(", ");
-
-            if (ingNames) {
-                lines.push(...wrapText(`  Bahan: ${ingNames}`, WIDTH));
-            }
-
-            const totalFees = Number(comp.tuslah_fee || 0) + Number(comp.embalase_fee || 0);
-            if (totalFees > 0) {
-                lines.push(leftRight("  Tuslah & Embalase", money(totalFees), WIDTH));
-            }
-
-            lines.push(
-                `[[B]]${leftRight(
-                    "  Total Racikan",
-                    money(Number(comp.total_harga || 0)),
-                    WIDTH,
-                )}`,
-            );
         }
     }
 
@@ -576,23 +562,15 @@ export function buildSaleReceiptFlutterPayload(
 
     const compoundedItems: FlutterSaleCompoundedPayload[] = compoundedList.map(
         (comp) => {
-            const ingredients = Array.isArray(comp.ingredients)
-                ? comp.ingredients
-                : [];
-            const ingredientNames = ingredients
-                .map((i) => i.nama_produk || i.product?.nama)
-                .filter(Boolean)
-                .join(", ");
-            const totalFees =
-                Number(comp.tuslah_fee || 0) + Number(comp.embalase_fee || 0);
+            const kemasan = comp.jumlah_kemasan ?? 1;
+            const jenisRacikan = comp.jenis_racikan || "bungkus";
 
             return {
-                title: `[RACIKAN] ${comp.nama_racikan} (${comp.jumlah_kemasan ?? 1} bungkus)`,
+                title: `[RACIKAN] ${comp.nama_racikan}`,
+                qty_label: `${kemasan} ${jenisRacikan}`,
                 ...(comp.aturan_pakai
                     ? { signa: `Signa: ${String(comp.aturan_pakai)}` }
                     : {}),
-                ...(ingredientNames ? { bahan: `Bahan: ${ingredientNames}` } : {}),
-                fees_formatted: money(totalFees),
                 total_formatted: money(Number(comp.total_harga || 0)),
             };
         },

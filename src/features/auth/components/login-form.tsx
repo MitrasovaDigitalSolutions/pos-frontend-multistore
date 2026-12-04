@@ -229,9 +229,9 @@ export function LoginForm() {
     return (
         <div className="min-h-[100dvh] w-full flex flex-col justify-between p-4 md:p-6 bg-slate-50 relative overflow-hidden">
             {/* Ambient glows behind form */}
-            <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-sky-50/70 to-blue-50/50 z-0" />
-            <div className="absolute top-1/4 left-1/4 w-[350px] h-[350px] rounded-full bg-sky-400/12 blur-[100px] pointer-events-none z-0" />
-            <div className="absolute bottom-1/4 right-1/4 w-[350px] h-[350px] rounded-full bg-[#002B5B]/8 blur-[100px] pointer-events-none z-0" />
+            <div className="absolute inset-0 bg-gradient-to-br from-slate-50 via-emerald-500/5 to-teal-500/5 z-0" />
+            <div className="absolute top-1/4 left-1/4 w-[350px] h-[350px] rounded-full bg-emerald-500/10 blur-[100px] pointer-events-none z-0" />
+            <div className="absolute bottom-1/4 right-1/4 w-[350px] h-[350px] rounded-full bg-teal-500/10 blur-[100px] pointer-events-none z-0" />
 
             {/* Center Card Container */}
             <div className="w-full max-w-[420px] mx-auto space-y-4 animate-fade-in py-2 my-auto z-10">

@@ -88,6 +88,10 @@ export function extractCompoundedItems(
     return rawList.map((comp) => ({
         uid: comp.uid,
         nama_racikan: comp.nama_racikan,
+        jenis_racikan:
+            ("jenis_racikan" in comp && comp.jenis_racikan
+                ? String(comp.jenis_racikan)
+                : null) ?? "bungkus",
         jumlah_kemasan: comp.jumlah_kemasan ?? 1,
         aturan_pakai: comp.aturan_pakai ?? null,
         tuslah_fee: comp.tuslah_fee ?? 0,
@@ -172,6 +176,10 @@ export function normalizeSaleToReceiptData(
             : (fallbacks?.compoundedItems || []).map((comp) => ({
                   uid: comp.uid,
                   nama_racikan: comp.nama_racikan,
+                  jenis_racikan:
+                      ("jenis_racikan" in comp && comp.jenis_racikan
+                          ? String(comp.jenis_racikan)
+                          : null) ?? "bungkus",
                   jumlah_kemasan: comp.jumlah_kemasan ?? 1,
                   aturan_pakai: comp.aturan_pakai ?? null,
                   tuslah_fee: comp.tuslah_fee ?? 0,

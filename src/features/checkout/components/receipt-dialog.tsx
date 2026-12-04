@@ -6,7 +6,10 @@ import { IconCircleCheck, IconPrinter } from "@tabler/icons-react";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import type { Receipt } from "../types";
 import type { ReprintTarget } from "@/features/printer/types/receipt.types";
-import { normalizeSaleToReceiptData } from "@/features/printer/utils/receipt-normalizer";
+import {
+    extractCompoundedItems,
+    normalizeSaleToReceiptData,
+} from "@/features/printer/utils/receipt-normalizer";
 import { printSaleReceipt } from "@/features/printer/utils/receipt-print-orchestrator";
 import { Scrollable } from "@/components/ui/scrollable";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -33,6 +36,7 @@ export function ReceiptDialog({
     const appName = getSetting("app_name", "MSDS POS");
     const appAddress = getSetting("app_address", "Indonesia");
     const appPhone = getSetting("app_phone", "");
+    const compoundedItems = receipt ? extractCompoundedItems(receipt) : [];
 
     return (
         <BaseDialog
@@ -91,7 +95,7 @@ export function ReceiptDialog({
                         <div className="border-t border-dashed border-slate-300 my-2"></div>
 
                         {/* Scrollable Items List inside receipt */}
-                        <Scrollable className="max-h-[140px] pr-1">
+                        <Scrollable className="max-h-[200px] pr-1">
                             <div className="space-y-1.5 pb-1">
                                 {(receipt?.items || []).map((item) => {
                                     const qty = Number(item.kuantitas);
@@ -129,6 +133,34 @@ export function ReceiptDialog({
                                                 <div className="flex justify-between text-[9px] text-emerald-600 font-medium pl-2">
                                                     <span>↳ Potongan Grosir:</span>
                                                     <span className="tabular-nums font-bold">-{formatRupiah(totalSavings)}</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+
+                                {compoundedItems.map((comp, idx) => {
+                                    const kemasan = comp.jumlah_kemasan ?? 1;
+                                    const jenis = comp.jenis_racikan || "bungkus";
+                                    const totalHarga = Number(comp.total_harga || 0);
+
+                                    return (
+                                        <div key={comp.uid || `comp-${idx}`} className="space-y-0.5">
+                                            <div
+                                                className="text-[10px] font-bold text-slate-700 truncate"
+                                                title={`[RACIKAN] ${comp.nama_racikan}`}
+                                            >
+                                                [RACIKAN] {comp.nama_racikan}
+                                            </div>
+                                            <div className="flex justify-between text-[9.5px] text-slate-600 pl-2">
+                                                <span>{kemasan} {jenis}</span>
+                                                <span className="tabular-nums font-semibold shrink-0">
+                                                    {formatRupiah(totalHarga)}
+                                                </span>
+                                            </div>
+                                            {comp.aturan_pakai && (
+                                                <div className="text-[9px] text-slate-400 pl-2">
+                                                    Signa: {comp.aturan_pakai}
                                                 </div>
                                             )}
                                         </div>

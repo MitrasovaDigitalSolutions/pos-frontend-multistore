@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { IconLayoutDashboard, IconLogout } from "@tabler/icons-react";
+import { IconLayoutDashboard, IconLogout, IconShield } from "@tabler/icons-react";
 import { useSession } from "next-auth/react";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { signOut } from "@/lib/auth-helpers";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { useSettingsStore } from "@/stores/settings-store";
+import { getImageUrl } from "@/lib/utils";
 import { useLicenseStatusQuery } from "../api/license-api";
 
 interface LicenseTopNavProps {
@@ -26,6 +28,10 @@ export function LicenseTopNav({ showBackToDashboard }: LicenseTopNavProps) {
 
     const canGoToDashboard = showBackToDashboard !== undefined ? showBackToDashboard : isOperable;
 
+    const getSetting = useSettingsStore((state) => state.getSetting);
+    const appName = getSetting("app_name", "").trim() || "MSDS POS";
+    const appLogo = getImageUrl(getSetting("app_logo_url", ""));
+
     const userName = session?.user?.name ?? session?.user?.email ?? "Admin";
 
     return (
@@ -34,13 +40,17 @@ export function LicenseTopNav({ showBackToDashboard }: LicenseTopNavProps) {
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 h-12 sm:h-13 flex items-center justify-between gap-4">
                     {/* Left: Logo + Brand */}
                     <div className="flex items-center gap-2.5 shrink-0">
-                        <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white border border-slate-200/80 p-1 flex items-center justify-center shadow-2xs overflow-hidden">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/logo/logo.png" alt="MSDS POS" className="w-full h-full object-contain" />
-                        </div>
+                        {appLogo ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={appLogo} alt={appName} className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl object-contain shrink-0" />
+                        ) : (
+                            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-emerald-50 border border-emerald-200/80 text-emerald-600 flex items-center justify-center shadow-2xs">
+                                <IconShield size={16} />
+                            </div>
+                        )}
                         <div>
                             <p className="text-xs font-black text-slate-800 leading-tight tracking-tight">
-                                MSDS POS
+                                {appName}
                             </p>
                             <p className="text-[10px] text-slate-400 font-semibold leading-tight">
                                 Kelola Langganan

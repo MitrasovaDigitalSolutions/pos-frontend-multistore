@@ -50,6 +50,7 @@ export interface ReceiptCompoundedIngredient {
 export interface ReceiptCompoundedItem {
     uid?: string;
     nama_racikan: string;
+    jenis_racikan?: string | null;
     jumlah_kemasan?: number | null;
     aturan_pakai?: string | null;
     tuslah_fee?: number | null;
@@ -72,6 +73,7 @@ export interface Receipt {
     compounded_items?: ReceiptCompoundedItem[];
     prescriptions?: ReceiptCompoundedItem[];
     prescription_histories?: ReceiptCompoundedItem[];
+    prescriptionHistories?: ReceiptCompoundedItem[];
     subtotal: number;
     diskon?: number;
     diskon_grosir?: number | null;

@@ -6,7 +6,7 @@ import { OfflineReadinessBadge } from "@/features/checkout/components/offline-re
 import type { OfflineReadinessState } from "@/hooks/use-offline-readiness";
 import { cn, getImageUrl } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings-store";
-import { IconCash, IconHome, IconLogout, IconWifi, IconBuildingStore, IconHelp } from "@tabler/icons-react";
+import { IconCash, IconHome, IconLogout, IconScan, IconWifi, IconBuildingStore, IconHelp } from "@tabler/icons-react";
 import { useSession } from "next-auth/react";
 import { useActiveStoreStore } from "@/stores/active-store-store";
 import { Show } from "@/components/ui/show";
@@ -76,8 +76,7 @@ export function CheckoutTopBar({
                     <img src={appLogo} alt={appName} className="h-6 w-auto shrink-0 rounded" />
                 </Show.When>
                 <Show.When isTrue={!appLogo}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/logo/logo.png" alt={appName} className="h-6 w-auto object-contain bg-white rounded px-1 py-0.5 shrink-0" />
+                    <IconScan size={20} className="text-emerald-400 shrink-0" />
                 </Show.When>
                 <span className="font-bold text-[12px] tracking-wide truncate max-w-28 sm:max-w-none shrink-0">
                     <span className="hidden sm:inline">{appName} — Cashier Terminal</span>
