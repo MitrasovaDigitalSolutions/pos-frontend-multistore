@@ -30,7 +30,7 @@ export function ReceiptDialog({
     onReprint,
 }: ReceiptDialogProps) {
     const getSetting = useSettingsStore((state) => state.getSetting);
-    const appName = getSetting("app_name", "Mitrasova POS");
+    const appName = getSetting("app_name", "MSDS POS");
     const appAddress = getSetting("app_address", "Indonesia");
     const appPhone = getSetting("app_phone", "");
 

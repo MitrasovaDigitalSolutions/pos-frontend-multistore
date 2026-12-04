@@ -478,7 +478,7 @@ export function LicenseStandalonePage() {
                 {/* ── Footer ───────────────────────────────────────────────── */}
                 <footer className="text-center space-y-0.5 pt-2 pb-2">
                     <p className="text-[10px] text-slate-400 font-medium">
-                        Mitrasova POS · Multi-Store Retail Platform
+                        MSDS POS · Multi-Store Retail Platform
                     </p>
                     <p className="text-[10px] text-slate-400">
                         Layanan Bantuan:{" "}

@@ -29,7 +29,7 @@ type PrintableSource = Transaction | Receipt | NormalizedSaleReceipt;
 export function getStoreReceiptSetting(): ReceiptStoreSetting {
     const getSetting = useSettingsStore.getState().getSetting;
     return {
-        app_name: getSetting("app_name", "Mitrasova POS"),
+        app_name: getSetting("app_name", "MSDS POS"),
         app_address: getSetting("app_address", ""),
         app_phone: getSetting("app_phone", ""),
     };

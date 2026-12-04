@@ -13,7 +13,7 @@ interface PrintReceiptLayoutProps {
 
 export function PrintReceiptLayout({ receipt, cashierName }: PrintReceiptLayoutProps) {
     const getSetting = useSettingsStore((state) => state.getSetting);
-    const appName = getSetting("app_name", "Mitrasova POS");
+    const appName = getSetting("app_name", "MSDS POS");
     const appAddress = getSetting("app_address", "Indonesia");
     const appPhone = getSetting("app_phone", "0812-3456-7890");
 

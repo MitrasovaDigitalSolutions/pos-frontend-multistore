@@ -1,8 +1,11 @@
-import type { CashDepositReceiptData } from "@/features/printer/types/receipt.types";
+import type {
+    CashDepositReceiptData,
+    FlutterDepositReceiptPayload,
+} from "@/features/printer/types/receipt.types";
 
 export type { CashDepositReceiptData };
 
-const MOBILE_WIDTH = 40;
+const MOBILE_WIDTH = 32;
 const TITLE_WIDTH = 32;
 
 function rupiah(value: number) {
@@ -60,7 +63,7 @@ export function buildCashDepositMobileApp58(
 
     lines.push(
         ...wrapTextLines(
-            (data.app_setting.app_name || "Mitrasova POS").toUpperCase(),
+            (data.app_setting.app_name || "MSDS POS").toUpperCase(),
             TITLE_WIDTH
         ).map((l) => `[[TITLE]]${l}`)
     );
@@ -88,6 +91,40 @@ export function buildCashDepositMobileApp58(
     lines.push("[[C]]Selamat Istirahat");
 
     return lines.join("\n");
+}
+
+export function buildCashDepositFlutterPayload(
+    data: CashDepositReceiptData
+): FlutterDepositReceiptPayload {
+    const total =
+        data.session.opening_balance +
+        data.session.cash_sales_total;
+
+    return {
+        type: "deposit",
+        store_name: data.app_setting.app_name || "MSDS POS",
+        ...(data.app_setting.app_address
+            ? { store_address: data.app_setting.app_address }
+            : {}),
+        title: "STRUK SETORAN KASIR",
+        waktu_formatted: formatDate(data.waktu).replace(/\u00A0/g, " "),
+        cashier_name: data.session.user.name || "Kasir",
+        sections: [
+            {
+                label: "SALDO AWAL",
+                amount_formatted: `Rp ${rupiah(data.session.opening_balance)}`,
+            },
+            {
+                label: "PENDAPATAN",
+                amount_formatted: `Rp ${rupiah(data.session.cash_sales_total)}`,
+            },
+            {
+                label: "TOTAL SETORAN",
+                amount_formatted: `Rp ${rupiah(total)}`,
+            },
+        ],
+        footer: "Selamat Istirahat",
+    };
 }
 
 export function buildCashDepositText(

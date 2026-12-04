@@ -89,3 +89,68 @@ export interface CashDepositReceiptData {
 }
 
 export type ReprintTarget = string | Transaction | Receipt | NormalizedReceiptData;
+
+export interface FlutterSaleReceiptItemPayload {
+    nama_produk: string;
+    qty: number;
+    harga_satuan_formatted: string;
+    subtotal_formatted: string;
+    potongan_grosir_formatted?: string;
+}
+
+export interface FlutterSaleCompoundedPayload {
+    title: string;
+    signa?: string;
+    bahan?: string;
+    fees_formatted?: string;
+    total_formatted: string;
+}
+
+export interface FlutterPaymentRowPayload {
+    label: string;
+    value: string;
+    bold?: boolean;
+    sub_note?: boolean;
+}
+
+export interface FlutterSaleReceiptPayload {
+    type: "sale";
+    store_name: string;
+    store_address?: string;
+    store_phone?: string;
+    is_offline: boolean;
+    cashier_name: string;
+    terminal: string;
+    trx_number: string;
+    date_formatted: string;
+    member_display?: string;
+    items: FlutterSaleReceiptItemPayload[];
+    compounded_items: FlutterSaleCompoundedPayload[];
+    subtotal_formatted: string;
+    diskon_formatted?: string;
+    diskon_grosir_formatted?: string;
+    pajak_formatted?: string;
+    total_formatted: string;
+    payment_rows: FlutterPaymentRowPayload[];
+    footer_lines: string[];
+}
+
+export interface FlutterDepositReceiptSectionPayload {
+    label: string;
+    amount_formatted: string;
+}
+
+export interface FlutterDepositReceiptPayload {
+    type: "deposit";
+    store_name: string;
+    store_address?: string;
+    title: string;
+    waktu_formatted: string;
+    cashier_name: string;
+    sections: FlutterDepositReceiptSectionPayload[];
+    footer: string;
+}
+
+export type FlutterReceiptPayload =
+    | FlutterSaleReceiptPayload
+    | FlutterDepositReceiptPayload;

@@ -3,13 +3,18 @@ import printerService from "@/services/printer.service";
 import { usePrinterStore } from "@/stores/printer-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { buildReceipt58 } from "@/utils/ReceiptFormatter58";
-import { buildReceiptMobileApp58 } from "@/utils/ReceiptMobileApp58";
 import {
+    buildReceiptMobileApp58,
+    buildSaleReceiptFlutterPayload,
+} from "@/utils/ReceiptMobileApp58";
+import {
+    buildCashDepositFlutterPayload,
     buildCashDepositMobileApp58,
     buildCashDepositText,
 } from "@/utils/ReceiptCashierSession";
 import type {
     CashDepositReceiptData,
+    FlutterReceiptPayload,
     NormalizedReceiptData,
 } from "../types/receipt.types";
 
@@ -56,7 +61,8 @@ export function formatCashDepositReceipt(data: CashDepositReceiptData): string {
 
 async function executePrintJob(
     content: string,
-    options?: PrintExecutionOptions
+    options?: PrintExecutionOptions,
+    receiptData?: FlutterReceiptPayload
 ): Promise<boolean> {
     const printerId = resolveActivePrinterId();
     if (!printerId) {
@@ -67,7 +73,7 @@ async function executePrintJob(
 
     const toastId = toast.loading(options?.loadingMessage || "Mencetak struk...");
     try {
-        await printerService.print(printerId, content);
+        await printerService.print(printerId, content, receiptData);
         toast.success(options?.successMessage || "Struk berhasil dicetak.", {
             id: toastId,
         });
@@ -94,7 +100,10 @@ export async function printSaleReceipt(
     options?: PrintExecutionOptions
 ): Promise<boolean> {
     const formatted = formatSaleReceipt(data);
-    return executePrintJob(formatted, options);
+    const receiptData = printerService.isFlutter()
+        ? buildSaleReceiptFlutterPayload(data)
+        : undefined;
+    return executePrintJob(formatted, options, receiptData);
 }
 
 export async function printCashDepositReceipt(
@@ -102,9 +111,16 @@ export async function printCashDepositReceipt(
     options?: PrintExecutionOptions
 ): Promise<boolean> {
     const formatted = formatCashDepositReceipt(data);
-    return executePrintJob(formatted, {
-        loadingMessage: "Mencetak struk setoran...",
-        successMessage: "Struk setoran berhasil dicetak.",
-        ...options,
-    });
+    const receiptData = printerService.isFlutter()
+        ? buildCashDepositFlutterPayload(data)
+        : undefined;
+    return executePrintJob(
+        formatted,
+        {
+            loadingMessage: "Mencetak struk setoran...",
+            successMessage: "Struk setoran berhasil dicetak.",
+            ...options,
+        },
+        receiptData
+    );
 }
