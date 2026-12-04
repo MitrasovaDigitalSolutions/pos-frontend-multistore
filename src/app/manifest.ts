@@ -5,7 +5,7 @@ import { getImageUrl } from "@/lib/utils";
 export const revalidate = 60;
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-    const appName = await getSettingOnServer("app_name", "Mitrasova POS");
+    const appName = await getSettingOnServer("app_name", "MSDS POS");
     const appDescription = await getSettingOnServer(
         "app_description",
         `Sistem Point of Sale Modern untuk ${appName}`
@@ -17,7 +17,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     const appLogo = getImageUrl(appLogoRaw);
 
     return {
-        name: appName + " POS",
+        name: appName.toUpperCase().endsWith("POS") ? appName : `${appName} POS`,
         short_name: shortName,
         description: appDescription,
         theme_color: "#0f172a",

@@ -11,11 +11,12 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-    title: "Mitrasova POS — Sistem Point of Sale",
-    description: "Sistem Point of Sale Modern untuk Mitrasova POS",
+    title: "MSDS POS — Sistem Point of Sale",
+    description: "Sistem Point of Sale Modern untuk MSDS POS",
     manifest: "/manifest.json",
     icons: {
-        icon: "/icon.svg",
+        icon: "/logo/logo.png",
+        apple: "/logo/logo.png",
     },
 };
 

@@ -196,7 +196,7 @@ hr{
 
 <div class="header">
     <div style="height:12px;"></div>
-    <div class="title">${app.app_name ?? "Mitrasova POS"}</div>
+    <div class="title">${app.app_name ?? "MSDS POS"}</div>
 
     ${
         app.app_address

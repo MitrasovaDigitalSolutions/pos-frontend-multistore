@@ -85,7 +85,7 @@ export function AdminSidebar() {
     const isSettingsLoading = isLoadingSettings || !mounted;
 
     const appNameRaw = getSetting("app_name", "");
-    const appName = appNameRaw && appNameRaw.trim() !== "" ? appNameRaw : "Mitrasova POS";
+    const appName = appNameRaw && appNameRaw.trim() !== "" ? appNameRaw : "MSDS POS";
     const appLogoRaw = getSetting("app_logo_url", "");
     const appLogo = getImageUrl(appLogoRaw);
 
@@ -146,7 +146,7 @@ export function AdminSidebar() {
                             <img
                                 src={appLogo || "/logo/logo.png"}
                                 alt="Logo"
-                                className="w-7 h-7 object-contain rounded-md p-0.5 shrink-0"
+                                className="w-7 h-7 object-contain bg-white rounded-md p-0.5 shrink-0"
                             />
                             {!collapsed && (
                                 <span className="font-extrabold text-xs text-white tracking-wider truncate">

@@ -1,4 +1,5 @@
 import axios from "axios";
+import type { FlutterReceiptPayload } from "@/features/printer/types/receipt.types";
 
 const BASE_URL = "http://localhost:62000";
 const CONNECT_RETRIES = 2;
@@ -8,6 +9,7 @@ const FIRST_CONNECT_TIMEOUT = 15000;
 const PRINTER_SCAN_TIMEOUT = 20000;
 
 const FLUTTER_BRIDGE_TIMEOUT_MS = 25000;
+const FLUTTER_PRINT_TIMEOUT_MS = 60000;
 
 export interface PrinterDevice {
     id?: string;
@@ -144,7 +146,8 @@ class PrinterService {
      */
     private sendToFlutter<T = unknown>(
         action: string,
-        data?: unknown
+        data?: unknown,
+        timeoutMs: number = FLUTTER_BRIDGE_TIMEOUT_MS
     ): Promise<T> {
         return new Promise<T>((resolve, reject) => {
             if (!this.isFlutter()) {
@@ -167,7 +170,7 @@ class PrinterService {
                         )
                     );
                 }
-            }, FLUTTER_BRIDGE_TIMEOUT_MS);
+            }, timeoutMs);
 
             this.pendingRequests.set(requestId, {
                 resolve: (resData: unknown) => {
@@ -383,7 +386,8 @@ class PrinterService {
      */
     async print(
         printer: string,
-        text: string
+        text: string,
+        receiptData?: FlutterReceiptPayload
     ) {
         /**
          * FLUTTER
@@ -394,7 +398,9 @@ class PrinterService {
                 {
                     printer,
                     text,
-                }
+                    ...(receiptData ? { receiptData } : {}),
+                },
+                FLUTTER_PRINT_TIMEOUT_MS
             );
 
             return;
