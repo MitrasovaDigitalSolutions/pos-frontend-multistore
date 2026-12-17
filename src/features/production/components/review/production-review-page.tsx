@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +28,9 @@ import {
     IconReceipt,
     IconRepeat,
 } from "@tabler/icons-react";
+import type { Product } from "@/features/master/products/types";
 import { useProductionDetail, useVoidProduction } from "../../api/production-api";
+import { useSyncProductionStoreProducts } from "../../hooks/use-sync-store-products";
 import {
     PRODUCTION_ALLOCATION_LABELS,
     PRODUCTION_POLICY_NOTES,
@@ -64,6 +66,15 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
 
     const { data: res, isLoading } = useProductionDetail(productionUid);
     const production = res?.data;
+
+    const liveStoreProducts = useSyncProductionStoreProducts(production);
+    const liveProductsByUid = useMemo(() => {
+        const map: Record<string, Product> = {};
+        for (const p of liveStoreProducts) {
+            map[p.uid] = p;
+        }
+        return map;
+    }, [liveStoreProducts]);
 
     const voidMutation = useVoidProduction();
     const [isVoidConfirmOpen, setIsVoidConfirmOpen] = useState(false);
@@ -128,11 +139,9 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
     const hppList = outputs.map((o) => Number(o.hpp_satuan || 0)).filter((v) => v > 0);
     const minHpp = hppList.length > 0 ? Math.min(...hppList) : 0;
     const maxHpp = hppList.length > 0 ? Math.max(...hppList) : 0;
+    const hasDifferentHpp = hppList.length > 0 && minHpp !== maxHpp;
     const avgHpp = totalKotor > 0 ? Math.round(totalBiayaBahan / totalKotor) : 0;
-    const hppHeadline =
-        hppList.length > 0 && minHpp !== maxHpp
-            ? `${formatRupiah(minHpp)} – ${formatRupiah(maxHpp)}`
-            : formatRupiah(hppList[0] ?? avgHpp);
+    const hppHeadline = formatRupiah(hasDifferentHpp ? avgHpp : (hppList[0] ?? avgHpp));
 
     const allocationLabel =
         PRODUCTION_ALLOCATION_LABELS[production.metode_alokasi || "sales_value"] ||
@@ -232,9 +241,16 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                     <div className="p-3.5 space-y-2.5">
                         {/* Material Cards */}
                         {materials.map((m) => {
-                            const unit = m.product?.unit?.simbol || m.product?.satuan || "unit";
-                            const currentStock = Number(m.product?.stok ?? 0);
-                            const remainingValue = Math.round(currentStock * (Number(m.product?.harga_beli_avg || m.harga_satuan) || 0));
+                            const resolvedProduct = liveProductsByUid[m.product_uid] ?? m.product;
+                            const unit = resolvedProduct?.unit?.simbol || resolvedProduct?.satuan || "unit";
+                            const currentStock = Number(resolvedProduct?.stok ?? 0);
+                            const unitCost =
+                                Number(
+                                    resolvedProduct?.harga_beli_avg ||
+                                        resolvedProduct?.harga_beli ||
+                                        m.harga_satuan,
+                                ) || 0;
+                            const remainingValue = Math.round(currentStock * unitCost);
 
                             return (
                                 <div
@@ -244,7 +260,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="min-w-0">
                                             <span className="text-xs font-bold text-slate-900 block truncate">
-                                                {m.product?.nama || "Bahan Baku"}
+                                                {resolvedProduct?.nama || "Bahan Baku"}
                                             </span>
                                             {m.keterangan && (
                                                 <span className="text-[11px] text-slate-500 italic block">
@@ -260,7 +276,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                         <span>
                                             Terpakai: <strong className="font-mono">{formatRupiah(m.subtotal)}</strong>
                                         </span>
-                                        {m.product && (
+                                        {resolvedProduct && (
                                             <span>
                                                 Sisa stok: {currentStock} {unit} ({formatRupiah(remainingValue)})
                                             </span>
@@ -432,10 +448,16 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                 <span className="text-[10px] font-extrabold text-emerald-700 uppercase block">
                                     HPP BAHAN BAKU
                                 </span>
-                                <span className="text-lg sm:text-xl font-extrabold font-mono text-emerald-900 block">
+                                <span className="text-base sm:text-lg font-extrabold font-mono tabular-nums whitespace-nowrap text-emerald-900 block">
                                     {hppHeadline}{" "}
                                     <span className="text-xs font-bold">/unit</span>
                                 </span>
+                                {hasDifferentHpp && (
+                                    <span className="text-[10px] text-emerald-800/90 font-mono tabular-nums block">
+                                        Rentang: <span className="whitespace-nowrap">{formatRupiah(minHpp)}</span> s/d{" "}
+                                        <span className="whitespace-nowrap">{formatRupiah(maxHpp)}</span>
+                                    </span>
+                                )}
                                 <span className="text-[10px] text-emerald-700 block">
                                     100% murni Bahan Baku (tanpa pengeluaran kas/upah)
                                 </span>

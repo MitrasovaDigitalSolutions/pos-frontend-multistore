@@ -14,16 +14,16 @@ async function loginAs(page: Page, username: string) {
 
 test.describe("Catat Produksi Aktual — E2E", () => {
     test.beforeAll(async ({ request }) => {
-        // Warm up Next.js dev routes once so cold compilation does not consume test timeouts
-        await Promise.allSettled([
-            request.get("http://localhost:3100/login"),
-            request.get("http://localhost:3100/admin"),
-            request.get("http://localhost:3100/admin/manufacturing/production"),
-            request.get("http://localhost:3100/admin/manufacturing/production/new"),
-            request.get("http://localhost:3100/admin/manufacturing/production/prd-uid-1"),
-            request.get("http://localhost:3100/admin/purchase/receiving/new"),
-            request.get("http://localhost:3100/api/proxy/v1/license/status"),
-        ]);
+        try {
+            await request.get("http://localhost:3100/login", { timeout: 30000 });
+        } catch {
+            // ignore warmup timeout
+        }
+        try {
+            await request.get("http://localhost:3100/api/proxy/v1/license/status", { timeout: 30000 });
+        } catch {
+            // ignore warmup timeout
+        }
     });
 
     test.beforeEach(async ({ request }) => {

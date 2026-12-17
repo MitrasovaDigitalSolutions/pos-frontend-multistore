@@ -26,9 +26,11 @@ import {
     type ProductionOutputInput,
 } from "../schemas/production-schema";
 import {
+    buildSourceProductsMap,
     calculateProductionSummary,
     resolveProductAverageCost,
 } from "../utils/production-calculator";
+import { useSyncProductionStoreProducts } from "./use-sync-store-products";
 import type { AdditionalCostCalculationType } from "../types";
 
 interface UseProductionCreateProps {
@@ -110,23 +112,13 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
 
     const { control, handleSubmit, setValue, getValues, reset } = methods;
 
+    const liveStoreProducts = useSyncProductionStoreProducts(sourceProduction, Boolean(activeSourceUid));
+
     // Derive combined product lookup map without synchronous setState in useEffect
     const productsMap = useMemo(() => {
-        const sourceMap: Record<string, Product> = {};
-        if (sourceProduction) {
-            for (const m of sourceProduction.materials || []) {
-                if (m.product) {
-                    sourceMap[m.product_uid] = m.product;
-                }
-            }
-            for (const o of sourceProduction.outputs || []) {
-                if (o.product) {
-                    sourceMap[o.product_uid] = o.product;
-                }
-            }
-        }
+        const sourceMap = buildSourceProductsMap(sourceProduction, liveStoreProducts);
         return { ...sourceMap, ...scannedProductsMap };
-    }, [sourceProduction, scannedProductsMap]);
+    }, [sourceProduction, liveStoreProducts, scannedProductsMap]);
 
     // Populate form once sourceProduction (edit draft or copy batch) loads
     const initializedSourceUidRef = useRef<string | null>(null);
@@ -161,9 +153,9 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
             kuantitas: isCopying ? 0 : Number(o.kuantitas) || 0,
             reject_kuantitas: isCopying ? 0 : Number(o.reject_kuantitas) || 0,
             hpp_satuan: isCopying ? null : o.hpp_satuan ?? null,
-            update_harga_jual: false,
-            harga_jual_baru: null,
-            margin_baru: null,
+            update_harga_jual: isCopying ? false : Boolean(o.update_harga_jual),
+            harga_jual_baru: isCopying ? null : (o.harga_jual_baru ?? null),
+            margin_baru: isCopying ? null : (o.margin_baru ?? null),
         }));
 
         reset({

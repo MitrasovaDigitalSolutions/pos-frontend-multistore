@@ -394,6 +394,13 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { status: "success", data: matched });
     }
 
+    const productDetailMatch = pathname.match(/^\/api\/v1\/products\/([^/]+)$/);
+    if (productDetailMatch && req.method === "GET") {
+        const found = PRODUCTS.find((p) => p.uid === productDetailMatch[1]);
+        if (!found) return sendJson(res, 404, { message: "Not found" });
+        return sendJson(res, 200, { status: "success", data: found });
+    }
+
     if (pathname === "/api/v1/cash-accounts") {
         return sendJson(res, 200, { status: "success", data: CASH_ACCOUNTS });
     }

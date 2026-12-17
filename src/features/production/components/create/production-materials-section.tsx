@@ -120,35 +120,29 @@ export function ProductionMaterialsSection({
                             const stokTersedia = breakdown?.stokTersedia ?? Number(prod?.stok ?? 0);
                             const hargaSatuan = breakdown?.hargaSatuan ?? Number(item?.harga_satuan || 0);
                             const subtotal = breakdown?.subtotal ?? 0;
-                            const sisaStok = breakdown?.sisaStok ?? 0;
-                            const nilaiSisa = breakdown?.nilaiSisa ?? 0;
                             const isStokKurang = breakdown?.isStokKurang ?? false;
 
                             return (
                                 <div
                                     key={field.id}
-                                    className={`p-3 rounded-xl border space-y-2.5 transition-colors ${
+                                    className={`px-3 py-2.5 rounded-xl border space-y-2 transition-colors ${
                                         isStokKurang
-                                            ? "bg-rose-50/30 border-rose-300"
-                                            : "bg-slate-50/60 border-slate-200/80"
+                                            ? "bg-rose-50/40 border-rose-300"
+                                            : "bg-white border-slate-200/90 shadow-2xs"
                                     }`}
                                 >
-                                    {/* Baris Header Bahan */}
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div className="min-w-0">
-                                            <h4 className="text-xs font-bold text-slate-900 truncate">
+                                    {/* Baris 1: Nama Bahan + Badge Stok (kiri) · Subtotal + Hapus (kanan) */}
+                                    <div className="flex items-center justify-between gap-2">
+                                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                                            <h4 className="text-[13px] font-bold text-slate-900 truncate">
                                                 {prod?.nama || "Bahan Baku"}
                                             </h4>
-                                            <p className="text-[10px] text-slate-500 mt-0.5">
-                                                Stok tersedia:{" "}
-                                                <strong className="font-mono text-slate-700">
-                                                    {stokTersedia} {unitLabel}
-                                                </strong>{" "}
-                                                · Rata-rata @ {formatRupiah(hargaSatuan)}
-                                            </p>
+                                            <span className="text-[10px] font-medium text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded-md shrink-0 whitespace-nowrap">
+                                                Stok {stokTersedia} {unitLabel}
+                                            </span>
                                         </div>
                                         <div className="flex items-center gap-1.5 shrink-0">
-                                            <span className="text-xs sm:text-sm font-extrabold text-slate-900 font-mono">
+                                            <span className="text-[13px] font-extrabold text-slate-900 font-mono whitespace-nowrap">
                                                 {formatRupiah(subtotal)}
                                             </span>
                                             <Button
@@ -157,7 +151,7 @@ export function ProductionMaterialsSection({
                                                 size="sm"
                                                 onClick={() => onRemoveItem(idx)}
                                                 disabled={disabled}
-                                                className="h-8 w-8 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                                                className="h-7 w-7 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer shrink-0"
                                                 title="Hapus Bahan Baku"
                                             >
                                                 <IconTrash size={14} />
@@ -165,46 +159,48 @@ export function ProductionMaterialsSection({
                                         </div>
                                     </div>
 
-                                    {/* Grid Input Pakai + Harga + Keterangan */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
-                                        <div className="sm:col-span-3">
-                                            <FormNumberInput<ProductionCreateInput>
-                                                name={`materials.${idx}.kuantitas` as FieldPath<ProductionCreateInput>}
-                                                label={`Pakai (${unitLabel})`}
-                                                placeholder="0"
-                                                disabled={disabled}
-                                                allowDecimal={true}
-                                                inputRef={(el) => {
-                                                    if (el && productUid) {
-                                                        qtyInputRefs.current.set(productUid, el);
-                                                    }
-                                                }}
-                                                className={`h-9 text-xs font-bold bg-white ${
-                                                    isStokKurang ? "border-rose-400 text-rose-700" : ""
-                                                }`}
-                                            />
-                                        </div>
-                                        <div className="sm:col-span-4 space-y-1.5">
-                                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-                                                Harga Rata-Rata
-                                            </span>
-                                            <div className="h-9 px-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-end font-mono text-xs font-semibold text-slate-700">
-                                                {formatRupiah(hargaSatuan)} /{unitLabel}
-                                            </div>
-                                        </div>
-                                        <div className="sm:col-span-5">
+                                    {/* Baris 2: Keterangan (kiri) · Qty + Harga Satuan sejajar kolom (kanan) */}
+                                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                                        <div className="flex-1 min-w-0">
                                             <FormInput<ProductionCreateInput>
                                                 name={`materials.${idx}.keterangan` as FieldPath<ProductionCreateInput>}
-                                                label="Keterangan (Opsional)"
-                                                placeholder="Contoh: Sisa stok batch lalu / catatan pemakaian..."
+                                                placeholder="Keterangan (opsional)..."
                                                 disabled={disabled}
-                                                className="h-9 text-xs bg-white"
+                                                className="h-8 text-[11px] md:text-[11px] px-2.5 rounded-lg bg-slate-50/80 border-slate-200/80 focus:bg-white"
                                             />
+                                        </div>
+
+                                        <div className="flex items-center justify-between sm:justify-end gap-2.5 shrink-0">
+                                            <div className="relative w-[96px] shrink-0">
+                                                <FormNumberInput<ProductionCreateInput>
+                                                    name={`materials.${idx}.kuantitas` as FieldPath<ProductionCreateInput>}
+                                                    placeholder="0"
+                                                    disabled={disabled}
+                                                    allowDecimal={true}
+                                                    inputRef={(el) => {
+                                                        if (el && productUid) {
+                                                            qtyInputRefs.current.set(productUid, el);
+                                                        }
+                                                    }}
+                                                    className={`h-8 text-xs md:text-xs font-bold bg-white text-right pr-9 pl-2 rounded-lg ${
+                                                        isStokKurang
+                                                            ? "border-rose-400 text-rose-700"
+                                                            : "border-slate-200/90"
+                                                    }`}
+                                                />
+                                                <span className="pointer-events-none absolute right-2.5 top-4 -translate-y-1/2 text-[11px] font-semibold text-slate-500">
+                                                    {unitLabel}
+                                                </span>
+                                            </div>
+
+                                            <span className="sm:w-[100px] text-right text-[11px] font-medium text-slate-500 font-mono whitespace-nowrap">
+                                                {formatRupiah(hargaSatuan)}/{unitLabel}
+                                            </span>
                                         </div>
                                     </div>
 
-                                    {/* Pill Status Sisa Stok */}
-                                    {isStokKurang ? (
+                                    {/* Alert hanya jika stok bahan baku kurang */}
+                                    {isStokKurang && (
                                         <div className="p-2 px-2.5 rounded-lg bg-rose-100/80 border border-rose-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-rose-800">
                                             <span className="flex items-center gap-1.5 font-semibold">
                                                 <IconAlertTriangle size={14} className="shrink-0" />
@@ -218,15 +214,6 @@ export function ProductionMaterialsSection({
                                             >
                                                 Simpan Draft &amp; Terima Stok ↗
                                             </button>
-                                        </div>
-                                    ) : sisaStok <= 0 ? (
-                                        <div className="px-2.5 py-1.5 rounded-lg bg-emerald-100/70 border border-emerald-200/80 text-[11px] font-semibold text-emerald-800 text-center">
-                                            Semua stok terpakai · sisa 0 {unitLabel}
-                                        </div>
-                                    ) : (
-                                        <div className="px-2.5 py-1.5 rounded-lg bg-emerald-50/80 border border-emerald-200/60 text-[11px] font-medium text-emerald-800 text-center">
-                                            Sisa {sisaStok} {unitLabel} ·{" "}
-                                            <strong className="font-mono">{formatRupiah(nilaiSisa)}</strong> (dipakai batch berikutnya)
                                         </div>
                                     )}
                                 </div>
