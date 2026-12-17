@@ -25,6 +25,11 @@ export function useReceivingFlow({
 }: UseReceivingFlowProps) {
     const searchParams = useSearchParams();
     const urlPoUid = searchParams?.get("po_uid") || null;
+    const rawReturnTo = searchParams?.get("returnTo") || null;
+    const returnTo =
+        rawReturnTo && rawReturnTo.startsWith("/admin/") && !rawReturnTo.startsWith("//")
+            ? rawReturnTo
+            : null;
     const isInitialPoLoadRef = useRef(true);
 
     // ─── Main States ──────────────────────────────────────────────────────────
@@ -101,6 +106,7 @@ export function useReceivingFlow({
         poId: headerState.poId,
         poData: headerState.poData,
         poRemainingMap: headerState.poRemainingMap,
+        returnTo,
     });
 
     // ─── PO Data Auto-population Effects ──────────────────────────────────────
@@ -280,5 +286,6 @@ export function useReceivingFlow({
         clearAll,
         handleUpdateItem,
         removeItem,
+        returnTo,
     };
 }

@@ -186,6 +186,13 @@ export function StoreProductEditDialog({
             return;
         }
 
+        if (!product.is_raw_material && canEditProductPrice && (!data.harga_jual || Number(data.harga_jual) <= 0)) {
+            const errorMessage = "Harga jual wajib diisi dan harus lebih dari 0";
+            methods.setError("harga_jual", { type: "manual", message: errorMessage });
+            toast.error(errorMessage);
+            return;
+        }
+
         const isGrosir = Boolean(data.is_grosir);
         const targetStatus: "active" | "inactive" = data.is_active !== false ? "active" : "inactive";
         const statusChanged = product.status !== targetStatus;
@@ -459,7 +466,7 @@ export function StoreProductEditDialog({
                                 />
                                 <FormNominalInput<StoreProductEditFormValues>
                                     name="harga_jual"
-                                    label="Harga Jual"
+                                    label="Harga Jual *"
                                     placeholder="0"
                                     disabled={isPriceDisabled}
                                 />

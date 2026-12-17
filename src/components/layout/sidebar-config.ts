@@ -317,24 +317,6 @@ export const NAVIGATION_CONFIG: SidebarSectionConfig[] = [
                             hasPermission(roles, permissions, "view_production") ||
                             hasPermission(roles, permissions, "manage_production"),
                     },
-                    {
-                        label: "Produk BOM",
-                        path: ROUTES.ADMIN_PRODUCT_BOM,
-                        permission: (roles, permissions) =>
-                            hasRole(roles, "admin") ||
-                            hasPermission(roles, permissions, "manage_products") ||
-                            hasPermission(roles, permissions, "view_production") ||
-                            hasPermission(roles, permissions, "manage_production"),
-                    },
-                    {
-                        label: "Tipe Komponen BOM",
-                        path: ROUTES.ADMIN_BOM_COMPONENT_TYPES,
-                        permission: (roles, permissions) =>
-                            hasRole(roles, "admin") ||
-                            hasPermission(roles, permissions, "manage_products") ||
-                            hasPermission(roles, permissions, "view_production") ||
-                            hasPermission(roles, permissions, "manage_production"),
-                    },
                 ],
             },
         ],

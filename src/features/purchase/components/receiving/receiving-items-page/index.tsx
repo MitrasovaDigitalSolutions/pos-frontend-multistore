@@ -73,7 +73,14 @@ export function ReceivingItemsPage({ receivingId }: ReceivingItemsPageProps) {
     }
 
     const handleSaveSuccess = (uid: string, _responseData?: Receiving) => {
-        window.history.replaceState(null, "", `/admin/purchase/receiving/${uid}/items`);
+        const currentParams =
+            typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+        const returnTo = currentParams?.get("returnTo");
+        const query =
+            returnTo && returnTo.startsWith("/admin/") && !returnTo.startsWith("//")
+                ? `?returnTo=${encodeURIComponent(returnTo)}`
+                : "";
+        window.history.replaceState(null, "", `/admin/purchase/receiving/${uid}/items${query}`);
         setActiveId(uid);
     };
 
@@ -161,6 +168,7 @@ function ReceivingItemsContainer({
         supplierOptions,
         posLoading,
         poOptions,
+        returnTo,
     } = useReceivingFlow({
         receivingId,
         receiving,
@@ -190,6 +198,23 @@ function ReceivingItemsContainer({
     return (
         <FormProvider {...productForm}>
             <div className="space-y-6 pb-36 sm:pb-32">
+                {returnTo && (
+                    <div className="p-3 px-4 rounded-2xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-sky-900">
+                        <span>
+                            Anda membuka Penerimaan Barang dari <strong>Catat Produksi Aktual</strong>. Setelah finalisasi penerimaan, Anda akan diarahkan kembali otomatis.
+                        </span>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => router.push(returnTo)}
+                            className="h-9 px-3.5 rounded-xl border-sky-300 bg-white hover:bg-sky-100 text-sky-900 font-bold text-xs gap-1.5 shrink-0 cursor-pointer"
+                        >
+                            <IconArrowLeft size={14} />
+                            <span>Kembali ke Produksi</span>
+                        </Button>
+                    </div>
+                )}
+
                 {/* Header info / Breadcrumb */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
                     <div className="flex items-center gap-4">
