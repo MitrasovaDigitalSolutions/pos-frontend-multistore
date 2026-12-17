@@ -176,7 +176,7 @@ export function ProductionCreatePage({
                             <FormInput<ProductionCreateInput>
                                 name="catatan"
                                 label="Batch / Keterangan"
-                                placeholder="Contoh: Combed 24s Maroon #1"
+                                placeholder="Contoh: Batch Produksi #1 / Shift Pagi"
                                 disabled={isPending || isDetailLoading}
                                 className="h-9 text-xs"
                             />
@@ -269,8 +269,8 @@ export function ProductionCreatePage({
                                 <IconAlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
                                 <span>
                                     Sistem akan <strong>memotong stok bahan baku</strong>, menambah stok barang bagus (
-                                    <strong>{summary.totalQtyGood} pcs</strong>), mencatat rugi reject (
-                                    <strong>{summary.totalQtyReject} pcs</strong> ke akun <strong>5-6500</strong>),{" "}
+                                    <strong>{summary.totalQtyGood} unit</strong>), mencatat rugi reject (
+                                    <strong>{summary.totalQtyReject} unit</strong> ke akun <strong>5-6500</strong>),{" "}
                                     {summary.totalPengeluaranKasBatch > 0
                                         ? "memotong saldo Kas sebesar biaya langsung batch sebagai Expense resmi, "
                                         : ""}

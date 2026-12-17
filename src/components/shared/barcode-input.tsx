@@ -32,6 +32,9 @@ interface BarcodeInputProps {
     isJasa?: boolean;
     hasBom?: boolean;
     id?: string;
+    compact?: boolean;
+    showScannerHint?: boolean;
+    autoFocusOnMount?: boolean;
 }
 
 const EMPTY_PRODUCTS: Product[] = [];
@@ -53,6 +56,9 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
         isJasa,
         hasBom,
         id,
+        compact = false,
+        showScannerHint = true,
+        autoFocusOnMount = true,
     }: BarcodeInputProps, ref) {
         const localRef = useRef<HTMLInputElement>(null);
         const inputRef = (ref || localRef) as React.MutableRefObject<HTMLInputElement | null>;
@@ -204,10 +210,10 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
 
         // Auto-focus on mount
         useEffect(() => {
-            if (!disabled) {
+            if (autoFocusOnMount && !disabled) {
                 setTimeout(() => inputRef.current?.focus(), 100);
             }
-        }, [disabled, inputRef]);
+        }, [autoFocusOnMount, disabled, inputRef]);
 
         // Clear flash after animation
         useEffect(() => {
@@ -403,17 +409,18 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
                 <div>
                     <div
                         className={`
-                            relative flex items-center gap-2 rounded-2xl border border-slate-200 
-                            bg-white px-4 py-3 transition-all duration-200
+                            relative flex items-center gap-2 border border-slate-200 
+                            bg-white transition-all duration-200
                             focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-400/20
+                            ${compact ? "h-10 rounded-xl px-3 py-1.5" : "rounded-2xl px-4 py-3"}
                             ${disabled ? "opacity-50 cursor-not-allowed" : ""}
                             ${flashClasses}
                         `}
                     >
                         {isSearching ? (
-                            <IconLoader2 size={20} className="text-emerald-500 animate-spin shrink-0" />
+                            <IconLoader2 size={compact ? 16 : 20} className="text-emerald-500 animate-spin shrink-0" />
                         ) : (
-                            <IconBarcode size={20} className="text-slate-400 shrink-0" />
+                            <IconBarcode size={compact ? 16 : 20} className="text-slate-400 shrink-0" />
                         )}
 
                         <input
@@ -434,11 +441,12 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
                                     setShowDropdown(true);
                                 }
                             }}
-                            className="
-                                flex-1 bg-transparent border-none outline-none text-sm text-slate-800
+                            className={`
+                                flex-1 min-w-0 bg-transparent border-none outline-none text-slate-800
                                 placeholder:text-slate-400 font-medium
                                 disabled:cursor-not-allowed
-                            "
+                                ${compact ? "text-xs" : "text-sm"}
+                            `}
                         />
 
                         <button
@@ -453,14 +461,15 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
                                 }
                             }}
                             disabled={disabled || isSearching || (!onSearchSubmit && !value.trim())}
-                            className="
-                                flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold
+                            className={`
+                                flex items-center gap-1 font-bold shrink-0
                                 bg-emerald-50 text-emerald-600 hover:bg-emerald-100
                                 disabled:opacity-40 disabled:cursor-not-allowed
                                 transition-colors cursor-pointer
-                            "
+                                ${compact ? "px-2.5 py-1 rounded-lg text-[11px]" : "px-3 py-1.5 rounded-xl text-xs"}
+                            `}
                         >
-                            <IconSearch size={14} />
+                            <IconSearch size={compact ? 13 : 14} />
                             <span>{searchLabel}</span>
                         </button>
                     </div>
@@ -604,12 +613,14 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
                 )}
 
                 {/* Auto-focus indicator */}
-                <div className="flex items-center gap-1.5 mt-2 px-1">
-                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span className="text-[10px] text-slate-400 font-medium">
-                        Scanner aktif — otomatis fokus ke input
-                    </span>
-                </div>
+                {showScannerHint && (
+                    <div className="flex items-center gap-1.5 mt-2 px-1">
+                        <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                        <span className="text-[10px] text-slate-400 font-medium">
+                            Scanner aktif — otomatis fokus ke input
+                        </span>
+                    </div>
+                )}
             </div>
         );
     }

@@ -31,7 +31,7 @@ export const productionAdditionalCostSchema = z
         expense_category_uid: z.string().min(1, "Pilih kategori pengeluaran"),
         nama_biaya: z.string().max(150, "Catatan biaya maksimal 150 karakter").nullable().optional(),
         tipe_hitung: z.enum(["total", "per_unit"]).default("per_unit"),
-        tarif: z.coerce.number().min(0, "Tarif per baju tidak boleh negatif").nullable().optional(),
+        tarif: z.coerce.number().min(0, "Tarif per barang jadi tidak boleh negatif").nullable().optional(),
         nominal: z.coerce.number().min(0, "Nominal total tidak boleh negatif").nullable().optional(),
     })
     .superRefine((cost, ctx) => {
@@ -40,7 +40,7 @@ export const productionAdditionalCostSchema = z
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,
                     path: ["tarif"],
-                    message: "Tarif per baju wajib diisi (>= 0)",
+                    message: "Tarif per barang jadi wajib diisi (>= 0)",
                 });
             }
         } else if (cost.nominal === null || cost.nominal === undefined || Number.isNaN(Number(cost.nominal)) || Number(cost.nominal) < 0) {

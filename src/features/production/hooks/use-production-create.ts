@@ -302,7 +302,7 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
 
         setScannedProductsMap((prev) => ({ ...prev, ...mapPatch }));
         if (addedCount > 0) {
-            toast.success(`${addedCount} SKU seri produk berhasil ditambahkan.`);
+            toast.success(`${addedCount} produk jadi berhasil ditambahkan.`);
         } else {
             toast.info("Semua SKU yang dipilih sudah ada di daftar.");
         }

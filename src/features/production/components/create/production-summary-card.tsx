@@ -78,7 +78,7 @@ export function ProductionSummaryCard({
                         HASIL BAGUS
                     </span>
                     <span className="text-xs font-extrabold text-emerald-900">
-                        {summary.totalQtyGood} pcs{" "}
+                        {summary.totalQtyGood} unit{" "}
                         <span className="text-[10px] font-semibold text-slate-500">
                             ({summary.totalQtyReject} reject)
                         </span>
@@ -87,7 +87,7 @@ export function ProductionSummaryCard({
 
                 <div className="col-span-2 sm:col-span-1 px-2.5 py-1.5 rounded-xl bg-emerald-100/70 border border-emerald-300/80 flex items-center justify-between sm:block">
                     <span className="text-[9px] font-extrabold text-emerald-800 uppercase block leading-none sm:mb-1">
-                        HPP BAHAN / PCS
+                        HPP BAHAN / UNIT
                     </span>
                     <span className="text-xs font-extrabold text-emerald-950 font-mono">
                         {hppDisplay}

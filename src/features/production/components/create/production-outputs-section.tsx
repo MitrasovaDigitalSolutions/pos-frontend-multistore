@@ -97,10 +97,13 @@ export function ProductionOutputsSection({
                             <BarcodeInput
                                 ref={barcodeInputRef}
                                 refocusOnFound={false}
+                                autoFocusOnMount={false}
+                                compact={true}
+                                showScannerHint={false}
                                 isRawMaterial={false}
                                 isJasa={false}
                                 onProductFound={onProductFound}
-                                placeholder="Cari / tambah produk jadi (tanpa filter BOM)..."
+                                placeholder="Cari / tambah produk jadi..."
                                 disabled={disabled}
                             />
                         </div>
@@ -109,10 +112,10 @@ export function ProductionOutputsSection({
                             variant="outline"
                             onClick={() => setIsSeriesDialogOpen(true)}
                             disabled={disabled}
-                            className="h-9 sm:h-10 px-3 rounded-xl border-emerald-300 bg-emerald-50/60 hover:bg-emerald-100/80 text-emerald-800 font-bold text-xs gap-1.5 shrink-0 cursor-pointer"
+                            className="h-10 px-3.5 rounded-xl border-emerald-300 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-800 font-bold text-xs gap-1.5 shrink-0 cursor-pointer"
                         >
                             <IconPlus size={14} />
-                            <span>Tambah per Seri</span>
+                            <span>Tambah Banyak SKU</span>
                         </Button>
                     </div>
 
@@ -123,7 +126,7 @@ export function ProductionOutputsSection({
                                 Belum ada SKU barang jadi dipilih
                             </p>
                             <p className="text-[11px] text-slate-400">
-                                Cari produk jadi atau klik <strong>+ Tambah per Seri</strong> untuk memasukkan seluruh ukuran batch ini.
+                                Cari produk jadi atau klik <strong>+ Tambah Banyak SKU</strong> untuk memasukkan beberapa produk sekaligus.
                             </p>
                         </div>
                     ) : (
@@ -132,7 +135,7 @@ export function ProductionOutputsSection({
                                 <table className="w-full text-left border-collapse min-w-[460px]">
                                     <thead className="bg-slate-50 border-b border-slate-200/80 text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">
                                         <tr>
-                                            <th className="py-2 px-3">Produk Jadi (1 SKU = 1 Size)</th>
+                                            <th className="py-2 px-3">Produk Jadi (Per SKU / Varian)</th>
                                             <th className="py-2 px-2 text-center w-24">Bagus</th>
                                             <th className="py-2 px-2 text-center w-22">Reject</th>
                                             <th className="py-2 px-3 text-right w-28">Jual</th>
@@ -261,7 +264,7 @@ export function ProductionOutputsSection({
                             <div className="px-3.5 py-2.5 bg-slate-50/90 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <div className="flex items-center gap-2">
                                     <span className="font-bold text-slate-800">
-                                        Total: {totalQtyGood} pcs bagus ({fields.length} produk/SKU)
+                                        Total: {totalQtyGood} unit bagus ({fields.length} produk/SKU)
                                     </span>
                                     <Badge
                                         variant="outline"
@@ -273,7 +276,7 @@ export function ProductionOutputsSection({
                                 <span className="text-[11px] font-semibold text-slate-500">
                                     Reject:{" "}
                                     <strong className={totalQtyReject > 0 ? "text-rose-600" : "text-slate-700"}>
-                                        {totalQtyReject} pcs
+                                        {totalQtyReject} unit
                                     </strong>{" "}
                                     (rugi terpisah)
                                 </span>
@@ -281,12 +284,12 @@ export function ProductionOutputsSection({
                         </div>
                     )}
 
-                    {/* Info Box Model 1 Produk = 1 Size */}
+                    {/* Info Box Pencatatan Per Varian/SKU */}
                     <div className="p-2.5 px-3 bg-slate-50/90 border border-slate-200/80 rounded-xl flex items-start gap-2 text-[11px] text-slate-600 leading-snug">
                         <IconInfoCircle size={15} className="text-slate-400 shrink-0 mt-0.5" />
                         <div>
                             <strong className="text-slate-800 block">
-                                Model 1 Produk = 1 Size (Sesuai Backend Saat Ini):
+                                Pencatatan Per Produk / Varian:
                             </strong>
                             <span>{PRODUCTION_POLICY_NOTES.skuModel}</span>
                         </div>
