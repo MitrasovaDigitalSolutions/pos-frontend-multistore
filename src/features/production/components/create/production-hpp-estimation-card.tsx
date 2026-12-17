@@ -69,13 +69,13 @@ export function ProductionHppEstimationCard({ summary }: ProductionHppEstimation
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-1">
                         <span className="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider block">
-                            HPP BAHAN BAKU / PCS
+                            HPP BAHAN BAKU / UNIT
                         </span>
                         <span className="text-lg sm:text-xl font-extrabold text-emerald-900 font-mono block leading-tight">
                             {hppDisplay}
                         </span>
                         <span className="text-[10px] text-emerald-700/90 block">
-                            Bahan {formatRupiah(summary.totalBiayaBahan)} ÷ {summary.totalQtyKotor} pcs (tak masuk kas)
+                            Bahan {formatRupiah(summary.totalBiayaBahan)} ÷ {summary.totalQtyKotor} unit (tak masuk kas)
                         </span>
                     </div>
 
@@ -105,7 +105,7 @@ export function ProductionHppEstimationCard({ summary }: ProductionHppEstimation
                                 summary.totalQtyReject > 0 ? "text-rose-700/90" : "text-slate-400"
                             }`}
                         >
-                            {summary.totalQtyReject} pcs reject pada batch ini
+                            {summary.totalQtyReject} unit reject pada batch ini
                         </span>
                     </div>
                 </div>
@@ -127,7 +127,7 @@ export function ProductionHppEstimationCard({ summary }: ProductionHppEstimation
                             </span>
                             <span className="text-sm font-extrabold text-emerald-700 font-mono">
                                 {marginDisplay}{" "}
-                                <span className="text-[11px] font-semibold text-slate-500">/pcs</span>
+                                <span className="text-[11px] font-semibold text-slate-500">/unit</span>
                             </span>
                         </div>
                         <div>
@@ -168,7 +168,7 @@ export function ProductionHppEstimationCard({ summary }: ProductionHppEstimation
                                             <th className="py-1.5 px-2.5">SKU</th>
                                             <th className="py-1.5 px-2 text-center">Bagus/Rej</th>
                                             <th className="py-1.5 px-2 text-right">Jual</th>
-                                            <th className="py-1.5 px-2 text-right">HPP/Pcs</th>
+                                            <th className="py-1.5 px-2 text-right">HPP/Unit</th>
                                             <th className="py-1.5 px-2.5 text-right">Margin</th>
                                         </tr>
                                     </thead>

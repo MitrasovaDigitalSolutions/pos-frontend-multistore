@@ -140,7 +140,7 @@ export function ProductionBatchExpensesCard({
                             />
                         ) : (
                             <p className="text-[11px] text-slate-500 leading-snug py-1">
-                                Opsional · Khusus biaya per batch yang dibayar langsung dari kas (makloon, sablon, packing).
+                                Opsional · Khusus biaya per batch yang dibayar langsung dari kas (jasa pihak ketiga, upah proses, kemasan).
                             </p>
                         )}
                     </div>
@@ -172,7 +172,7 @@ export function ProductionBatchExpensesCard({
                 {fields.length === 0 ? (
                     <div className="py-5 px-4 text-center border border-dashed border-slate-200 rounded-xl bg-slate-50/40 text-[11px] text-slate-400">
                         Tidak ada pengeluaran kas langsung pada batch ini. Klik{" "}
-                        <strong className="text-indigo-700">+ Tambah Biaya</strong> bila ada ongkos sablon, jahit makloon, atau packing.
+                        <strong className="text-indigo-700">+ Tambah Biaya</strong> bila ada biaya jasa pihak ketiga, upah proses, atau kemasan.
                     </div>
                 ) : (
                     <div className="space-y-2.5">
@@ -191,7 +191,7 @@ export function ProductionBatchExpensesCard({
                                 >
                                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                                         {/* Kategori Pengeluaran */}
-                                        <div className="sm:col-span-5">
+                                        <div className="sm:col-span-4">
                                             <FormSelect<ProductionCreateInput>
                                                 name={`additional_costs.${idx}.expense_category_uid` as FieldPath<ProductionCreateInput>}
                                                 label="Kategori Pengeluaran *"
@@ -204,12 +204,12 @@ export function ProductionBatchExpensesCard({
                                             />
                                         </div>
 
-                                        {/* Segmented Toggle: Per Baju | Total */}
-                                        <div className="sm:col-span-3 space-y-1.5">
+                                        {/* Segmented Toggle: Per Barang Jadi | Total */}
+                                        <div className="sm:col-span-4 space-y-1.5">
                                             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
                                                 Metode Hitung
                                             </span>
-                                            <div className="grid grid-cols-2 p-0.5 rounded-xl bg-slate-200/70 border border-slate-200 h-9">
+                                            <div className="grid grid-cols-[1.45fr_1fr] p-0.5 gap-0.5 rounded-xl bg-slate-200/70 border border-slate-200 h-9">
                                                 <button
                                                     type="button"
                                                     disabled={disabled}
@@ -219,13 +219,13 @@ export function ProductionBatchExpensesCard({
                                                             shouldValidate: true,
                                                         });
                                                     }}
-                                                    className={`rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                                                    className={`px-2 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                                                         tipeHitung === "per_unit"
                                                             ? "bg-indigo-600 text-white shadow-xs"
                                                             : "text-slate-600 hover:text-slate-900"
                                                     }`}
                                                 >
-                                                    Per Baju
+                                                    Per Barang Jadi
                                                 </button>
                                                 <button
                                                     type="button"
@@ -236,7 +236,7 @@ export function ProductionBatchExpensesCard({
                                                             shouldValidate: true,
                                                         });
                                                     }}
-                                                    className={`rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                                                    className={`px-2 rounded-lg text-[11px] font-bold whitespace-nowrap transition-colors cursor-pointer ${
                                                         tipeHitung === "total"
                                                             ? "bg-indigo-600 text-white shadow-xs"
                                                             : "text-slate-600 hover:text-slate-900"
@@ -252,7 +252,7 @@ export function ProductionBatchExpensesCard({
                                             {tipeHitung === "per_unit" ? (
                                                 <FormNominalInput<ProductionCreateInput>
                                                     name={`additional_costs.${idx}.tarif` as FieldPath<ProductionCreateInput>}
-                                                    label="Tarif / Pcs (Rp)"
+                                                    label="Tarif / Unit (Rp)"
                                                     placeholder="0"
                                                     disabled={disabled}
                                                     className="h-9 text-xs font-mono text-right font-bold bg-white"
@@ -289,7 +289,7 @@ export function ProductionBatchExpensesCard({
                                         <div className="flex-1 min-w-0">
                                             <FormInput<ProductionCreateInput>
                                                 name={`additional_costs.${idx}.nama_biaya` as FieldPath<ProductionCreateInput>}
-                                                placeholder="Keterangan opsional (cth: Sablon Vendor A)..."
+                                                placeholder="Keterangan opsional (cth: Jasa vendor / kemasan)..."
                                                 disabled={disabled}
                                                 className="h-8.5 text-[11px] bg-white"
                                             />
@@ -297,7 +297,7 @@ export function ProductionBatchExpensesCard({
                                         <div className="flex items-center justify-between sm:justify-end gap-2 text-right shrink-0">
                                             <span className="text-[10px] text-slate-500 font-medium">
                                                 {tipeHitung === "per_unit"
-                                                    ? `× ${totalQtyKotor} pcs`
+                                                    ? `× ${totalQtyKotor} unit`
                                                     : "Total batch"}
                                             </span>
                                             <span className="text-xs font-extrabold font-mono text-slate-900 bg-white border border-slate-200 px-2.5 py-1 rounded-lg">

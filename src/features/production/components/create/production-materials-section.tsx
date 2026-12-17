@@ -84,32 +84,19 @@ export function ProductionMaterialsSection({
             </div>
 
             <div className="p-3.5 space-y-3">
-                {/* Pencarian Bahan Baku + Shortcut Penerimaan */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <div className="flex-1 min-w-0">
-                        <BarcodeInput
-                            refocusOnFound={false}
-                            isRawMaterial={true}
-                            isJasa={false}
-                            onProductFound={onProductFound}
-                            placeholder="+ Tambah Bahan Baku (cari nama / scan barcode)..."
-                            disabled={disabled}
-                        />
-                    </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={onSaveDraftAndBuyMaterial}
-                        disabled={disabled || isSavingDraftForReceiving}
-                        className="h-9 sm:h-10 px-3 rounded-xl border-amber-300 bg-amber-50/80 hover:bg-amber-100 text-amber-900 font-bold text-xs gap-1.5 shrink-0 cursor-pointer"
-                    >
-                        {isSavingDraftForReceiving ? (
-                            <IconLoader2 size={14} className="animate-spin" />
-                        ) : (
-                            <IconExternalLink size={14} />
-                        )}
-                        <span>Stok kurang? Buka Penerimaan Barang</span>
-                    </Button>
+                {/* Pencarian Bahan Baku */}
+                <div>
+                    <BarcodeInput
+                        refocusOnFound={false}
+                        autoFocusOnMount={false}
+                        compact={true}
+                        showScannerHint={false}
+                        isRawMaterial={true}
+                        isJasa={false}
+                        onProductFound={onProductFound}
+                        placeholder="Tambah bahan baku (nama / barcode)..."
+                        disabled={disabled}
+                    />
                 </div>
 
                 {/* Daftar Bahan Baku */}
@@ -119,7 +106,7 @@ export function ProductionMaterialsSection({
                             Belum ada bahan baku ditambahkan
                         </p>
                         <p className="text-[11px] text-slate-400">
-                            Cari bahan baku (mis. Kain, Rib, Benang, Hangtag) yang benar-benar dipakai pada batch ini.
+                            Cari bahan baku atau komponen yang benar-benar dipakai pada batch produksi ini.
                         </p>
                     </div>
                 ) : (
@@ -209,7 +196,7 @@ export function ProductionMaterialsSection({
                                             <FormInput<ProductionCreateInput>
                                                 name={`materials.${idx}.keterangan` as FieldPath<ProductionCreateInput>}
                                                 label="Keterangan (Opsional)"
-                                                placeholder="Contoh: Rol sisa batch lalu..."
+                                                placeholder="Contoh: Sisa stok batch lalu / catatan pemakaian..."
                                                 disabled={disabled}
                                                 className="h-9 text-xs bg-white"
                                             />
@@ -248,7 +235,27 @@ export function ProductionMaterialsSection({
                     </div>
                 )}
 
-                {/* Subtotal Footer Card 2 */}
+                {/* Utility Action + Subtotal Footer Card 2 */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                    <span className="text-[11px] text-slate-500 font-medium">
+                        Bahan baku bebas sesuai pemakaian aktual
+                    </span>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onSaveDraftAndBuyMaterial}
+                        disabled={disabled || isSavingDraftForReceiving}
+                        className="h-9 px-3 rounded-xl border-amber-300 bg-amber-50/80 hover:bg-amber-100 text-amber-900 font-bold text-xs gap-1.5 shrink-0 cursor-pointer w-full sm:w-auto"
+                    >
+                        {isSavingDraftForReceiving ? (
+                            <IconLoader2 size={14} className="animate-spin" />
+                        ) : (
+                            <IconExternalLink size={14} />
+                        )}
+                        <span>Stok kurang? Buka Penerimaan Barang</span>
+                    </Button>
+                </div>
+
                 <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
                     <span className="font-bold text-slate-700">Subtotal Biaya Bahan Baku</span>
                     <span className="text-sm font-extrabold text-slate-900 font-mono">

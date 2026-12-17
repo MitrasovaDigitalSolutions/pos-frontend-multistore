@@ -198,7 +198,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                             Tanggal{" "}
                             {formatToReadableDate(production.tanggal_selesai || production.tanggal_mulai || production.tanggal)}
                             {" · "}
-                            {totalGood} pcs bagus + {totalReject} reject
+                            {totalGood} unit bagus + {totalReject} reject
                         </p>
                     </div>
                 </div>
@@ -278,7 +278,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                     Barang Jadi Masuk Stok ({outputs.length} Produk / SKU)
                                 </span>
                                 <span className="text-xs font-extrabold font-mono text-emerald-700 shrink-0">
-                                    +{totalGood} pcs
+                                    +{totalGood} unit
                                 </span>
                             </div>
                             <p className="text-[11px] text-slate-600 leading-relaxed">
@@ -321,7 +321,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                                         {cat?.nama || "-"}
                                                         {cat?.coa?.kode ? ` (${cat.coa.kode})` : ""}
                                                         {c.tipe_hitung === "per_unit" && c.tarif !== null && c.tarif !== undefined
-                                                            ? ` · ${formatRupiah(c.tarif)}/pcs × ${totalKotor} pcs`
+                                                            ? ` · ${formatRupiah(c.tarif)}/unit × ${totalKotor} unit`
                                                             : " · Total batch"}
                                                     </span>
                                                 </div>
@@ -353,7 +353,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                         {totalReject > 0 && (
                             <div className="p-3 rounded-xl border border-rose-200 bg-rose-50/70 space-y-1 text-[11px] text-rose-900">
                                 <p className="font-bold text-rose-800">
-                                    Beban Reject / Cacat Dicatat Terpisah ({totalReject} pcs)
+                                    Beban Reject / Cacat Dicatat Terpisah ({totalReject} unit)
                                 </p>
                                 <p className="leading-relaxed">
                                     Rugi Reject ({PRODUCTION_REJECT_COA_CODE}):{" "}
@@ -407,7 +407,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                     DIBUAT
                                 </span>
                                 <span className="text-base font-extrabold text-slate-900 block">
-                                    {totalKotor} pcs{" "}
+                                    {totalKotor} unit{" "}
                                     <span className="text-xs font-semibold text-slate-500">
                                         ({totalGood} bagus + {totalReject} reject)
                                     </span>
@@ -434,7 +434,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                 </span>
                                 <span className="text-lg sm:text-xl font-extrabold font-mono text-emerald-900 block">
                                     {hppHeadline}{" "}
-                                    <span className="text-xs font-bold">/pcs</span>
+                                    <span className="text-xs font-bold">/unit</span>
                                 </span>
                                 <span className="text-[10px] text-emerald-700 block">
                                     100% murni Bahan Baku (tanpa pengeluaran kas/upah)
@@ -464,7 +464,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                 </span>
                                 <span className="text-[10px] text-slate-500 block">
                                     {totalReject > 0
-                                        ? `${totalReject} pcs dipisah dari stok bagus`
+                                        ? `${totalReject} unit dipisah dari stok bagus`
                                         : "Tidak ada produk reject pada batch ini"}
                                 </span>
                             </div>
@@ -483,7 +483,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                                 <th className="py-2 px-3">Produk Jadi (SKU)</th>
                                                 <th className="py-2 px-2 text-center">Bagus / Rej</th>
                                                 <th className="py-2 px-2 text-right">Jual</th>
-                                                <th className="py-2 px-2 text-right">HPP / Pcs</th>
+                                                <th className="py-2 px-2 text-right">HPP / Unit</th>
                                                 <th className="py-2 px-3 text-right">Margin Ktr</th>
                                             </tr>
                                         </thead>
@@ -540,7 +540,7 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
 
                         <div className="p-3 rounded-xl bg-sky-50/70 border border-sky-200/70 text-[11px] text-sky-950 space-y-0.5">
                             <p className="font-bold">
-                                HPP Produk Tersimpan: {hppHeadline} /pcs (harga_beli_avg)
+                                HPP Produk Tersimpan: {hppHeadline} /unit (harga beli rata-rata)
                             </p>
                             <p className="text-sky-800">
                                 COGS penjualan Kasir POS mengikuti setting Pengaturan → Inventori &amp; HPP (

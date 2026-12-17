@@ -98,10 +98,10 @@ export function ProductionSeriesDialog({
                     </div>
                     <div>
                         <h4 className="text-sm font-bold text-slate-900">
-                            Tambah Barang Jadi per Seri / Ukuran
+                            Tambah Banyak Produk Jadi
                         </h4>
                         <p className="text-[11px] text-slate-400 font-normal">
-                            Cari nama model (mis. &ldquo;Kaos Combed 24s Maroon&rdquo;) lalu centang beberapa ukuran sekaligus.
+                            Cari nama produk atau varian, lalu centang beberapa SKU sekaligus untuk dimasukkan ke batch ini.
                         </p>
                     </div>
                 </div>
@@ -117,7 +117,7 @@ export function ProductionSeriesDialog({
                     <Input
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Ketik minimal 2 huruf nama seri atau warna..."
+                        placeholder="Ketik minimal 2 huruf nama produk atau barcode..."
                         className="pl-9 h-10 rounded-xl text-xs"
                         autoFocus
                     />
@@ -143,12 +143,12 @@ export function ProductionSeriesDialog({
                 <div className="border border-slate-200/80 rounded-xl max-h-72 overflow-y-auto divide-y divide-slate-100 bg-slate-50/30">
                     {debouncedQuery.length < 2 ? (
                         <div className="py-10 text-center text-xs text-slate-400">
-                            Ketik nama seri produk untuk menampilkan daftar SKU ukuran.
+                            Ketik nama produk atau varian untuk menampilkan daftar SKU.
                         </div>
                     ) : isLoading ? (
                         <div className="py-10 flex items-center justify-center gap-2 text-xs text-slate-500">
                             <IconLoader2 size={15} className="animate-spin text-emerald-600" />
-                            <span>Mencari SKU seri...</span>
+                            <span>Mencari produk jadi...</span>
                         </div>
                     ) : selectableProducts.length === 0 ? (
                         <div className="py-10 text-center text-xs text-slate-400">

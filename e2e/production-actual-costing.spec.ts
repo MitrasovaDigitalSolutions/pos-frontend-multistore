@@ -1,14 +1,31 @@
 import { expect, test, type Page } from "@playwright/test";
 
 async function loginAs(page: Page, username: string) {
-    await page.goto("/login");
-    await page.locator('input[name="username"]').fill(username);
+    await page.goto("/login", { waitUntil: "networkidle" });
+    const submitBtn = page.locator('button[type="submit"]');
+    await expect(submitBtn).toBeEnabled({ timeout: 30000 });
+    const usernameInput = page.locator('input[name="username"]');
+    await usernameInput.fill(username);
     await page.locator('input[name="password"]').fill("password123");
-    await page.locator('button[type="submit"]').click();
-    await page.waitForURL("**/admin**", { timeout: 60000 });
+    await expect(usernameInput).toHaveValue(username);
+    await submitBtn.click();
+    await page.waitForURL("**/admin**", { timeout: 90000, waitUntil: "commit" });
 }
 
 test.describe("Catat Produksi Aktual — E2E", () => {
+    test.beforeAll(async ({ request }) => {
+        // Warm up Next.js dev routes once so cold compilation does not consume test timeouts
+        await Promise.allSettled([
+            request.get("http://localhost:3100/login"),
+            request.get("http://localhost:3100/admin"),
+            request.get("http://localhost:3100/admin/manufacturing/production"),
+            request.get("http://localhost:3100/admin/manufacturing/production/new"),
+            request.get("http://localhost:3100/admin/manufacturing/production/prd-uid-1"),
+            request.get("http://localhost:3100/admin/purchase/receiving/new"),
+            request.get("http://localhost:3100/api/proxy/v1/license/status"),
+        ]);
+    });
+
     test.beforeEach(async ({ request }) => {
         await request.post("http://127.0.0.1:18085/__reset");
     });
@@ -27,11 +44,11 @@ test.describe("Catat Produksi Aktual — E2E", () => {
 
         // 2. Buka halaman Catat Produksi Aktual
         await page.getByRole("button", { name: /Catat Produksi Baru/i }).click();
-        await page.waitForURL("**/admin/manufacturing/production/new", { timeout: 45000 });
+        await page.waitForURL("**/admin/manufacturing/production/new", { timeout: 60000, waitUntil: "commit" });
         await expect(page.getByRole("heading", { name: "Catat Produksi Aktual" })).toBeVisible();
 
-        // 3. Tambah Barang Jadi via modal Tambah per Seri (tanpa filter BOM)
-        await page.getByRole("button", { name: /Tambah per Seri/i }).click();
+        // 3. Tambah Barang Jadi via modal Tambah Banyak SKU (tanpa filter BOM)
+        await page.getByRole("button", { name: /Tambah Banyak SKU/i }).click();
         await page.getByPlaceholder(/Ketik minimal 2 huruf/i).fill("Maroon");
         await expect(page.getByText("Kaos Combed 24s Maroon — M")).toBeVisible();
         await page.getByRole("button", { name: "Pilih Semua" }).click();
@@ -68,9 +85,9 @@ test.describe("Catat Produksi Aktual — E2E", () => {
         await page.getByRole("button", { name: /Pilih kategori/i }).click();
         await page.getByText("Biaya Sablon").first().click();
 
-        // Isi Tarif Per Baju 4500 (total qty kotor = 104 => Rp 468.000)
+        // Isi Tarif Per Barang Jadi 4500 (total qty kotor = 104 => Rp 468.000)
         await page.locator('input[name="additional_costs.0.tarif"]').fill("4500");
-        await expect(page.getByText("× 104 pcs")).toBeVisible();
+        await expect(page.getByText("× 104 unit")).toBeVisible();
         await expect(page.getByText("Rp 468.000").first()).toBeVisible();
 
         // Pastikan HPP Bahan tetap murni bahan baku (22 * 118.000 / 104 = Rp 24.962)
@@ -79,7 +96,7 @@ test.describe("Catat Produksi Aktual — E2E", () => {
         // 6. Simpan & Selesai -> masuk ke halaman Batch Tersimpan
         await page.getByRole("button", { name: /Simpan & Selesai/i }).click();
         await page.getByRole("button", { name: /Ya, Simpan & Selesai/i }).click();
-        await page.waitForURL("**/admin/manufacturing/production/prd-uid-*", { timeout: 45000 });
+        await page.waitForURL("**/admin/manufacturing/production/prd-uid-*", { timeout: 60000, waitUntil: "commit" });
 
         await expect(page.getByText(/Batch Tersimpan · PRD-/)).toBeVisible();
         await expect(page.getByText("EXP-20261217-01")).toBeVisible();
@@ -87,7 +104,7 @@ test.describe("Catat Produksi Aktual — E2E", () => {
 
         // 7. Klik Salin untuk Batch Berikutnya
         await page.getByRole("button", { name: /Salin untuk Batch Berikutnya/i }).click();
-        await page.waitForURL("**/admin/manufacturing/production/new?copyFrom=*", { timeout: 45000 });
+        await page.waitForURL("**/admin/manufacturing/production/new?copyFrom=*", { timeout: 60000, waitUntil: "commit" });
         await expect(page.getByText(/Salinan PRD-/)).toBeVisible();
     });
 
@@ -109,7 +126,7 @@ test.describe("Catat Produksi Aktual — E2E", () => {
 
         await page.getByRole("button", { name: /Simpan & Selesai/i }).click();
         await page.getByRole("button", { name: /Ya, Simpan & Selesai/i }).click();
-        await page.waitForURL("**/admin/manufacturing/production/prd-uid-*", { timeout: 45000 });
+        await page.waitForURL("**/admin/manufacturing/production/prd-uid-*", { timeout: 60000, waitUntil: "commit" });
         await expect(page.getByText(/Batch Tersimpan · PRD-/)).toBeVisible();
     });
 
@@ -137,7 +154,7 @@ test.describe("Catat Produksi Aktual — E2E", () => {
         await expect(page.getByText(/Stok kurang \(tersedia 1 kg\)/i)).toBeVisible();
 
         await page.getByRole("button", { name: /Simpan Draft & Terima Stok/i }).click();
-        await page.waitForURL("**/admin/purchase/receiving/new?returnTo=*", { timeout: 45000 });
+        await page.waitForURL("**/admin/purchase/receiving/new?returnTo=*", { timeout: 60000, waitUntil: "commit" });
         await expect(page.getByRole("button", { name: /Kembali ke Produksi/i })).toBeVisible();
     });
 });

@@ -461,7 +461,7 @@ export function ProductionDetailDialog({
                                                         Kategori: {cat?.nama || "-"}
                                                         {cat?.coa?.kode ? ` (${cat.coa.kode})` : ""}
                                                         {c.tipe_hitung === "per_unit" && c.tarif !== null && c.tarif !== undefined
-                                                            ? ` · Per Baju ${formatRupiah(c.tarif)} × ${totalKotorQty} pcs`
+                                                            ? ` · Per Barang Jadi ${formatRupiah(c.tarif)} × ${totalKotorQty} unit`
                                                             : " · Total batch"}
                                                     </span>
                                                 </div>
