@@ -18,31 +18,23 @@ interface ProductionHppEstimationCardProps {
     summary: ProductionCalculationSummary;
 }
 
-function formatPriceRange(minVal: number, maxVal: number): string {
-    if (minVal === maxVal) {
-        return formatRupiah(minVal);
-    }
-    return `${formatRupiah(minVal)} – ${formatRupiah(maxVal)}`;
-}
-
 export function ProductionHppEstimationCard({ summary }: ProductionHppEstimationCardProps) {
     const [showSkuDetail, setShowSkuDetail] = useState(false);
 
-    const hasDifferentHpp = summary.minHpp !== summary.maxHpp;
-    const hppDisplay =
-        summary.outputBreakdowns.length > 0 && hasDifferentHpp
-            ? formatPriceRange(summary.minHpp, summary.maxHpp)
-            : formatRupiah(summary.weightedAvgHpp);
+    const hasDifferentHpp = summary.outputBreakdowns.length > 0 && summary.minHpp !== summary.maxHpp;
+    const hasDifferentSell =
+        summary.outputBreakdowns.length > 0 && summary.minSellPrice !== summary.maxSellPrice;
+    const hasDifferentMargin =
+        summary.outputBreakdowns.length > 0 &&
+        summary.minMarginKotorBahan !== summary.maxMarginKotorBahan;
 
-    const sellDisplay =
-        summary.minSellPrice > 0
-            ? formatPriceRange(summary.minSellPrice, summary.maxSellPrice)
-            : "Rp 0";
-
-    const marginDisplay =
-        summary.minMarginKotorBahan !== summary.maxMarginKotorBahan
-            ? formatPriceRange(summary.minMarginKotorBahan, summary.maxMarginKotorBahan)
-            : formatRupiah(summary.avgMarginKotorBahan);
+    const avgMargin = summary.avgMarginKotorBahan;
+    const marginColorClass =
+        avgMargin < 0
+            ? "text-rose-600"
+            : summary.minMarginKotorBahan < 0 && summary.maxMarginKotorBahan >= 0
+                ? "text-amber-700"
+                : "text-emerald-700";
 
     return (
         <div className="bg-white border border-slate-200/90 rounded-2xl shadow-2xs overflow-hidden">
@@ -60,46 +52,57 @@ export function ProductionHppEstimationCard({ summary }: ProductionHppEstimation
                     variant="outline"
                     className="bg-sky-100/80 text-sky-800 border-sky-300/80 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shrink-0"
                 >
-                    RASIO HARGA JUAL (6.2)
+                    RASIO HARGA JUAL
                 </Badge>
             </div>
 
             <div className="p-3.5 space-y-3">
                 {/* 2 KPI Utama */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 space-y-1">
-                        <span className="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider block">
-                            HPP BAHAN BAKU / UNIT
-                        </span>
-                        <span className="text-lg sm:text-xl font-extrabold text-emerald-900 font-mono block leading-tight">
-                            {hppDisplay}
-                        </span>
+                    <div className="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 flex flex-col justify-between gap-1 min-w-0">
+                        <div className="space-y-0.5">
+                            <span className="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider block">
+                                HPP BAHAN BAKU / UNIT
+                            </span>
+                            <span className="text-base sm:text-lg font-extrabold text-emerald-900 font-mono tabular-nums whitespace-nowrap block leading-tight">
+                                {formatRupiah(summary.weightedAvgHpp)}
+                            </span>
+                            {hasDifferentHpp && (
+                                <span className="text-[10px] text-emerald-800/90 font-mono tabular-nums block leading-snug">
+                                    Rentang:{" "}
+                                    <span className="whitespace-nowrap">{formatRupiah(summary.minHpp)}</span> s/d{" "}
+                                    <span className="whitespace-nowrap">{formatRupiah(summary.maxHpp)}</span>
+                                </span>
+                            )}
+                        </div>
                         <span className="text-[10px] text-emerald-700/90 block">
                             Bahan {formatRupiah(summary.totalBiayaBahan)} ÷ {summary.totalQtyKotor} unit (tak masuk kas)
                         </span>
                     </div>
 
                     <div
-                        className={`p-3 rounded-xl border space-y-1 ${
+                        className={`p-3 rounded-xl border flex flex-col justify-between gap-1 min-w-0 ${
                             summary.totalQtyReject > 0
                                 ? "bg-rose-50/70 border-rose-200/80"
                                 : "bg-slate-50/80 border-slate-200/80"
                         }`}
                     >
-                        <span
-                            className={`text-[10px] font-extrabold uppercase tracking-wider block ${
-                                summary.totalQtyReject > 0 ? "text-rose-700" : "text-slate-500"
-                            }`}
-                        >
-                            RUGI REJECT ({PRODUCTION_REJECT_COA_CODE})
-                        </span>
-                        <span
-                            className={`text-lg sm:text-xl font-extrabold font-mono block leading-tight ${
-                                summary.totalQtyReject > 0 ? "text-rose-700" : "text-slate-900"
-                            }`}
-                        >
-                            {formatRupiah(summary.totalRejectLoss)}
-                        </span>
+                        <div className="space-y-0.5">
+                            <span
+                                className={`text-[10px] font-extrabold uppercase tracking-wider block ${
+                                    summary.totalQtyReject > 0 ? "text-rose-700" : "text-slate-500"
+                                }`}
+                            >
+                                RUGI REJECT ({PRODUCTION_REJECT_COA_CODE})
+                            </span>
+                            <span
+                                className={`text-base sm:text-lg font-extrabold font-mono tabular-nums whitespace-nowrap block leading-tight ${
+                                    summary.totalQtyReject > 0 ? "text-rose-700" : "text-slate-900"
+                                }`}
+                            >
+                                {formatRupiah(summary.totalRejectLoss)}
+                            </span>
+                        </div>
                         <span
                             className={`text-[10px] block ${
                                 summary.totalQtyReject > 0 ? "text-rose-700/90" : "text-slate-400"
@@ -111,35 +114,58 @@ export function ProductionHppEstimationCard({ summary }: ProductionHppEstimation
                 </div>
 
                 {/* 3 Sub KPI: Harga Jual, Margin Kotor Bahan, Komisi Cabang */}
-                <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-1.5">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <div>
+                <div className="p-3 rounded-xl bg-slate-50/80 border border-slate-200/80 space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="min-w-0 space-y-0.5">
                             <span className="text-[10px] font-bold text-slate-500 uppercase block">
                                 HARGA JUAL PUSAT
                             </span>
-                            <span className="text-sm font-extrabold text-slate-900 font-mono">
-                                {sellDisplay}
-                            </span>
+                            {hasDifferentSell ? (
+                                <div className="text-xs sm:text-sm font-extrabold text-slate-900 font-mono tabular-nums leading-snug">
+                                    <span className="whitespace-nowrap">{formatRupiah(summary.minSellPrice)}</span>{" "}
+                                    <span className="text-[10px] font-semibold text-slate-400">s/d</span>{" "}
+                                    <span className="whitespace-nowrap">{formatRupiah(summary.maxSellPrice)}</span>
+                                </div>
+                            ) : (
+                                <span className="text-xs sm:text-sm font-extrabold text-slate-900 font-mono tabular-nums whitespace-nowrap block">
+                                    {summary.minSellPrice > 0 ? formatRupiah(summary.minSellPrice) : "Rp 0"}
+                                </span>
+                            )}
                         </div>
-                        <div>
+
+                        <div className="min-w-0 space-y-0.5">
                             <span className="text-[10px] font-bold text-slate-500 uppercase block">
                                 MARGIN KOTOR BAHAN
                             </span>
-                            <span className="text-sm font-extrabold text-emerald-700 font-mono">
-                                {marginDisplay}{" "}
-                                <span className="text-[11px] font-semibold text-slate-500">/unit</span>
-                            </span>
+                            <div
+                                className={`text-xs sm:text-sm font-extrabold font-mono tabular-nums whitespace-nowrap ${marginColorClass}`}
+                            >
+                                {formatRupiah(avgMargin)}
+                                <span className="text-[10px] font-semibold text-slate-500"> /unit</span>
+                            </div>
+                            {hasDifferentMargin && (
+                                <div className="text-[10px] font-mono tabular-nums text-slate-500 leading-snug">
+                                    <span className="whitespace-nowrap">
+                                        {formatRupiah(summary.minMarginKotorBahan)}
+                                    </span>{" "}
+                                    s/d{" "}
+                                    <span className="whitespace-nowrap">
+                                        {formatRupiah(summary.maxMarginKotorBahan)}
+                                    </span>
+                                </div>
+                            )}
                         </div>
-                        <div>
+
+                        <div className="min-w-0 space-y-0.5">
                             <span className="text-[10px] font-bold text-slate-500 uppercase block">
                                 KOMISI CABANG
                             </span>
-                            <span className="text-xs font-extrabold text-slate-800">
+                            <span className="text-xs font-extrabold text-slate-800 block">
                                 Di Transfer Stok
                             </span>
                         </div>
                     </div>
-                    <p className="text-[10px] text-slate-500 pt-1 border-t border-slate-200/60">
+                    <p className="text-[10px] text-slate-500 pt-1.5 border-t border-slate-200/60">
                         {PRODUCTION_POLICY_NOTES.marginGross}
                     </p>
                 </div>

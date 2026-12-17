@@ -203,7 +203,9 @@ export function ProductionCreatePage({
                             onClearScannedUid={() => setLastScannedOutputUid(null)}
                         />
 
-                        <ProductionHppEstimationCard summary={summary} />
+                        <div className="hidden xl:block">
+                            <ProductionHppEstimationCard summary={summary} />
+                        </div>
                     </div>
 
                     {/* Kolom Kanan: Card 2 (Bahan Baku Terpakai) + Card 3 (Pengeluaran Langsung Batch) */}
@@ -241,6 +243,11 @@ export function ProductionCreatePage({
                             disabled={isPending || isDetailLoading}
                         />
                     </div>
+                </div>
+
+                {/* Mobile/Tablet: Estimasi HPP paling bawah setelah daftar bahan & biaya batch */}
+                <div className="xl:hidden">
+                    <ProductionHppEstimationCard summary={summary} />
                 </div>
 
                 {/* Sticky Bottom Bar */}

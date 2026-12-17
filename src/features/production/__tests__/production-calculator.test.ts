@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "@/features/master/products/types";
 import {
+    buildSourceProductsMap,
     calculateAdditionalCostNominal,
     calculateProductionSummary,
+    resolveProductSellPrice,
 } from "../utils/production-calculator";
+import type { Production } from "../types";
 
 function makeProduct(overrides: Partial<Product>): Product {
     return {
@@ -189,5 +192,110 @@ describe("production-calculator (Keputusan 6.1–6.8)", () => {
                 104,
             ),
         ).toBe(125000);
+    });
+
+    it("mengambil harga_jual atau harga non-nol dan menghidrasi harga_jual_lama saat mode edit", () => {
+        expect(
+            resolveProductSellPrice(makeProduct({ harga_jual: 0, harga: 50000 })),
+        ).toBe(50000);
+        expect(
+            resolveProductSellPrice(makeProduct({ harga_jual: 65000, harga: 50000 })),
+        ).toBe(65000);
+
+        const sourceDraft: Production = {
+            uid: "prd-draft-1",
+            nomor_produksi: "PRD-20261217-NSYS",
+            status: "draft",
+            total_biaya_bahan: 1792000,
+            created_at: "2026-12-17T07:24:00Z",
+            materials: [
+                {
+                    uid: "pm-1",
+                    product_uid: "mat-kain",
+                    kuantitas: 10,
+                    harga_satuan: 150000,
+                    subtotal: 1500000,
+                    product: makeProduct({
+                        uid: "mat-kain",
+                        nama: "Kain Hitam",
+                        is_raw_material: true,
+                        stok: 0,
+                        harga_beli: 150000,
+                        harga_beli_avg: null,
+                    }),
+                },
+            ],
+            outputs: [
+                {
+                    uid: "po-s",
+                    product_uid: "sku-s",
+                    kuantitas: 5,
+                    reject_kuantitas: 0,
+                    hpp_satuan: 29157,
+                    subtotal_hpp: 145785,
+                    harga_jual_lama: 50000,
+                    harga_jual_baru: null,
+                    product: makeProduct({ uid: "sku-s", nama: "Kaos S", harga: 0, harga_jual: 0 }),
+                },
+                {
+                    uid: "po-5xl",
+                    product_uid: "sku-5xl",
+                    kuantitas: 3,
+                    reject_kuantitas: 0,
+                    hpp_satuan: 44319,
+                    subtotal_hpp: 132957,
+                    harga_jual_lama: 76000,
+                    harga_jual_baru: null,
+                    product: makeProduct({ uid: "sku-5xl", nama: "Kaos 5XL", harga: 0, harga_jual: 0 }),
+                },
+            ],
+        };
+
+        const hydratedMap = buildSourceProductsMap(sourceDraft);
+        expect(resolveProductSellPrice(hydratedMap["sku-s"])).toBe(50000);
+        expect(resolveProductSellPrice(hydratedMap["sku-5xl"])).toBe(76000);
+
+        const summary = calculateProductionSummary({
+            materials: [{ product_uid: "mat-kain", kuantitas: 10, harga_satuan: 150000 }],
+            outputs: [
+                { product_uid: "sku-s", kuantitas: 5, reject_kuantitas: 0, update_harga_jual: false },
+                { product_uid: "sku-5xl", kuantitas: 3, reject_kuantitas: 0, update_harga_jual: false },
+            ],
+            additionalCosts: [],
+            productsMap: hydratedMap,
+        });
+
+        expect(summary.minSellPrice).toBe(50000);
+        expect(summary.maxSellPrice).toBe(76000);
+        expect(summary.outputBreakdowns[0]?.hargaJualBasis).toBe(50000);
+        expect(summary.outputBreakdowns[1]?.hargaJualBasis).toBe(76000);
+        // Rasio harga jual membedakan HPP antara Rp 50.000 dan Rp 76.000
+        expect(summary.outputBreakdowns[1]!.recommendedHpp).toBeGreaterThan(
+            summary.outputBreakdowns[0]!.recommendedHpp,
+        );
+
+        // Live store-scoped lookup meng-override stok=0 global bahan baku menjadi stok toko aktual (18)
+        const liveSyncedMap = buildSourceProductsMap(sourceDraft, [
+            makeProduct({
+                uid: "mat-kain",
+                nama: "Kain Hitam",
+                is_raw_material: true,
+                stok: 18,
+                harga_beli: 150000,
+                harga_beli_avg: 150000,
+            }),
+        ]);
+        const liveSummary = calculateProductionSummary({
+            materials: [{ product_uid: "mat-kain", kuantitas: 10, harga_satuan: 150000 }],
+            outputs: [
+                { product_uid: "sku-s", kuantitas: 5, reject_kuantitas: 0, update_harga_jual: false },
+                { product_uid: "sku-5xl", kuantitas: 3, reject_kuantitas: 0, update_harga_jual: false },
+            ],
+            additionalCosts: [],
+            productsMap: liveSyncedMap,
+        });
+        expect(liveSummary.hasInsufficientStock).toBe(false);
+        expect(liveSummary.materialBreakdowns[0]?.stokTersedia).toBe(18);
+        expect(liveSummary.materialBreakdowns[0]?.sisaStok).toBe(8);
     });
 });

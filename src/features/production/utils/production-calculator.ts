@@ -4,7 +4,7 @@ import type {
     ProductionMaterialInput,
     ProductionOutputInput,
 } from "../schemas/production-schema";
-import type { ProductionAllocationMethod } from "../types";
+import type { Production, ProductionAllocationMethod } from "../types";
 
 export interface OutputBreakdown {
     index: number;
@@ -59,8 +59,12 @@ export interface ProductionCalculationSummary {
 
 export function resolveProductSellPrice(product?: Product | null): number {
     if (!product) return 0;
-    const raw = product.harga_jual ?? product.harga ?? 0;
-    return Number(raw) || 0;
+    const hargaJual = Number(product.harga_jual);
+    if (Number.isFinite(hargaJual) && hargaJual > 0) {
+        return hargaJual;
+    }
+    const harga = Number(product.harga);
+    return Number.isFinite(harga) && harga > 0 ? harga : 0;
 }
 
 export function resolveProductAverageCost(product?: Product | null): number {
@@ -70,6 +74,75 @@ export function resolveProductAverageCost(product?: Product | null): number {
         return rawAvg;
     }
     return Number(product.harga_beli) || 0;
+}
+
+/**
+ * Hydrate product map from a saved/draft Production payload.
+ * Backend production detail eager-loads global `products` (which can have harga_jual=0 / stok=0
+ * in multi-store setups), so `outputs[].harga_jual_lama` and `materials[].harga_satuan` provide
+ * the store-accurate fallback values until live `/v1/products/:uid` fetches resolve.
+ */
+export function buildSourceProductsMap(
+    sourceProduction?: Production | null,
+    liveStoreProducts: Product[] = [],
+): Record<string, Product> {
+    const sourceMap: Record<string, Product> = {};
+    if (!sourceProduction) return sourceMap;
+
+    for (const m of sourceProduction.materials || []) {
+        if (!m.product) continue;
+        const avgCost = resolveProductAverageCost(m.product) || Number(m.harga_satuan) || 0;
+        const hargaBeli = Number(m.product.harga_beli) > 0 ? Number(m.product.harga_beli) : avgCost;
+        sourceMap[m.product_uid] = {
+            ...m.product,
+            harga_beli: hargaBeli,
+            harga_beli_avg: m.product.harga_beli_avg ?? (avgCost > 0 ? avgCost : null),
+        };
+    }
+
+    for (const o of sourceProduction.outputs || []) {
+        if (!o.product) continue;
+        const productSell = resolveProductSellPrice(o.product);
+        const fallbackSell =
+            productSell > 0
+                ? productSell
+                : Number(o.harga_jual_lama) > 0
+                    ? Number(o.harga_jual_lama)
+                    : o.update_harga_jual && Number(o.harga_jual_baru) > 0
+                        ? Number(o.harga_jual_baru)
+                        : 0;
+        sourceMap[o.product_uid] = {
+            ...o.product,
+            harga: Number(o.product.harga) > 0 ? Number(o.product.harga) : fallbackSell,
+            harga_jual: fallbackSell,
+        };
+    }
+
+    for (const liveProduct of liveStoreProducts) {
+        const prev = sourceMap[liveProduct.uid];
+        const liveSell = resolveProductSellPrice(liveProduct);
+        const prevSell = resolveProductSellPrice(prev);
+        const resolvedSell = liveSell > 0 ? liveSell : prevSell;
+        const resolvedAvg =
+            resolveProductAverageCost(liveProduct) || resolveProductAverageCost(prev);
+        const resolvedBeli =
+            Number(liveProduct.harga_beli) > 0
+                ? Number(liveProduct.harga_beli)
+                : Number(prev?.harga_beli) || resolvedAvg;
+
+        sourceMap[liveProduct.uid] = {
+            ...prev,
+            ...liveProduct,
+            stok: Number(liveProduct.stok ?? prev?.stok ?? 0),
+            harga: Number(liveProduct.harga) > 0 ? Number(liveProduct.harga) : resolvedSell,
+            harga_jual: resolvedSell,
+            harga_beli: resolvedBeli,
+            harga_beli_avg:
+                liveProduct.harga_beli_avg ?? (resolvedAvg > 0 ? resolvedAvg : prev?.harga_beli_avg ?? null),
+        };
+    }
+
+    return sourceMap;
 }
 
 export function calculateAdditionalCostNominal(
