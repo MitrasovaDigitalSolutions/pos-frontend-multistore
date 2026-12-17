@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiGet, apiPost } from "@/shared/api/api-client";
+import { apiGet, apiPatch, apiPost } from "@/shared/api/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { ENDPOINTS } from "@/shared/api/endpoints";
 
@@ -32,7 +32,7 @@ export const settingsApi = {
             return response.data;
         }
 
-        const response = await apiPost<{ data: AppSetting }>(ENDPOINTS.SETTINGS.UPDATE(key), { value });
+        const response = await apiPatch<{ data: AppSetting }>(ENDPOINTS.SETTINGS.UPDATE(key), { value });
         return response.data;
     }
 };

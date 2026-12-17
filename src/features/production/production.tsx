@@ -16,12 +16,20 @@ import { Show } from "@/components/ui/show";
 import { hasPermission, hasRole } from "@/constants/roles";
 import { ROUTES } from "@/constants/routes";
 import { useAppRouter } from "@/hooks/use-app-router";
-import { IconAlertTriangle, IconAssembly, IconBan, IconPlus } from "@tabler/icons-react";
+import {
+    IconAlertTriangle,
+    IconAssembly,
+    IconBan,
+    IconCopy,
+    IconFileDescription,
+    IconPlus,
+} from "@tabler/icons-react";
 import {
     useDeleteProduction,
     useProductions,
     useVoidProduction,
 } from "./api/production-api";
+import { PRODUCTION_STATUS_OPTIONS } from "./constants/production-constants";
 import { ProductionDetailDialog } from "./components/production-detail-dialog";
 import { ProductionFinalizeDialog } from "./components/production-finalize-dialog";
 import { useProductionColumns } from "./components/use-production-columns";
@@ -49,6 +57,11 @@ export function ProductionPage() {
         hasRole(userRoles, "admin") ||
         hasPermission(userRoles, userPermissions, "manage_production");
 
+    const canManageBatchExpenses =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_expenses") ||
+        hasPermission(userRoles, userPermissions, "manage_cash_accounts");
+
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(15);
     const [sortBy, setSortBy] = useState<string | undefined>("created_at");
@@ -64,7 +77,6 @@ export function ProductionPage() {
     const [selectedProductionUid, setSelectedProductionUid] = useState<string | null>(null);
     const [isDetailOpen, setIsDetailOpen] = useState(false);
 
-    // Action dialog states
     const [actionProduction, setActionProduction] = useState<Production | null>(null);
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const [isVoidOpen, setIsVoidOpen] = useState(false);
@@ -142,6 +154,13 @@ export function ProductionPage() {
     };
 
     const handleVoidClick = (item: Production) => {
+        const hasExpenses = Number(item.total_biaya_tambahan || 0) > 0;
+        if (hasExpenses && !canManageBatchExpenses) {
+            toast.error(
+                "Batch ini memiliki pengeluaran kas. Hubungi pengguna dengan izin manage_expenses / manage_cash_accounts untuk membatalkan.",
+            );
+            return;
+        }
         setActionProduction(item);
         setIsVoidOpen(true);
     };
@@ -169,33 +188,28 @@ export function ProductionPage() {
     if (!hasViewPermission) {
         return (
             <AccessDeniedState
-                description="Anda tidak memiliki izin untuk melihat data riwayat produksi harian."
+                description="Anda tidak memiliki izin untuk melihat riwayat produksi."
                 requiredPermission="view_production"
             />
         );
     }
 
-    const statusOptions = [
-        { value: "all", label: "Semua Status" },
-        { value: "completed", label: "Selesai (Completed)" },
-        { value: "draft", label: "Draft" },
-        { value: "void", label: "Dibatalkan (Void)" },
-    ];
+    const statusOptions = [...PRODUCTION_STATUS_OPTIONS];
 
     return (
-        <div className="space-y-6">
-            <section className="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-4">
+        <div className="space-y-6 pb-28 sm:pb-8">
+            <section className="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 sm:p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-50 pb-4">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100/80">
+                        <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100/80 shrink-0">
                             <IconAssembly size={22} />
                         </div>
                         <div>
                             <h3 className="text-sm font-bold text-slate-900">
-                                Produksi Harian (Bahan Baku &amp; Konveksi)
+                                Catat Produksi Aktual &amp; Riwayat Batch
                             </h3>
                             <p className="text-[11px] text-slate-400 mt-0.5">
-                                Catatan pemakaian bahan baku, konversi barang jadi, dan alokasi HPP otomatis.
+                                Pencatatan hasil jadi per SKU, bahan baku terpakai, produk reject, dan pengeluaran langsung batch.
                             </p>
                         </div>
                     </div>
@@ -203,9 +217,9 @@ export function ProductionPage() {
                     <Show.When isTrue={hasManagePermission}>
                         <Button
                             onClick={() => router.push(ROUTES.ADMIN_PRODUCTION_CREATE)}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-10 px-4 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm"
+                            className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-10 px-4 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                         >
-                            <IconPlus size={16} /> Buat Produksi Baru
+                            <IconPlus size={16} /> Catat Produksi Baru
                         </Button>
                     </Show.When>
                 </div>
@@ -264,17 +278,39 @@ export function ProductionPage() {
                     hideDelete={(row) => row.status !== "draft" || !hasManagePermission}
                     onCheck={handleFinalizeClick}
                     hideCheck={(row) => row.status !== "draft" || !hasManagePermission}
-                    extraActions={(row) =>
-                        row.status === "completed" && hasManagePermission ? (
-                            <DataTableActionButton
-                                variant="rose"
-                                onClick={() => handleVoidClick(row)}
-                                tooltip="Batalkan (Void)"
-                            >
-                                <IconBan size={16} />
-                            </DataTableActionButton>
-                        ) : null
-                    }
+                    extraActions={(row) => (
+                        <div className="flex items-center gap-1">
+                            {row.status !== "draft" && (
+                                <DataTableActionButton
+                                    variant="emerald"
+                                    onClick={() => router.push(`/admin/manufacturing/production/${row.uid}`)}
+                                    tooltip="Ringkasan Batch"
+                                >
+                                    <IconFileDescription size={16} />
+                                </DataTableActionButton>
+                            )}
+                            {row.status === "completed" && hasManagePermission && (
+                                <DataTableActionButton
+                                    variant="sky"
+                                    onClick={() =>
+                                        router.push(`/admin/manufacturing/production/new?copyFrom=${row.uid}`)
+                                    }
+                                    tooltip="Salin untuk Batch Berikutnya"
+                                >
+                                    <IconCopy size={16} />
+                                </DataTableActionButton>
+                            )}
+                            {row.status === "completed" && hasManagePermission && (
+                                <DataTableActionButton
+                                    variant="rose"
+                                    onClick={() => handleVoidClick(row)}
+                                    tooltip="Batalkan (Void)"
+                                >
+                                    <IconBan size={16} />
+                                </DataTableActionButton>
+                            )}
+                        </div>
+                    )}
                 />
             </section>
 
@@ -285,7 +321,7 @@ export function ProductionPage() {
                 onOpenChange={setIsDetailOpen}
             />
 
-            {/* Confirm Dialog: Delete Draft */}
+            {/* Confirm Delete Draft */}
             <ConfirmDialog
                 open={isDeleteOpen}
                 onOpenChange={setIsDeleteOpen}
@@ -306,7 +342,7 @@ export function ProductionPage() {
                 onConfirm={handleConfirmDelete}
             />
 
-            {/* Confirm Dialog: Void Completed */}
+            {/* Confirm Void Completed */}
             <ConfirmDialog
                 open={isVoidOpen}
                 onOpenChange={setIsVoidOpen}
@@ -323,7 +359,12 @@ export function ProductionPage() {
                         <div className="flex items-start gap-1.5 p-2 bg-rose-50 border border-rose-200/60 rounded-lg text-rose-800 text-[11px] leading-relaxed">
                             <IconAlertTriangle size={15} className="text-rose-600 shrink-0 mt-0.5" />
                             <span>
-                                Pembatalan ini akan memulihkan stok bahan baku, mengurangi stok barang jadi, dan mencatat pembalikan jurnal. Tindakan ini tidak dapat diulang.
+                                Pembatalan ini akan memulihkan stok bahan baku, menarik kembali stok
+                                barang bagus,{" "}
+                                {Number(actionProduction?.total_biaya_tambahan || 0) > 0
+                                    ? "me-void Expense & mengembalikan saldo Kas terkait, "
+                                    : ""}
+                                serta mencatat pembalikan jurnal. Tindakan ini tidak dapat diulang.
                             </span>
                         </div>
                     </div>
@@ -341,6 +382,7 @@ export function ProductionPage() {
                 onOpenChange={setIsFinalizeOpen}
                 productionUid={actionProduction?.uid || null}
                 nomorProduksi={actionProduction?.nomor_produksi}
+                production={actionProduction}
                 onSuccess={() => {
                     setActionProduction(null);
                 }}

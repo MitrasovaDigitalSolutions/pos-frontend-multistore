@@ -2,6 +2,11 @@ export interface ExpenseCategory {
     uid: string;
     nama: string;
     chart_of_account_uid?: string | null;
+    coa?: {
+        uid?: string;
+        kode: string;
+        nama: string;
+    } | null;
     keterangan?: string | null;
     is_recurring?: boolean;
     hari_jatuh_tempo?: number | null;

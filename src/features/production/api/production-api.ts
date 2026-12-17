@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiGetList, apiPost, apiPut } from "@/shared/api/api-client";
 import { ENDPOINTS } from "@/shared/api/endpoints";
+import { invalidateFinanceQueries, invalidateStockQueries } from "@/lib/cache-invalidation";
 import { queryKeys } from "@/lib/query-keys";
 import type { ApiResponse, PaginatedResponse } from "@/types/api";
 import type {
@@ -28,6 +29,8 @@ export function useProductions(params?: ProductionListParams) {
             if (params?.sampai_selesai) queryParams.sampai_selesai = params.sampai_selesai;
             if (params?.q) queryParams.q = params.q;
             if (params?.status && params.status !== "all") queryParams.status = params.status;
+            if (params?.sort_by) queryParams.sort_by = params.sort_by;
+            if (params?.sort_order) queryParams.sort_order = params.sort_order;
 
             return apiGetList<Production>(ENDPOINTS.PRODUCTION.LIST, queryParams);
         },
@@ -55,10 +58,13 @@ export function useCreateProduction() {
                 data
             );
         },
-        onSuccess: () => {
+        onSuccess: (res) => {
             queryClient.invalidateQueries({ queryKey: queryKeys.productions.all });
-            queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
-            queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
+            if (res.data?.uid) {
+                queryClient.invalidateQueries({ queryKey: queryKeys.productions.detail(res.data.uid) });
+            }
+            invalidateStockQueries(queryClient);
+            invalidateFinanceQueries(queryClient);
         },
     });
 }
@@ -76,8 +82,8 @@ export function useUpdateProduction() {
         onSuccess: (_res, variables) => {
             queryClient.invalidateQueries({ queryKey: queryKeys.productions.all });
             queryClient.invalidateQueries({ queryKey: queryKeys.productions.detail(variables.uid) });
-            queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
-            queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
+            invalidateStockQueries(queryClient);
+            invalidateFinanceQueries(queryClient);
         },
     });
 }
@@ -108,8 +114,8 @@ export function useFinalizeProduction() {
         onSuccess: (_res, variables) => {
             queryClient.invalidateQueries({ queryKey: queryKeys.productions.all });
             queryClient.invalidateQueries({ queryKey: queryKeys.productions.detail(variables.uid) });
-            queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
-            queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
+            invalidateStockQueries(queryClient);
+            invalidateFinanceQueries(queryClient);
         },
     });
 }
@@ -124,8 +130,8 @@ export function useVoidProduction() {
         onSuccess: (_res, uid) => {
             queryClient.invalidateQueries({ queryKey: queryKeys.productions.all });
             queryClient.invalidateQueries({ queryKey: queryKeys.productions.detail(uid) });
-            queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
-            queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all });
+            invalidateStockQueries(queryClient);
+            invalidateFinanceQueries(queryClient);
         },
     });
 }

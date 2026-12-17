@@ -9,13 +9,11 @@ import { hasPermission, hasRole } from "@/constants/roles";
 import { ROUTES } from "@/constants/routes";
 import { useAppRouter } from "@/hooks/use-app-router";
 import type { Product } from "@/features/master/products/types";
-import { apiGet } from "@/shared/api/api-client";
-import { ENDPOINTS } from "@/shared/api/endpoints";
-import type { ApiResponse } from "@/types/api";
-import type { ProductBomResponse } from "@/features/manufacturing/product-bom/types";
+import { useCashAccounts } from "@/features/cash/api/cash-api";
+import { useExpenseCategories } from "@/features/expenses/api/expenses-api";
+import { getErrorMessage } from "@/shared/errors/api-error";
+import { PRODUCTION_DEFAULT_ALLOCATION_METHOD } from "../constants/production-constants";
 import {
-    useCalculateBom,
-    useCalculateHppPreview,
     useCreateProduction,
     useProductionDetail,
     useUpdateProduction,
@@ -27,12 +25,18 @@ import {
     type ProductionMaterialInput,
     type ProductionOutputInput,
 } from "../schemas/production-schema";
+import {
+    calculateProductionSummary,
+    resolveProductAverageCost,
+} from "../utils/production-calculator";
+import type { AdditionalCostCalculationType } from "../types";
 
 interface UseProductionCreateProps {
     productionUid?: string;
+    copyFromUid?: string | null;
 }
 
-export function useProductionCreate({ productionUid }: UseProductionCreateProps = {}) {
+export function useProductionCreate({ productionUid, copyFromUid }: UseProductionCreateProps = {}) {
     const router = useAppRouter();
     const { data: session } = useSession();
     const userRoles = session?.user?.roles || [];
@@ -42,22 +46,51 @@ export function useProductionCreate({ productionUid }: UseProductionCreateProps 
         hasRole(userRoles, "admin") ||
         hasPermission(userRoles, userPermissions, "manage_production");
 
+    const canManageBatchExpenses =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_expenses") ||
+        hasPermission(userRoles, userPermissions, "manage_cash_accounts");
+
     const isEdit = Boolean(productionUid);
-    const { data: detailRes, isLoading: isDetailLoading } = useProductionDetail(productionUid);
-    const existingProduction = detailRes?.data;
+    const activeSourceUid = productionUid || (!isEdit ? copyFromUid || undefined : undefined);
+    const { data: detailRes, isLoading: isDetailLoading } = useProductionDetail(activeSourceUid);
+    const sourceProduction = detailRes?.data;
 
     const createMutation = useCreateProduction();
     const updateMutation = useUpdateProduction();
-    const calculateBomMutation = useCalculateBom();
-    const calculatePreviewMutation = useCalculateHppPreview();
 
-    // Cache of products scanned/added via BarcodeInput on demand
+    const { data: rawCashAccounts = [], isLoading: isLoadingCashAccounts } = useCashAccounts({
+        enabled: canManageBatchExpenses,
+    });
+    const { data: rawExpenseCategories = [], isLoading: isLoadingExpenseCategories } =
+        useExpenseCategories({
+            enabled: canManageBatchExpenses,
+        });
+
+    const cashAccounts = useMemo(
+        () => rawCashAccounts.filter((acc) => acc.tipe !== "register" && acc.is_active !== false),
+        [rawCashAccounts],
+    );
+
+    const { nonRecurringCategories, recurringCategories } = useMemo(() => {
+        const nonRec = rawExpenseCategories.filter((cat) => !cat.is_recurring);
+        const rec = rawExpenseCategories.filter((cat) => Boolean(cat.is_recurring));
+        return { nonRecurringCategories: nonRec, recurringCategories: rec };
+    }, [rawExpenseCategories]);
+
+    const sortedExpenseCategories = useMemo(
+        () => [...nonRecurringCategories, ...recurringCategories],
+        [nonRecurringCategories, recurringCategories],
+    );
+
     const [scannedProductsMap, setScannedProductsMap] = useState<Record<string, Product>>({});
-    const [hppPreviewOutputs, setHppPreviewOutputs] = useState<Record<string, number>>({});
-    const [isSyncingBom, setIsSyncingBom] = useState(false);
-    const syncDebounceRef = useRef<NodeJS.Timeout | null>(null);
+    const [manualHppOverrides, setManualHppOverrides] = useState<Record<string, boolean>>({});
+    const [isSavingDraftForReceiving, setIsSavingDraftForReceiving] = useState(false);
 
-    const todayDate = new Date().toISOString().split("T")[0];
+    const [lastScannedMaterialUid, setLastScannedMaterialUid] = useState<string | null>(null);
+    const [lastScannedOutputUid, setLastScannedOutputUid] = useState<string | null>(null);
+
+    const todayDate = useMemo(() => new Date().toISOString().split("T")[0], []);
 
     const methods = useForm<ProductionCreateInput>({
         resolver: zodResolver(productionCreateSchema) as Resolver<ProductionCreateInput>,
@@ -65,8 +98,9 @@ export function useProductionCreate({ productionUid }: UseProductionCreateProps 
             tanggal_mulai: todayDate,
             tanggal_selesai: null,
             tanggal: todayDate,
+            cash_account_uid: null,
             status: "draft",
-            metode_alokasi: "actual_hybrid",
+            metode_alokasi: PRODUCTION_DEFAULT_ALLOCATION_METHOD,
             catatan: "",
             materials: [],
             additional_costs: [],
@@ -74,576 +108,486 @@ export function useProductionCreate({ productionUid }: UseProductionCreateProps 
         },
     });
 
-    const { control, handleSubmit, setValue, reset } = methods;
+    const { control, handleSubmit, setValue, getValues, reset } = methods;
 
-    // Populate form if editing existing production draft
-    const hasInitializedRef = useRef(false);
-    useEffect(() => {
-        if (existingProduction && !hasInitializedRef.current) {
-            hasInitializedRef.current = true;
-
-            const newProductsMap: Record<string, Product> = {};
-
-            const materials: ProductionMaterialInput[] = (existingProduction.materials || []).map((m) => {
+    // Derive combined product lookup map without synchronous setState in useEffect
+    const productsMap = useMemo(() => {
+        const sourceMap: Record<string, Product> = {};
+        if (sourceProduction) {
+            for (const m of sourceProduction.materials || []) {
                 if (m.product) {
-                    newProductsMap[m.product_uid] = m.product;
+                    sourceMap[m.product_uid] = m.product;
                 }
-                return {
-                    product_uid: m.product_uid,
-                    kuantitas: Number(m.kuantitas) || 1,
-                    harga_satuan: m.harga_satuan ?? 0,
-                };
-            });
-
-            const rawCosts = existingProduction.additional_costs || existingProduction.additionalCosts || [];
-            const additional_costs: ProductionAdditionalCostInput[] = rawCosts.map((c) => ({
-                nama_biaya: c.nama_biaya,
-                nominal: Number(c.nominal) || 0,
-            }));
-
-            const outputs: ProductionOutputInput[] = (existingProduction.outputs || []).map((o) => {
+            }
+            for (const o of sourceProduction.outputs || []) {
                 if (o.product) {
-                    newProductsMap[o.product_uid] = o.product;
+                    sourceMap[o.product_uid] = o.product;
                 }
-                return {
-                    product_uid: o.product_uid,
-                    kuantitas: Number(o.kuantitas) || 1,
-                    hpp_satuan: o.hpp_satuan ?? 0,
-                    update_harga_jual: o.update_harga_jual ?? false,
-                    harga_jual_baru: o.harga_jual_baru ?? null,
-                    margin_baru: o.margin_baru ?? null,
-                };
-            });
-
-            setScannedProductsMap((prev) => ({ ...prev, ...newProductsMap }));
-
-            reset({
-                tanggal_mulai: existingProduction.tanggal_mulai || existingProduction.tanggal || todayDate,
-                tanggal_selesai: existingProduction.tanggal_selesai || null,
-                tanggal: existingProduction.tanggal || todayDate,
-                status: existingProduction.status === "completed" ? "completed" : "draft",
-                metode_alokasi: existingProduction.metode_alokasi || "actual_hybrid",
-                catatan: existingProduction.catatan || "",
-                materials,
-                additional_costs,
-                outputs,
-            });
+            }
         }
-    }, [existingProduction, reset, todayDate]);
+        return { ...sourceMap, ...scannedProductsMap };
+    }, [sourceProduction, scannedProductsMap]);
 
-    const materialsArray = useFieldArray({
-        control,
-        name: "materials",
-    });
+    // Populate form once sourceProduction (edit draft or copy batch) loads
+    const initializedSourceUidRef = useRef<string | null>(null);
+    useEffect(() => {
+        if (!sourceProduction || !activeSourceUid) return;
+        if (initializedSourceUidRef.current === activeSourceUid) return;
+        initializedSourceUidRef.current = activeSourceUid;
 
-    const additionalCostsArray = useFieldArray({
-        control,
-        name: "additional_costs",
-    });
+        const isCopying = !isEdit && Boolean(copyFromUid);
 
-    const outputsArray = useFieldArray({
-        control,
-        name: "outputs",
-    });
+        const materials: ProductionMaterialInput[] = (sourceProduction.materials || []).map((m) => {
+            const latestAvg = m.product ? resolveProductAverageCost(m.product) : 0;
+            return {
+                product_uid: m.product_uid,
+                kuantitas: isCopying ? 1 : Number(m.kuantitas) || 1,
+                harga_satuan: isCopying ? latestAvg || Number(m.harga_satuan) || 0 : Number(m.harga_satuan) || latestAvg || 0,
+                keterangan: m.keterangan ?? "",
+            };
+        });
+
+        const rawCosts = sourceProduction.additional_costs || sourceProduction.additionalCosts || [];
+        const additional_costs: ProductionAdditionalCostInput[] = rawCosts.map((c) => ({
+            expense_category_uid: c.expense_category_uid || "",
+            nama_biaya: c.nama_biaya || "",
+            tipe_hitung: (c.tipe_hitung as AdditionalCostCalculationType) || "total",
+            tarif: c.tarif ?? 0,
+            nominal: Number(c.nominal) || 0,
+        }));
+
+        const outputs: ProductionOutputInput[] = (sourceProduction.outputs || []).map((o) => ({
+            product_uid: o.product_uid,
+            kuantitas: isCopying ? 0 : Number(o.kuantitas) || 0,
+            reject_kuantitas: isCopying ? 0 : Number(o.reject_kuantitas) || 0,
+            hpp_satuan: isCopying ? null : o.hpp_satuan ?? null,
+            update_harga_jual: false,
+            harga_jual_baru: null,
+            margin_baru: null,
+        }));
+
+        reset({
+            tanggal_mulai: isCopying
+                ? todayDate
+                : sourceProduction.tanggal_mulai || sourceProduction.tanggal || todayDate,
+            tanggal_selesai: isCopying ? null : sourceProduction.tanggal_selesai || null,
+            tanggal: isCopying ? todayDate : sourceProduction.tanggal || todayDate,
+            cash_account_uid: sourceProduction.cash_account_uid ?? null,
+            status: isCopying ? "draft" : sourceProduction.status === "completed" ? "completed" : "draft",
+            metode_alokasi: isCopying
+                ? PRODUCTION_DEFAULT_ALLOCATION_METHOD
+                : sourceProduction.metode_alokasi || PRODUCTION_DEFAULT_ALLOCATION_METHOD,
+            catatan: isCopying
+                ? sourceProduction.catatan
+                    ? `${sourceProduction.catatan} #2`
+                    : `Lanjutan ${sourceProduction.nomor_produksi}`
+                : sourceProduction.catatan || "",
+            materials,
+            additional_costs,
+            outputs,
+        });
+    }, [sourceProduction, activeSourceUid, isEdit, copyFromUid, reset, todayDate]);
+
+    const materialsArray = useFieldArray({ control, name: "materials" });
+    const additionalCostsArray = useFieldArray({ control, name: "additional_costs" });
+    const outputsArray = useFieldArray({ control, name: "outputs" });
 
     const watchedMaterialsRaw = useWatch({ control, name: "materials" });
     const watchedAdditionalCostsRaw = useWatch({ control, name: "additional_costs" });
     const watchedOutputsRaw = useWatch({ control, name: "outputs" });
+    const watchedCashAccountUid = useWatch({ control, name: "cash_account_uid" });
+    const watchedMetodeAlokasi = useWatch({ control, name: "metode_alokasi" });
 
-    const rawWatchedMaterials = useMemo(
-        () => watchedMaterialsRaw || [],
-        [watchedMaterialsRaw]
-    );
-    const rawWatchedAdditionalCosts = useMemo(
+    const watchedMaterials = useMemo(() => watchedMaterialsRaw || [], [watchedMaterialsRaw]);
+    const watchedAdditionalCosts = useMemo(
         () => watchedAdditionalCostsRaw || [],
-        [watchedAdditionalCostsRaw]
+        [watchedAdditionalCostsRaw],
     );
-    const rawWatchedOutputs = useMemo(
-        () => watchedOutputsRaw || [],
-        [watchedOutputsRaw]
+    const watchedOutputs = useMemo(() => watchedOutputsRaw || [], [watchedOutputsRaw]);
+
+    const effectiveMetode = watchedMetodeAlokasi || PRODUCTION_DEFAULT_ALLOCATION_METHOD;
+
+    const summary = useMemo(
+        () =>
+            calculateProductionSummary({
+                materials: watchedMaterials,
+                outputs: watchedOutputs,
+                additionalCosts: canManageBatchExpenses ? watchedAdditionalCosts : [],
+                productsMap,
+                manualHppOverrides,
+                metodeAlokasi: effectiveMetode,
+            }),
+        [
+            watchedMaterials,
+            watchedOutputs,
+            watchedAdditionalCosts,
+            canManageBatchExpenses,
+            productsMap,
+            manualHppOverrides,
+            effectiveMetode,
+        ],
     );
 
-    // Focus state after scan
-    const [lastScannedMaterialUid, setLastScannedMaterialUid] = useState<string | null>(null);
-    const [lastScannedOutputUid, setLastScannedOutputUid] = useState<string | null>(null);
+    const selectedCashAccount = useMemo(
+        () => cashAccounts.find((acc) => acc.uid === watchedCashAccountUid) || null,
+        [cashAccounts, watchedCashAccountUid],
+    );
 
-    // Live calculation: Total Biaya Bahan Baku
-    const totalBiayaBahan = useMemo(() => {
-        return rawWatchedMaterials.reduce((sum: number, item: ProductionMaterialInput) => {
-            const qty = Number(item?.kuantitas) || 0;
-            const price = Number(item?.harga_satuan) || 0;
-            return sum + qty * price;
-        }, 0);
-    }, [rawWatchedMaterials]);
+    const isCashBalanceInsufficient = useMemo(() => {
+        if (!selectedCashAccount || summary.totalPengeluaranKasBatch <= 0) return false;
+        return Number(selectedCashAccount.saldo || 0) < summary.totalPengeluaranKasBatch;
+    }, [selectedCashAccount, summary.totalPengeluaranKasBatch]);
 
-    // Live calculation: Total Biaya Tambahan Langsung
-    const totalBiayaTambahan = useMemo(() => {
-        return rawWatchedAdditionalCosts.reduce((sum: number, item: ProductionAdditionalCostInput) => {
-            return sum + (Number(item?.nominal) || 0);
-        }, 0);
-    }, [rawWatchedAdditionalCosts]);
+    const isLegacyHybridDraft = Boolean(
+        isEdit && sourceProduction?.metode_alokasi === "actual_hybrid",
+    );
 
-    // Total Bersih (Bahan + Biaya Tambahan)
-    const totalBersih = useMemo(() => {
-        return totalBiayaBahan + totalBiayaTambahan;
-    }, [totalBiayaBahan, totalBiayaTambahan]);
+    const copiedFromLabel = useMemo(() => {
+        if (isEdit || !copyFromUid || !sourceProduction) return null;
+        return `Salinan ${sourceProduction.nomor_produksi}`;
+    }, [isEdit, copyFromUid, sourceProduction]);
 
-    // Live calculation: Total Output Qty & Total HPP Alokasi
-    const totalOutputQty = useMemo(() => {
-        return rawWatchedOutputs.reduce(
-            (sum: number, item: ProductionOutputInput) => sum + (Number(item?.kuantitas) || 0),
-            0
-        );
-    }, [rawWatchedOutputs]);
-
-    const totalAlokasiHpp = useMemo(() => {
-        return rawWatchedOutputs.reduce((sum: number, item: ProductionOutputInput) => {
-            const qty = Number(item?.kuantitas) || 0;
-            const hpp = Number(item?.hpp_satuan) || 0;
-            return sum + qty * hpp;
-        }, 0);
-    }, [rawWatchedOutputs]);
-
-    // Handler when raw material is scanned or selected via BarcodeInput
-    const handleMaterialProductFound = (product: Product) => {
+    // ─── Output Handlers ──────────────────────────────────────────────────────
+    const handleOutputProductFound = (product: Product) => {
         setScannedProductsMap((prev) => ({ ...prev, [product.uid]: product }));
 
-        const existingIndex = rawWatchedMaterials.findIndex(
-            (m: ProductionMaterialInput) => m.product_uid === product.uid
+        const existingIndex = watchedOutputs.findIndex(
+            (o: ProductionOutputInput) => o.product_uid === product.uid,
         );
 
         if (existingIndex > -1) {
-            const currentQty = Number(rawWatchedMaterials[existingIndex]?.kuantitas) || 0;
-            setValue(`materials.${existingIndex}.kuantitas`, currentQty + 1, {
+            const currentQty = Number(watchedOutputs[existingIndex]?.kuantitas) || 0;
+            setValue(`outputs.${existingIndex}.kuantitas`, currentQty + 1, {
                 shouldDirty: true,
                 shouldValidate: true,
             });
-            toast.info(`Kuantitas bahan "${product.nama}" bertambah (+1)`);
+            toast.info(`Qty bagus "${product.nama}" bertambah (+1)`);
+        } else {
+            outputsArray.append({
+                product_uid: product.uid,
+                kuantitas: 1,
+                reject_kuantitas: 0,
+                hpp_satuan: null,
+                update_harga_jual: false,
+                harga_jual_baru: null,
+                margin_baru: null,
+            });
+            toast.success(`Produk jadi "${product.nama}" ditambahkan`);
+        }
+        setLastScannedOutputUid(product.uid);
+    };
+
+    const handleAddSeriesProducts = (selectedProducts: Product[]) => {
+        if (selectedProducts.length === 0) return;
+
+        const mapPatch: Record<string, Product> = {};
+        let addedCount = 0;
+
+        for (const product of selectedProducts) {
+            mapPatch[product.uid] = product;
+            const exists = watchedOutputs.some((o) => o.product_uid === product.uid);
+            if (!exists) {
+                outputsArray.append({
+                    product_uid: product.uid,
+                    kuantitas: 1,
+                    reject_kuantitas: 0,
+                    hpp_satuan: null,
+                    update_harga_jual: false,
+                    harga_jual_baru: null,
+                    margin_baru: null,
+                });
+                addedCount++;
+            }
+        }
+
+        setScannedProductsMap((prev) => ({ ...prev, ...mapPatch }));
+        if (addedCount > 0) {
+            toast.success(`${addedCount} SKU seri produk berhasil ditambahkan.`);
+        } else {
+            toast.info("Semua SKU yang dipilih sudah ada di daftar.");
+        }
+    };
+
+    const handleRemoveOutputItem = (index: number) => {
+        const uid = watchedOutputs[index]?.product_uid;
+        outputsArray.remove(index);
+        if (uid) {
+            setManualHppOverrides((prev) => {
+                const next = { ...prev };
+                delete next[uid];
+                return next;
+            });
+        }
+    };
+
+    const handleToggleManualHpp = (productUid: string, isManual: boolean) => {
+        setManualHppOverrides((prev) => ({ ...prev, [productUid]: isManual }));
+    };
+
+    // ─── Material Handlers ────────────────────────────────────────────────────
+    const handleMaterialProductFound = (product: Product) => {
+        setScannedProductsMap((prev) => ({ ...prev, [product.uid]: product }));
+
+        const existingIndex = watchedMaterials.findIndex(
+            (m: ProductionMaterialInput) => m.product_uid === product.uid,
+        );
+
+        if (existingIndex > -1) {
+            const currentQty = Number(watchedMaterials[existingIndex]?.kuantitas) || 0;
+            setValue(`materials.${existingIndex}.kuantitas`, Number((currentQty + 1).toFixed(2)), {
+                shouldDirty: true,
+                shouldValidate: true,
+            });
+            toast.info(`Pemakaian bahan "${product.nama}" bertambah (+1)`);
         } else {
             materialsArray.append({
                 product_uid: product.uid,
                 kuantitas: 1,
-                harga_satuan: product.harga_beli ?? 0,
+                harga_satuan: resolveProductAverageCost(product),
+                keterangan: "",
             });
-            toast.success(`Bahan baku "${product.nama}" ditambahkan ke list`);
+            toast.success(`Bahan baku "${product.nama}" ditambahkan`);
         }
         setLastScannedMaterialUid(product.uid);
     };
 
-    // Cleanup debounce timer on unmount
-    useEffect(() => {
-        return () => {
-            if (syncDebounceRef.current) {
-                clearTimeout(syncDebounceRef.current);
-            }
-        };
-    }, []);
-
-    // Helper to calculate / sync raw materials from BoM detail
-    const syncMaterialsFromOutputs = async (
-        targetOutputs: ProductionOutputInput[],
-        showNotification = false
-    ) => {
-        const validOutputs = targetOutputs.filter(
-            (o) => o.product_uid && Number(o.kuantitas) > 0
-        );
-
-        if (validOutputs.length === 0) {
-            setValue("materials", [], { shouldValidate: true, shouldDirty: true });
-            return;
-        }
-
-        setIsSyncingBom(true);
-        try {
-            let loadedMaterials: Array<{
-                material_product_uid: string;
-                nama: string;
-                barcode?: string | null;
-                satuan?: string | null;
-                stok_tersedia?: number;
-                harga_satuan: number;
-                total_kebutuhan: number;
-            }> = [];
-
-            // Attempt 1: Call calculate-bom backend endpoint
-            try {
-                const res = await calculateBomMutation.mutateAsync({
-                    outputs: validOutputs.map((o) => ({
-                        product_uid: o.product_uid,
-                        kuantitas: Number(o.kuantitas),
-                    })),
-                });
-
-                if (res.data?.materials && res.data.materials.length > 0) {
-                    loadedMaterials = res.data.materials.map((m) => ({
-                        material_product_uid: m.material_product_uid,
-                        nama: m.nama,
-                        barcode: m.barcode,
-                        satuan: m.satuan,
-                        stok_tersedia: m.stok_tersedia,
-                        harga_satuan: m.harga_satuan,
-                        total_kebutuhan: m.total_kebutuhan,
-                    }));
-                }
-            } catch {
-                // If calculate-bom fails or returns 404/500, fallback to individual product boms
-            }
-
-            // Attempt 2 (Fallback): Query each product's BoM detail directly
-            if (loadedMaterials.length === 0) {
-                const materialMap: Record<
-                    string,
-                    {
-                        material_product_uid: string;
-                        nama: string;
-                        barcode?: string | null;
-                        satuan?: string | null;
-                        stok_tersedia?: number;
-                        harga_satuan: number;
-                        total_kebutuhan: number;
-                    }
-                > = {};
-
-                for (const out of validOutputs) {
-                    try {
-                        const bomDetailRes = await apiGet<ApiResponse<ProductBomResponse>>(
-                            ENDPOINTS.PRODUCT_BOMS.LIST(out.product_uid)
-                        );
-                        const boms = bomDetailRes.data?.boms || [];
-                        const outQty = Number(out.kuantitas) || 1;
-
-                        for (const b of boms) {
-                            const matUid = b.material_product_uid;
-                            const waste = Number(b.toleransi_waste_pct) || 0;
-                            const wasteMultiplier = 1 + waste / 100;
-                            const needed = Number(
-                                ((Number(b.kuantitas_standar) || 0) * outQty * wasteMultiplier).toFixed(4)
-                            );
-                            const p = b.material_product;
-
-                            if (!materialMap[matUid]) {
-                                materialMap[matUid] = {
-                                    material_product_uid: matUid,
-                                    nama: p?.nama || "Bahan Baku",
-                                    barcode: p?.barcode || null,
-                                    satuan: p?.satuan || null,
-                                    stok_tersedia: p?.stok ?? 0,
-                                    harga_satuan: p?.harga_beli ?? 0,
-                                    total_kebutuhan: needed,
-                                };
-                            } else {
-                                materialMap[matUid].total_kebutuhan = Number(
-                                    (materialMap[matUid].total_kebutuhan + needed).toFixed(4)
-                                );
-                            }
-                        }
-                    } catch {
-                        // ignore single fetch error
-                    }
-                }
-                loadedMaterials = Object.values(materialMap);
-            }
-
-            if (loadedMaterials.length === 0) {
-                if (showNotification) {
-                    toast.warning("Barang jadi yang dipilih belum memiliki rincian resep BoM.");
-                }
-                return;
-            }
-
-            // Update product cache for stock and names
-            const newProductsMap: Record<string, Product> = {};
-            loadedMaterials.forEach((m) => {
-                newProductsMap[m.material_product_uid] = {
-                    uid: m.material_product_uid,
-                    nama: m.nama,
-                    barcode: m.barcode || "",
-                    satuan: m.satuan || null,
-                    stok: m.stok_tersedia,
-                    harga_beli: m.harga_satuan,
-                    is_raw_material: true,
-                } as unknown as Product;
-            });
-            setScannedProductsMap((prev) => ({ ...prev, ...newProductsMap }));
-
-            // Update form materials list automatically
-            const newMaterials: ProductionMaterialInput[] = loadedMaterials.map((m) => ({
-                product_uid: m.material_product_uid,
-                kuantitas: m.total_kebutuhan,
-                harga_satuan: m.harga_satuan,
-            }));
-
-            setValue("materials", newMaterials, {
-                shouldValidate: true,
-                shouldDirty: true,
-            });
-
-            if (showNotification) {
-                toast.success(
-                    `Bahan baku otomatis terisi dari resep BoM (${loadedMaterials.length} bahan dimuat).`
-                );
-            }
-        } catch (err: unknown) {
-            const error = err as { message?: string };
-            if (showNotification) {
-                toast.error(error?.message || "Gagal memuat resep BoM.");
-            }
-        } finally {
-            setIsSyncingBom(false);
-        }
-    };
-
-    const debouncedSyncMaterials = (outputs: ProductionOutputInput[]) => {
-        if (syncDebounceRef.current) {
-            clearTimeout(syncDebounceRef.current);
-        }
-        syncDebounceRef.current = setTimeout(() => {
-            syncMaterialsFromOutputs(outputs, false);
-        }, 350);
-    };
-
-    // Handler when finished good is scanned or selected via BarcodeInput
-    const handleOutputProductFound = async (product: Product) => {
-        setScannedProductsMap((prev) => ({ ...prev, [product.uid]: product }));
-
-        const existingIndex = rawWatchedOutputs.findIndex(
-            (o: ProductionOutputInput) => o.product_uid === product.uid
-        );
-
-        let updatedOutputs: ProductionOutputInput[];
-        if (existingIndex > -1) {
-            const currentQty = Number(rawWatchedOutputs[existingIndex]?.kuantitas) || 0;
-            const nextQty = currentQty + 1;
-            setValue(`outputs.${existingIndex}.kuantitas`, nextQty, {
-                shouldDirty: true,
-                shouldValidate: true,
-            });
-            toast.info(`Kuantitas hasil "${product.nama}" bertambah (+1)`);
-            updatedOutputs = rawWatchedOutputs.map((o, i) =>
-                i === existingIndex ? { ...o, kuantitas: nextQty } : o
-            );
-        } else {
-            const newOutput: ProductionOutputInput = {
-                product_uid: product.uid,
-                kuantitas: 1,
-                hpp_satuan: 0,
-                update_harga_jual: false,
-                harga_jual_baru: null,
-                margin_baru: null,
-            };
-            outputsArray.append(newOutput);
-            toast.success(`Barang jadi "${product.nama}" ditambahkan ke list`);
-            updatedOutputs = [...rawWatchedOutputs, newOutput];
-        }
-        setLastScannedOutputUid(product.uid);
-
-        // Automatically populate raw materials from BoM detail
-        await syncMaterialsFromOutputs(updatedOutputs, true);
-    };
-
-    // Handler to remove output and recalculate remaining BoM materials
-    const handleRemoveOutputItem = async (index: number) => {
-        const remaining = rawWatchedOutputs.filter((_, i) => i !== index);
-        outputsArray.remove(index);
-        await syncMaterialsFromOutputs(remaining, false);
-    };
-
-    // Handler when output quantity is adjusted
-    const handleUpdateOutputQty = (index: number, newQty: number) => {
-        setValue(`outputs.${index}.kuantitas`, newQty, {
-            shouldDirty: true,
-            shouldValidate: true,
-        });
-        const updated = rawWatchedOutputs.map((o, i) =>
-            i === index ? { ...o, kuantitas: newQty } : o
-        );
-        debouncedSyncMaterials(updated);
-    };
-
-    // Manual recalculate materials needed from BoM
-    const handleCalculateBom = async () => {
-        const validOutputs = rawWatchedOutputs.filter(
-            (o) => o.product_uid && Number(o.kuantitas) > 0
-        );
-
-        if (validOutputs.length === 0) {
-            toast.error("Pilih minimal 1 barang jadi dengan kuantitas > 0 untuk menghitung kebutuhan bahan dari BoM.");
-            return;
-        }
-
-        await syncMaterialsFromOutputs(rawWatchedOutputs, true);
-    };
-
-    // Live preview simulation for HPP
-    const handleCalculatePreview = async () => {
-        const currentValues = methods.getValues();
-        if (currentValues.materials.length === 0 || currentValues.outputs.length === 0) {
-            toast.error("Tambahkan minimal 1 bahan baku dan 1 barang jadi untuk simulasi HPP.");
-            return;
-        }
-
-        try {
-            const res = await calculatePreviewMutation.mutateAsync({
-                ...currentValues,
-                metode_alokasi: "actual_hybrid",
-                status: "draft",
-            });
-
-            if (res.data?.outputs) {
-                const previewMap: Record<string, number> = {};
-                res.data.outputs.forEach((o, idx) => {
-                    previewMap[o.product_uid] = o.hpp_satuan;
-                    setValue(`outputs.${idx}.hpp_satuan`, o.hpp_satuan, {
-                        shouldValidate: true,
-                        shouldDirty: true,
-                    });
-                });
-                setHppPreviewOutputs(previewMap);
-                toast.success("Simulasi alokasi HPP berhasil dihitung.");
-            }
-        } catch (err: unknown) {
-            const error = err as { message?: string };
-            toast.error(error?.message || "Gagal melakukan simulasi alokasi HPP.");
-        }
-    };
-
+    // ─── Batch Expense Handlers (Card 3) ──────────────────────────────────────
     const handleAddAdditionalCost = () => {
-        additionalCostsArray.append({ nama_biaya: "", nominal: 0 });
+        additionalCostsArray.append({
+            expense_category_uid: "",
+            nama_biaya: "",
+            tipe_hitung: "per_unit",
+            tarif: 0,
+            nominal: 0,
+        });
     };
 
     const handleRemoveAdditionalCost = (index: number) => {
         additionalCostsArray.remove(index);
+        if (additionalCostsArray.fields.length <= 1) {
+            setValue("cash_account_uid", null, { shouldDirty: true });
+        }
     };
 
-    const submitWithStatus = (
+    // ─── Payload Builder & Submissions ────────────────────────────────────────
+    const buildPayload = (
         data: ProductionCreateInput,
-        targetStatus: "draft" | "completed"
-    ) => {
-        if (data.materials.length === 0) {
-            toast.error("Minimal 1 bahan baku harus dimasukkan ke dalam daftar produksi.");
-            return;
-        }
+        targetStatus: "draft" | "completed",
+    ): ProductionCreateInput => {
+        const sanitizedAdditionalCosts = canManageBatchExpenses
+            ? (data.additional_costs || []).map((c) => ({
+                  expense_category_uid: c.expense_category_uid,
+                  nama_biaya: c.nama_biaya?.trim() || null,
+                  tipe_hitung: c.tipe_hitung || "total",
+                  tarif: c.tipe_hitung === "per_unit" ? Number(c.tarif) || 0 : null,
+                  nominal: c.tipe_hitung === "total" ? Number(c.nominal) || 0 : null,
+              }))
+            : [];
 
-        if (data.outputs.length === 0) {
-            toast.error("Minimal 1 hasil barang jadi harus dimasukkan ke dalam daftar produksi.");
-            return;
-        }
-
-        const payload: ProductionCreateInput = {
-            ...data,
-            status: targetStatus,
-            metode_alokasi: "actual_hybrid",
-            tanggal: data.tanggal_mulai || data.tanggal || todayDate,
-            tanggal_mulai: data.tanggal_mulai || todayDate,
+        return {
+            tanggal_mulai: data.tanggal_mulai,
             tanggal_selesai:
-                targetStatus === "completed"
-                    ? data.tanggal_selesai || data.tanggal_mulai || todayDate
-                    : data.tanggal_selesai || null,
-            additional_costs: (data.additional_costs || []).map((c) => ({
-                nama_biaya: c.nama_biaya,
-                nominal: Number(c.nominal) || 0,
-            })),
+                data.tanggal_selesai || (targetStatus === "completed" ? data.tanggal_mulai : null),
+            tanggal: data.tanggal_mulai,
+            cash_account_uid:
+                canManageBatchExpenses && sanitizedAdditionalCosts.length > 0
+                    ? data.cash_account_uid || null
+                    : null,
+            status: targetStatus,
+            metode_alokasi: data.metode_alokasi || PRODUCTION_DEFAULT_ALLOCATION_METHOD,
+            catatan: data.catatan?.trim() || null,
+            materials: data.materials.map((m) => {
+                const prod = productsMap[m.product_uid];
+                return {
+                    product_uid: m.product_uid,
+                    kuantitas: Number(m.kuantitas),
+                    harga_satuan: Number(m.harga_satuan) || resolveProductAverageCost(prod),
+                    keterangan: m.keterangan?.trim() || null,
+                };
+            }),
+            additional_costs: sanitizedAdditionalCosts,
+            outputs: data.outputs.map((o) => {
+                const isManual = Boolean(manualHppOverrides[o.product_uid]);
+                const hargaBaru =
+                    o.update_harga_jual && Number(o.harga_jual_baru) > 0
+                        ? Number(o.harga_jual_baru)
+                        : null;
+                return {
+                    product_uid: o.product_uid,
+                    kuantitas: Number(o.kuantitas) || 0,
+                    reject_kuantitas: Number(o.reject_kuantitas) || 0,
+                    hpp_satuan: isManual && Number(o.hpp_satuan) > 0 ? Number(o.hpp_satuan) : null,
+                    update_harga_jual: Boolean(o.update_harga_jual && hargaBaru),
+                    harga_jual_baru: hargaBaru,
+                    margin_baru: o.margin_baru ?? null,
+                };
+            }),
         };
-
-        // Stock validation when completing/finalizing
-        if (targetStatus === "completed") {
-            for (const mat of payload.materials) {
-                const prod = scannedProductsMap[mat.product_uid];
-                if (prod && Number(mat.kuantitas) > (prod.stok ?? 0)) {
-                    toast.error(
-                        `Stok bahan baku "${prod.nama}" tidak mencukupi (Tersedia: ${prod.stok} unit, Diminta: ${mat.kuantitas}).`
-                    );
-                    return;
-                }
-            }
-        }
-
-        if (isEdit && productionUid) {
-            updateMutation.mutate(
-                { uid: productionUid, data: payload },
-                {
-                    onSuccess: (res) => {
-                        toast.success(
-                            res.message ||
-                            (targetStatus === "draft"
-                                ? "Draft produksi berhasil diperbarui!"
-                                : "Produksi berhasil diselesaikan!")
-                        );
-                        router.push(ROUTES.ADMIN_PRODUCTION);
-                    },
-                    onError: (err) => {
-                        toast.error(err.message || "Gagal memperbarui transaksi produksi.");
-                    },
-                }
-            );
-        } else {
-            createMutation.mutate(payload, {
-                onSuccess: (res) => {
-                    toast.success(
-                        res.message ||
-                        (targetStatus === "draft"
-                            ? "Draft produksi berhasil disimpan!"
-                            : "Transaksi produksi berhasil diselesaikan!")
-                    );
-                    router.push(ROUTES.ADMIN_PRODUCTION);
-                },
-                onError: (err) => {
-                    toast.error(err.message || "Gagal menyimpan transaksi produksi.");
-                },
-            });
-        }
     };
 
-    const onError = () => {
-        toast.error("Harap periksa kelengkapan formulir produksi sebelum menyimpan.");
+    const submitProduction = async (data: ProductionCreateInput, targetStatus: "draft" | "completed") => {
+        if (targetStatus === "completed" && summary.hasInsufficientStock) {
+            toast.error(
+                "Stok bahan baku belum mencukupi. Simpan sebagai Draft dan buka Penerimaan Barang terlebih dahulu.",
+            );
+            return;
+        }
+
+        if (targetStatus === "completed" && isCashBalanceInsufficient) {
+            toast.error(
+                `Saldo akun kas "${selectedCashAccount?.nama || "-"}" tidak mencukupi untuk pengeluaran batch.`,
+            );
+            return;
+        }
+
+        const payload = buildPayload(data, targetStatus);
+
+        try {
+            if (isEdit && productionUid) {
+                const res = await updateMutation.mutateAsync({ uid: productionUid, data: payload });
+                toast.success(
+                    targetStatus === "completed"
+                        ? "Produksi berhasil diperbarui & diselesaikan!"
+                        : "Draft produksi berhasil diperbarui.",
+                );
+                router.push(
+                    targetStatus === "completed"
+                        ? `/admin/manufacturing/production/${res.data.uid}`
+                        : ROUTES.ADMIN_PRODUCTION,
+                );
+            } else {
+                const res = await createMutation.mutateAsync(payload);
+                toast.success(
+                    targetStatus === "completed"
+                        ? "Batch produksi berhasil disimpan & diselesaikan!"
+                        : "Draft produksi berhasil disimpan.",
+                );
+                router.push(
+                    targetStatus === "completed"
+                        ? `/admin/manufacturing/production/${res.data.uid}`
+                        : ROUTES.ADMIN_PRODUCTION,
+                );
+            }
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err) || "Gagal menyimpan transaksi produksi.");
+        }
     };
 
     const handleSaveDraft = () => {
-        handleSubmit((data) => submitWithStatus(data, "draft"), onError)();
+        setValue("status", "draft");
+        handleSubmit(
+            (data) => submitProduction(data, "draft"),
+            () => {
+                toast.error("Lengkapi minimal 1 bahan baku dan 1 barang jadi untuk menyimpan draft.");
+            },
+        )();
     };
 
     const handleComplete = () => {
-        handleSubmit((data) => submitWithStatus(data, "completed"), onError)();
+        setValue("status", "completed");
+        handleSubmit(
+            (data) => submitProduction(data, "completed"),
+            (formErrors) => {
+                if (formErrors.cash_account_uid?.message) {
+                    toast.error(formErrors.cash_account_uid.message);
+                } else {
+                    toast.error("Periksa kembali kelengkapan barang jadi, bahan baku, dan pengeluaran.");
+                }
+            },
+        )();
     };
 
-    const isPending = createMutation.isPending || updateMutation.isPending || isDetailLoading;
+    const handleSaveDraftAndRedirectReceiving = async () => {
+        const currentValues = getValues();
+        const hasMinimumDraftData =
+            (currentValues.materials?.length || 0) > 0 &&
+            (currentValues.outputs?.length || 0) > 0;
+
+        if (!hasMinimumDraftData) {
+            const returnUrl =
+                isEdit && productionUid
+                    ? ROUTES.ADMIN_PRODUCTION_EDIT(productionUid)
+                    : ROUTES.ADMIN_PRODUCTION_CREATE;
+            router.push(`/admin/purchase/receiving/new?returnTo=${encodeURIComponent(returnUrl)}`);
+            return;
+        }
+
+        setIsSavingDraftForReceiving(true);
+        try {
+            // Skip invalid additional_costs lacking expense_category_uid when quick-saving draft
+            const cleanValues: ProductionCreateInput = {
+                ...currentValues,
+                status: "draft",
+                additional_costs: (currentValues.additional_costs || []).filter(
+                    (c) => Boolean(c.expense_category_uid),
+                ),
+            };
+            const payload = buildPayload(cleanValues, "draft");
+
+            let savedUid = productionUid;
+            if (isEdit && productionUid) {
+                const res = await updateMutation.mutateAsync({ uid: productionUid, data: payload });
+                savedUid = res.data.uid;
+            } else {
+                const res = await createMutation.mutateAsync(payload);
+                savedUid = res.data.uid;
+            }
+
+            toast.success("Draft produksi disimpan. Silakan terima stok bahan baku.");
+            const returnTo = savedUid
+                ? ROUTES.ADMIN_PRODUCTION_EDIT(savedUid)
+                : ROUTES.ADMIN_PRODUCTION_CREATE;
+            router.push(`/admin/purchase/receiving/new?returnTo=${encodeURIComponent(returnTo)}`);
+        } catch (err: unknown) {
+            toast.error(getErrorMessage(err) || "Gagal menyimpan draft sebelum ke Penerimaan Barang.");
+        } finally {
+            setIsSavingDraftForReceiving(false);
+        }
+    };
+
+    const isPending =
+        createMutation.isPending || updateMutation.isPending || isSavingDraftForReceiving;
 
     return {
         methods,
         materialsArray,
         additionalCostsArray,
         outputsArray,
-        scannedProductsMap,
-        watchedMaterials: rawWatchedMaterials,
-        watchedAdditionalCosts: rawWatchedAdditionalCosts,
-        watchedOutputs: rawWatchedOutputs,
-        totalBiayaBahan,
-        totalBiayaTambahan,
-        totalBersih,
-        totalOutputQty,
-        totalAlokasiHpp,
+        productsMap,
+        watchedMaterials,
+        watchedAdditionalCosts,
+        watchedOutputs,
+        summary,
+        canManageBatchExpenses,
+        cashAccounts,
+        selectedCashAccount,
+        isCashBalanceInsufficient,
+        isLoadingCashAccounts,
+        nonRecurringCategories,
+        recurringCategories,
+        sortedExpenseCategories,
+        isLoadingExpenseCategories,
         lastScannedMaterialUid,
         setLastScannedMaterialUid,
         lastScannedOutputUid,
         setLastScannedOutputUid,
-        handleMaterialProductFound,
         handleOutputProductFound,
+        handleAddSeriesProducts,
         handleRemoveOutputItem,
-        handleUpdateOutputQty,
-        handleCalculateBom,
-        isCalculatingBom: calculateBomMutation.isPending || isSyncingBom,
-        handleCalculatePreview,
-        isCalculatingPreview: calculatePreviewMutation.isPending,
-        hppPreviewOutputs,
+        handleToggleManualHpp,
+        handleMaterialProductFound,
         handleAddAdditionalCost,
         handleRemoveAdditionalCost,
         handleSaveDraft,
         handleComplete,
+        handleSaveDraftAndRedirectReceiving,
         isPending,
         isEdit,
-        existingProduction,
         isDetailLoading,
+        isLegacyHybridDraft,
+        copiedFromLabel,
         hasManagePermission,
+        sourceProduction,
         router,
     };
 }

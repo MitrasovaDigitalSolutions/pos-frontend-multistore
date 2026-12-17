@@ -22,6 +22,15 @@ export const productSchema = z.object({
     is_grosir: z.boolean().optional().default(false),
     is_active: z.boolean().optional().default(true),
     status: z.enum(["active", "inactive", "archived"]).optional().default("active"),
+}).superRefine((data, ctx) => {
+    const isRawMaterial = data.product_type === "raw_material" || Boolean(data.is_raw_material);
+    if (!isRawMaterial && (!Number.isFinite(Number(data.harga)) || Number(data.harga) <= 0)) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["harga"],
+            message: "Harga jual wajib diisi dan harus lebih dari 0",
+        });
+    }
 });
 
 export type ProductInput = z.infer<typeof productSchema>;

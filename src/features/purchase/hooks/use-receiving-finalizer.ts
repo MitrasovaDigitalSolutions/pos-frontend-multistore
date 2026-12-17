@@ -33,6 +33,7 @@ interface UseReceivingFinalizerProps {
     poId: string | null;
     poData?: PurchaseOrder;
     poRemainingMap: React.MutableRefObject<Record<string, { sisa: number; nama: string }>>;
+    returnTo?: string | null;
 }
 
 export function useReceivingFinalizer({
@@ -45,6 +46,7 @@ export function useReceivingFinalizer({
     headerForm,
     poId,
     poRemainingMap,
+    returnTo,
 }: UseReceivingFinalizerProps) {
     const router = useAppRouter();
 
@@ -300,7 +302,7 @@ export function useReceivingFinalizer({
                 clearAll();
                 clearPurchaseItemsStore("new", "receiving");
                 setIsFinalizeOpen(false);
-                router.push("/admin/purchase/receiving");
+                router.push(returnTo || "/admin/purchase/receiving");
                 return;
             }
 
@@ -334,7 +336,7 @@ export function useReceivingFinalizer({
             clearAll();
             clearPurchaseItemsStore(currentId, "receiving");
             setIsFinalizeOpen(false);
-            router.push("/admin/purchase/receiving");
+            router.push(returnTo || "/admin/purchase/receiving");
         } catch (err: unknown) {
             toast.error(getErrorMessage(err) || "Gagal menyelesaikan penerimaan barang.");
         } finally {

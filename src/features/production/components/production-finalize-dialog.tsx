@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import {
     Dialog,
@@ -11,14 +12,27 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { IconAlertCircle, IconCircleCheck, IconLoader2 } from "@tabler/icons-react";
+import { CommandSelect } from "@/components/ui/command-select";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { useAppRouter } from "@/hooks/use-app-router";
+import { formatRupiah } from "@/hooks/use-format-rupiah";
+import { useCashAccounts } from "@/features/cash/api/cash-api";
+import {
+    IconAlertCircle,
+    IconAlertTriangle,
+    IconCircleCheck,
+    IconLoader2,
+    IconLock,
+} from "@tabler/icons-react";
 import { useFinalizeProduction } from "../api/production-api";
+import type { Production } from "../types";
 
 interface ProductionFinalizeDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     productionUid: string | null;
     nomorProduksi?: string;
+    production?: Production | null;
     onSuccess?: () => void;
 }
 
@@ -27,20 +41,78 @@ export function ProductionFinalizeDialog({
     onOpenChange,
     productionUid,
     nomorProduksi,
+    production,
     onSuccess,
 }: ProductionFinalizeDialogProps) {
+    const router = useAppRouter();
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+
+    const canManageBatchExpenses =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_expenses") ||
+        hasPermission(userRoles, userPermissions, "manage_cash_accounts");
+
     const today = new Date().toISOString().split("T")[0];
     const [tanggalSelesai, setTanggalSelesai] = useState<string>(today);
+    const [selectedCashUid, setSelectedCashUid] = useState<string | null>(null);
+
+    const totalBiayaTambahan = Number(production?.total_biaya_tambahan || 0);
+    const hasBatchExpenses = totalBiayaTambahan > 0;
+    const effectiveCashUid = selectedCashUid ?? production?.cash_account_uid ?? "";
+
+    const { data: rawCashAccounts = [], isLoading: isLoadingCash } = useCashAccounts({
+        enabled: open && hasBatchExpenses && canManageBatchExpenses,
+    });
+
+    const cashAccounts = useMemo(
+        () => rawCashAccounts.filter((a) => a.tipe !== "register" && a.is_active !== false),
+        [rawCashAccounts],
+    );
+
+    const cashAccountOptions = useMemo(
+        () =>
+            cashAccounts.map((acc) => ({
+                value: acc.uid,
+                label: `${acc.nama} (Saldo ${formatRupiah(Number(acc.saldo || 0))})`,
+                description: acc.tipe === "bank" ? "Rekening Bank" : "Kas Utama",
+            })),
+        [cashAccounts],
+    );
+
+    const selectedAccount = cashAccounts.find((a) => a.uid === effectiveCashUid);
+    const isBalanceInsufficient =
+        hasBatchExpenses &&
+        selectedAccount !== undefined &&
+        Number(selectedAccount.saldo || 0) < totalBiayaTambahan;
+
     const finalizeMutation = useFinalizeProduction();
 
-    const handleFinalize = async () => {
+    const handleFinalize = () => {
         if (!productionUid) return;
+
+        if (hasBatchExpenses) {
+            if (!canManageBatchExpenses) {
+                toast.error("Anda tidak memiliki izin mengelola kas/pengeluaran untuk batch ini.");
+                return;
+            }
+            if (!effectiveCashUid) {
+                toast.error("Pilih akun Kas / Bank untuk mencatat pengeluaran langsung batch.");
+                return;
+            }
+            if (isBalanceInsufficient) {
+                toast.error(`Saldo ${selectedAccount?.nama || "kas"} tidak mencukupi.`);
+                return;
+            }
+        }
 
         finalizeMutation.mutate(
             {
                 uid: productionUid,
                 data: {
-                    tanggal_selesai: tanggalSelesai ? new Date(tanggalSelesai).toISOString() : undefined,
+                    tanggal_selesai: tanggalSelesai || today,
+                    ...(hasBatchExpenses ? { cash_account_uid: effectiveCashUid } : {}),
                 },
             },
             {
@@ -48,16 +120,24 @@ export function ProductionFinalizeDialog({
                     toast.success(res.message || "Produksi berhasil difinalisasi!");
                     onOpenChange(false);
                     onSuccess?.();
+                    router.push(`/admin/manufacturing/production/${productionUid}`);
                 },
                 onError: (err) => {
                     toast.error(err.message || "Gagal memfinalisasi produksi.");
                 },
-            }
+            },
         );
     };
 
+    const handleOpenChange = (nextOpen: boolean) => {
+        if (!nextOpen) {
+            setSelectedCashUid(null);
+        }
+        onOpenChange(nextOpen);
+    };
+
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="max-w-md bg-white rounded-2xl p-6 gap-0 border-slate-100 shadow-xl overflow-hidden">
                 <div className="flex flex-col items-center text-center">
                     <div className="w-12 h-12 rounded-full border border-emerald-100 bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
@@ -90,7 +170,10 @@ export function ProductionFinalizeDialog({
                         <IconAlertCircle size={17} className="text-emerald-600 shrink-0 mt-0.5" />
                         <div>
                             <span className="font-bold block">Pemberitahuan Sistem:</span>
-                            Finalisasi akan memotong stok bahan baku, menambah stok barang jadi, menghitung HPP aktual, dan mencatat transaksi ke jurnal GL.
+                            Finalisasi akan memotong stok bahan baku, menambah stok barang bagus, mencatat
+                            rugi reject ke 5-6500,{" "}
+                            {hasBatchExpenses ? "memotong saldo kas untuk biaya langsung batch, " : ""}
+                            dan memposting jurnal GL.
                         </div>
                     </div>
 
@@ -107,10 +190,48 @@ export function ProductionFinalizeDialog({
                             className="h-10 rounded-xl border-slate-200 text-xs"
                             disabled={finalizeMutation.isPending}
                         />
-                        <span className="text-[10px] text-slate-400 block">
-                            Tanggal penyelesaian riil barang jadi siap digunakan/didistribusikan.
-                        </span>
                     </div>
+
+                    {/* Sumber Kas bila draft punya biaya langsung batch */}
+                    {hasBatchExpenses && (
+                        canManageBatchExpenses ? (
+                            <div className="space-y-1.5">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-xs font-bold text-slate-700">
+                                        Sumber Kas / Bank *
+                                    </label>
+                                    <span className="text-[11px] font-mono font-bold text-indigo-700">
+                                        Potong Kas: {formatRupiah(totalBiayaTambahan)}
+                                    </span>
+                                </div>
+                                <CommandSelect
+                                    value={effectiveCashUid}
+                                    onChange={(val) => setSelectedCashUid(val)}
+                                    options={cashAccountOptions}
+                                    isLoading={isLoadingCash}
+                                    placeholder="Pilih Kas Utama / Bank..."
+                                    searchPlaceholder="Cari akun kas/bank..."
+                                    emptyMessage="Tidak ada akun kas/bank aktif."
+                                    disabled={finalizeMutation.isPending}
+                                />
+                                {isBalanceInsufficient && (
+                                    <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                                        <IconAlertTriangle size={13} /> Saldo kas tidak mencukupi.
+                                    </p>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-start gap-2 text-xs text-rose-800">
+                                <IconLock size={16} className="shrink-0 mt-0.5" />
+                                <span>
+                                    Draft ini memiliki pengeluaran kas{" "}
+                                    <strong className="font-mono">{formatRupiah(totalBiayaTambahan)}</strong>.
+                                    Membutuhkan izin <code>manage_expenses</code> / <code>manage_cash_accounts</code>{" "}
+                                    untuk memfinalisasi.
+                                </span>
+                            </div>
+                        )
+                    )}
                 </div>
 
                 {/* Actions */}
@@ -119,7 +240,7 @@ export function ProductionFinalizeDialog({
                         type="button"
                         variant="outline"
                         className="w-full sm:w-auto flex-1 h-10 text-xs font-bold border-slate-200 hover:bg-slate-50 rounded-xl cursor-pointer order-2 sm:order-1"
-                        onClick={() => onOpenChange(false)}
+                        onClick={() => handleOpenChange(false)}
                         disabled={finalizeMutation.isPending}
                     >
                         Batal
@@ -128,7 +249,10 @@ export function ProductionFinalizeDialog({
                         type="button"
                         className="w-full sm:w-auto flex-1 h-10 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shadow-emerald-600/20 order-1 sm:order-2"
                         onClick={handleFinalize}
-                        disabled={finalizeMutation.isPending}
+                        disabled={
+                            finalizeMutation.isPending ||
+                            (hasBatchExpenses && (!canManageBatchExpenses || isBalanceInsufficient))
+                        }
                     >
                         {finalizeMutation.isPending && (
                             <IconLoader2 size={14} className="animate-spin" />

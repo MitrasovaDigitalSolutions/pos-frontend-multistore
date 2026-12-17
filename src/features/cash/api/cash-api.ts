@@ -271,10 +271,11 @@ export interface TransferResponse {
     to_account: CashAccount;
 }
 
-export function useCashAccounts() {
+export function useCashAccounts(options?: { enabled?: boolean }) {
     return useQuery<CashAccount[]>({
         queryKey: queryKeys.cashAccounts.all,
         queryFn: () => apiGetData<CashAccount[]>(ENDPOINTS.CASH_ACCOUNTS),
+        enabled: options?.enabled,
     });
 }
 

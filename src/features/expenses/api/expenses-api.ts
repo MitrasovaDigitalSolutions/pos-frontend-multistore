@@ -8,13 +8,14 @@ import type { ExpenseCategoryInput, ExpenseInput } from "../schemas/expense-sche
 
 // ─── Expense Categories ──────────────────────────────────────────────────────
 
-export function useExpenseCategories() {
+export function useExpenseCategories(options?: { enabled?: boolean }) {
     return useQuery<ExpenseCategory[]>({
         queryKey: queryKeys.expenses.categories(),
         queryFn: async () => {
             const res = await apiGet<{ data: ExpenseCategory[] }>("/v1/expense-categories");
             return res.data;
         },
+        enabled: options?.enabled,
     });
 }
 
