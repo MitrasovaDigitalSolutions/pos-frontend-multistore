@@ -31,7 +31,6 @@ const GLOBAL_API_PATTERNS = [
     "/v1/asset-categories",
     "/v1/users",
     "/v1/stores",
-    "/v1/settings/app_",
 ];
 
 // ─── Request Interceptor ────────────────────────────────────────────────────

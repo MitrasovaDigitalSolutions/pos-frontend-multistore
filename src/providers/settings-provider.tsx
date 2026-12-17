@@ -9,16 +9,27 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     const hydrateFromCache = useSettingsStore((state) => state.hydrateFromCache);
     const fetchSettings = useSettingsStore((state) => state.fetchSettings);
     const activeStoreUid = useActiveStoreStore((state) => state.activeStoreUid);
-    const { status } = useSession();
+    const setActiveStore = useActiveStoreStore((state) => state.setActiveStore);
+    const { data: session, status } = useSession();
 
     useEffect(() => {
         hydrateFromCache();
-        if (status === "authenticated" && activeStoreUid) {
-            fetchSettings();
+        if (status === "authenticated") {
+            if (!activeStoreUid) {
+                const fallbackStoreUid =
+                    session?.user?.store_uid ?? session?.user?.stores?.[0]?.uid ?? null;
+                if (fallbackStoreUid) {
+                    setActiveStore(fallbackStoreUid);
+                    return;
+                }
+            }
+            if (activeStoreUid) {
+                fetchSettings();
+            }
         } else if (status === "unauthenticated") {
-            useActiveStoreStore.getState().setActiveStore(null);
+            setActiveStore(null);
         }
-    }, [status, activeStoreUid, hydrateFromCache, fetchSettings]);
+    }, [status, activeStoreUid, session, setActiveStore, hydrateFromCache, fetchSettings]);
 
     return <>{children}</>;
 }
