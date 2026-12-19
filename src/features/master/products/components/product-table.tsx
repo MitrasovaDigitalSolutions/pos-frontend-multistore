@@ -5,8 +5,11 @@ import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/ui/data-table";
 import { hasPermission, hasRole } from "@/constants/roles";
+import { ROUTES } from "@/constants/routes";
+import { useAppRouter } from "@/hooks/use-app-router";
 import { useBranchPolicy } from "@/hooks/use-branch-policy";
 import { useActiveStoreStore } from "@/stores/active-store-store";
+import { useLicenseStore } from "@/stores/license-store";
 import { useAppPreset } from "@/features/license/hooks/use-app-preset";
 import { useDetachProductStore } from "../api/product-store-api";
 import { useToggleProductStatus } from "../api/products-api";
@@ -67,12 +70,18 @@ export function ProductTable(props: ProductTableProps) {
         onAdjustmentClick,
     } = props;
 
+    const router = useAppRouter();
     const { data: session } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
     const hasManageProducts =
         hasRole(userRoles, "admin") ||
         hasPermission(userRoles, userPermissions, "manage_products");
+    const canViewPricing =
+        hasManageProducts ||
+        hasPermission(userRoles, userPermissions, "view_products") ||
+        hasPermission(userRoles, userPermissions, "view_production") ||
+        hasPermission(userRoles, userPermissions, "manage_production");
 
     const activeStoreUid = useActiveStoreStore((s) => s.activeStoreUid);
     const userStores = session?.user?.stores || [];
@@ -82,7 +91,12 @@ export function ProductTable(props: ProductTableProps) {
     const canCreateProduct = useBranchPolicy("branch_can_create_product");
     const canEditMasterData = useBranchPolicy("branch_can_edit_master_data");
     const canManualAdjustment = useBranchPolicy("branch_can_manual_stock_adjustment");
-    const { isPharmacy } = useAppPreset();
+    const { isPharmacy, hasPresetFeature } = useAppPreset();
+    const hasProductionAddon = useLicenseStore((s) => s.hasAddon("production"));
+    const canUsePricingShortcut =
+        hasProductionAddon &&
+        hasPresetFeature(["confectionery", "retail"]) &&
+        canViewPricing;
 
     const [batchDialogProduct, setBatchDialogProduct] = useState<Product | null>(null);
     const [unitDialogProduct, setUnitDialogProduct] = useState<Product | null>(null);
@@ -198,7 +212,7 @@ export function ProductTable(props: ProductTableProps) {
                 hideDelete={(row: Product) => row.status === "archived"}
                 hideEdit={(row: Product) => row.status === "archived"}
                 extraActions={
-                    hasManageProducts
+                    hasManageProducts || canUsePricingShortcut
                         ? (row: Product) =>
                               renderProductTableActions({
                                   row,
@@ -210,7 +224,17 @@ export function ProductTable(props: ProductTableProps) {
                                   },
                                   onOpenBatch: setBatchDialogProduct,
                                   onOpenUnits: setUnitDialogProduct,
-                                  onAdjustmentClick,
+                                  onAdjustmentClick: hasManageProducts
+                                      ? onAdjustmentClick
+                                      : undefined,
+                                  onPriceRecommendationClick: canUsePricingShortcut
+                                      ? (p) =>
+                                            router.push(
+                                                ROUTES.ADMIN_PRICE_RECOMMENDATION_DETAIL(
+                                                    p.uid,
+                                                ),
+                                            )
+                                      : undefined,
                               })
                         : undefined
                 }

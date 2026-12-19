@@ -264,6 +264,21 @@ export const queryKeys = {
         detail: (productUid: string) => [...queryKeys.productBoms.all, "detail", productUid] as const,
     },
 
+    // Price Recommendations (Multi-store isolated by storeUid)
+    priceRecommendations: {
+        all: ["price-recommendations"] as const,
+        costMappings: (storeUid: string | null, params?: Record<string, unknown>) =>
+            ["price-recommendations", "cost-mappings", storeUid, params ?? {}] as const,
+        radar: (storeUid: string | null, params?: Record<string, unknown>) =>
+            ["price-recommendations", "radar", storeUid, params ?? {}] as const,
+        detail: (storeUid: string | null, productUid: string, params?: Record<string, unknown>) =>
+            ["price-recommendations", "detail", storeUid, productUid, params ?? {}] as const,
+        history: (storeUid: string | null, productUid: string, params?: Record<string, unknown>) =>
+            ["price-recommendations", "history", storeUid, productUid, params ?? {}] as const,
+        priceLogs: (storeUid: string | null, productUid: string, params?: Record<string, unknown>) =>
+            ["price-recommendations", "price-logs", storeUid, productUid, params ?? {}] as const,
+    },
+
     // Settings
     settings: {
         all: ["settings"] as const,

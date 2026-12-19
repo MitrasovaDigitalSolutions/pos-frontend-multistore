@@ -12,6 +12,7 @@ import {
     IconCalendarTime,
     IconLayersIntersect,
     IconLock,
+    IconTag,
 } from "@tabler/icons-react";
 import type { Product } from "../types";
 
@@ -23,6 +24,7 @@ export interface ProductTableActionsRendererProps {
     onOpenBatch: (product: Product) => void;
     onOpenUnits: (product: Product) => void;
     onAdjustmentClick?: (product: Product) => void;
+    onPriceRecommendationClick?: (product: Product) => void;
 }
 
 export function renderProductTableActions({
@@ -33,6 +35,7 @@ export function renderProductTableActions({
     onOpenBatch,
     onOpenUnits,
     onAdjustmentClick,
+    onPriceRecommendationClick,
 }: ProductTableActionsRendererProps): React.ReactNode {
     if (row.status === "archived") {
         return (
@@ -94,45 +97,67 @@ export function renderProductTableActions({
         );
     }
 
+    const priceShortcutButton =
+        row.status === "active" &&
+        !row.is_raw_material &&
+        !row.is_jasa &&
+        onPriceRecommendationClick ? (
+            <DataTableActionButton
+                variant="slate"
+                onClick={() => onPriceRecommendationClick(row)}
+                tooltip="Rekomendasi Harga Jual"
+                data-action="price-recommendation"
+                className="hover:text-emerald-600 hover:bg-emerald-50"
+            >
+                <IconTag size={15} />
+            </DataTableActionButton>
+        ) : null;
+
     // If business type is NOT Pharmacy (retail, confectionery, etc.), render direct Adjust button (original 3-button behavior)
     if (onAdjustmentClick) {
         if (!canManualAdjustment) {
             return (
-                <TooltipProvider delayDuration={150}>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span tabIndex={0} className="inline-block cursor-not-allowed">
-                                <DataTableActionButton
-                                    variant="slate"
-                                    disabled
-                                    tooltip=""
-                                    data-action="adjust-stock"
-                                    className="cursor-not-allowed opacity-50 text-slate-300"
-                                >
-                                    <IconLock size={15} />
-                                </DataTableActionButton>
-                            </span>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="max-w-xs text-xs">
-                            Penyesuaian stok di toko cabang dinonaktifkan oleh Pusat.
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
+                <div className="inline-flex items-center gap-1">
+                    {priceShortcutButton}
+                    <TooltipProvider delayDuration={150}>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <span tabIndex={0} className="inline-block cursor-not-allowed">
+                                    <DataTableActionButton
+                                        variant="slate"
+                                        disabled
+                                        tooltip=""
+                                        data-action="adjust-stock"
+                                        className="cursor-not-allowed opacity-50 text-slate-300"
+                                    >
+                                        <IconLock size={15} />
+                                    </DataTableActionButton>
+                                </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="top" className="max-w-xs text-xs">
+                                Penyesuaian stok di toko cabang dinonaktifkan oleh Pusat.
+                            </TooltipContent>
+                        </Tooltip>
+                    </TooltipProvider>
+                </div>
             );
         }
 
         return (
-            <DataTableActionButton
-                variant="slate"
-                onClick={() => onAdjustmentClick(row)}
-                tooltip="Penyesuaian Stok (Adjustment Qty)"
-                data-action="adjust-stock"
-                className="hover:text-emerald-600 hover:bg-emerald-50"
-            >
-                <IconActivity size={16} />
-            </DataTableActionButton>
+            <div className="inline-flex items-center gap-1">
+                {priceShortcutButton}
+                <DataTableActionButton
+                    variant="slate"
+                    onClick={() => onAdjustmentClick(row)}
+                    tooltip="Penyesuaian Stok (Adjustment Qty)"
+                    data-action="adjust-stock"
+                    className="hover:text-emerald-600 hover:bg-emerald-50"
+                >
+                    <IconActivity size={16} />
+                </DataTableActionButton>
+            </div>
         );
     }
 
-    return null;
+    return priceShortcutButton;
 }
