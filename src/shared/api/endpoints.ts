@@ -335,6 +335,7 @@ export const ENDPOINTS = {
 
     // Price Recommendations (30-day Rolling Full-Cost Pricing)
     PRICE_RECOMMENDATIONS: {
+        SUMMARY: "/v1/price-recommendations/summary",
         LIST: "/v1/price-recommendations",
         CALCULATE_BULK: "/v1/price-recommendations/calculate-bulk",
         COST_MAPPINGS: "/v1/price-recommendations/cost-mappings",

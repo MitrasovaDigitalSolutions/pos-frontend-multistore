@@ -267,6 +267,8 @@ export const queryKeys = {
     // Price Recommendations (Multi-store isolated by storeUid)
     priceRecommendations: {
         all: ["price-recommendations"] as const,
+        summary: (storeUid: string | null, params?: Record<string, unknown>) =>
+            ["price-recommendations", "summary", storeUid, params ?? {}] as const,
         costMappings: (storeUid: string | null, params?: Record<string, unknown>) =>
             ["price-recommendations", "cost-mappings", storeUid, params ?? {}] as const,
         radar: (storeUid: string | null, params?: Record<string, unknown>) =>

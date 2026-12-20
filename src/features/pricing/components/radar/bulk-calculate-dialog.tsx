@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormNominalInput } from "@/components/forms/form-nominal-input";
@@ -33,12 +34,14 @@ interface BulkCalculateDialogProps {
     onOpenChange: (open: boolean) => void;
     settings: PricingSettingsSummary;
     isPending: boolean;
+    progressText?: string | null;
     onConfirm: (payload: BulkCalculatePayload) => Promise<void>;
 }
 
 interface BulkCalculateFormBodyProps {
     settings: PricingSettingsSummary;
     isPending: boolean;
+    progressText?: string | null;
     onCancel: () => void;
     onConfirm: (payload: BulkCalculatePayload) => Promise<void>;
 }
@@ -46,9 +49,12 @@ interface BulkCalculateFormBodyProps {
 function BulkCalculateFormBody({
     settings,
     isPending,
+    progressText,
     onCancel,
     onConfirm,
 }: BulkCalculateFormBodyProps) {
+    const [onlyStale, setOnlyStale] = useState(false);
+
     const form = useForm<CalculationParamsFormValues>({
         resolver: zodResolver(calculationParamsSchema),
         defaultValues: {
@@ -75,6 +81,7 @@ function BulkCalculateFormBody({
             rounding_step: values.rounding_step,
             min_change_threshold: values.min_change_threshold,
             lookback_days: values.lookback_days,
+            only_stale: onlyStale,
         });
     });
 
@@ -171,6 +178,24 @@ function BulkCalculateFormBody({
                     </div>
                 </div>
 
+                <label className="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer select-none">
+                    <input
+                        type="checkbox"
+                        checked={onlyStale}
+                        onChange={(e) => setOnlyStale(e.target.checked)}
+                        disabled={isPending}
+                        className="mt-0.5 h-4 w-4 accent-emerald-600 rounded border-slate-300 cursor-pointer"
+                    />
+                    <span className="text-[11px] text-slate-700 leading-snug">
+                        <strong className="text-slate-900">
+                            Hanya hitung produk belum dihitung / kadaluarsa
+                        </strong>
+                        <span className="block text-slate-500">
+                            Lebih cepat untuk toko dengan ratusan hingga ribuan produk.
+                        </span>
+                    </span>
+                </label>
+
                 <DialogFooter className="pt-2">
                     <Button
                         type="button"
@@ -186,7 +211,11 @@ function BulkCalculateFormBody({
                         disabled={isPending}
                         className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
                     >
-                        {isPending ? "Menghitung..." : "Hitung Ulang Semua Produk"}
+                        {isPending
+                            ? progressText || "Menghitung..."
+                            : onlyStale
+                              ? "Hitung Produk Tertinggal"
+                              : "Hitung Ulang Semua Produk"}
                     </Button>
                 </DialogFooter>
             </form>
@@ -199,6 +228,7 @@ export function BulkCalculateDialog({
     onOpenChange,
     settings,
     isPending,
+    progressText,
     onConfirm,
 }: BulkCalculateDialogProps) {
     return (
@@ -218,6 +248,7 @@ export function BulkCalculateDialog({
                         key={`${settings.margin_mode}-${settings.rounding_step}-${settings.lookback_days}`}
                         settings={settings}
                         isPending={isPending}
+                        progressText={progressText}
                         onCancel={() => onOpenChange(false)}
                         onConfirm={onConfirm}
                     />

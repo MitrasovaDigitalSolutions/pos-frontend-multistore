@@ -3,20 +3,18 @@
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { formatCompactRupiah } from "../../utils/pricing-calculator";
 import { InfoTooltip } from "../shared/info-tooltip";
-import type { CostMappingBoardData, PricingSettingsSummary, RadarSummary } from "../../types";
+import type { PricingSettingsSummary, RadarMappedCosts, RadarSummary } from "../../types";
 
 interface PriceRadarKpisProps {
     summary: RadarSummary;
     settings: PricingSettingsSummary;
-    costMapping?: CostMappingBoardData | null;
+    mappedCosts?: RadarMappedCosts | null;
 }
 
-export function PriceRadarKpis({ summary, settings, costMapping }: PriceRadarKpisProps) {
-    const directBatchAmount =
-        costMapping?.components.find((c) => c.key === "direct_batch_cost")?.amount_window ?? 0;
-    const monthlyOverheadAmount =
-        costMapping?.components.find((c) => c.key === "monthly_overhead")?.amount_window ?? 0;
-    const totalMappedAmount = costMapping?.summary.assigned_window_total ?? 0;
+export function PriceRadarKpis({ summary, settings, mappedCosts }: PriceRadarKpisProps) {
+    const directBatchAmount = mappedCosts?.direct_batch_total ?? 0;
+    const monthlyOverheadAmount = mappedCosts?.monthly_overhead_total ?? 0;
+    const totalMappedAmount = mappedCosts?.assigned_window_total ?? 0;
 
     return (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-2.5">

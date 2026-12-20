@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -17,19 +18,21 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { ENDPOINTS } from "@/shared/api/endpoints";
 import { apiPost } from "@/shared/api/api-client";
 import { getErrorMessage } from "@/shared/errors/api-error";
-import { invalidatePricingQueries, invalidateProductMasterQueries } from "@/lib/cache-invalidation";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+    invalidatePricingQueries,
+    invalidateProductMasterQueries,
+} from "@/lib/cache-invalidation";
+import type { ApiResponse } from "@/types/api";
 import {
     IconAdjustmentsHorizontal,
     IconLock,
     IconRefresh,
     IconSearch,
 } from "@tabler/icons-react";
-import { InfoTooltip } from "../shared/info-tooltip";
 import {
     useCalculateBulkPriceRecommendations,
-    useCostMappingBoard,
     useRadarPriceRecommendations,
+    useRadarPriceSummary,
 } from "../../api/pricing-api";
 import { RADAR_FILTER_TABS } from "../../constants/pricing-constants";
 import type {
@@ -39,7 +42,7 @@ import type {
     RadarActionFilter,
     RadarItem,
 } from "../../types";
-import type { ApiResponse } from "@/types/api";
+import { InfoTooltip } from "../shared/info-tooltip";
 import { BulkCalculateDialog } from "./bulk-calculate-dialog";
 import { PriceRadarKpis } from "./price-radar-kpis";
 import { PriceRadarTable } from "./price-radar-table";
@@ -71,30 +74,61 @@ export function PriceRadarPage() {
 
     const [actionFilter, setActionFilter] = useState<RadarActionFilter>("all");
     const [searchInput, setSearchInput] = useState("");
+    const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(15);
     const debouncedSearch = useDebounce(searchInput, 300);
 
     const [isBulkDialogOpen, setIsBulkDialogOpen] = useState(false);
+    const [bulkProgressText, setBulkProgressText] = useState<string | null>(null);
     const [calculatingUid, setCalculatingUid] = useState<string | null>(null);
     const [quickApplyTarget, setQuickApplyTarget] = useState<RadarItem | null>(null);
     const [isQuickApplying, setIsQuickApplying] = useState(false);
 
-    const {
-        data: radarRes,
-        isLoading,
-        isFetching,
-    } = useRadarPriceRecommendations(
-        { action: actionFilter, search: debouncedSearch },
+    const { data: summaryRes, isLoading: isLoadingSummary } = useRadarPriceSummary(
+        undefined,
         hasViewPermission,
     );
-    const radar = radarRes?.data;
+    const summaryData = summaryRes?.data;
 
-    const { data: mappingRes } = useCostMappingBoard(
-        { lookback_days: radar?.settings.lookback_days ?? 30 },
+    const {
+        data: radarListRes,
+        isLoading: isLoadingList,
+        isFetching: isFetchingList,
+    } = useRadarPriceRecommendations(
+        {
+            page,
+            per_page: perPage,
+            action: actionFilter,
+            search: debouncedSearch,
+        },
         hasViewPermission,
     );
-    const bulkMutation = useCalculateBulkPriceRecommendations();
+
+    const bulkMutation = useCalculateBulkPriceRecommendations({
+        onProgress: (processed, total) => {
+            if (total > 0) {
+                setBulkProgressText(`Memproses ${processed} / ${total}...`);
+            }
+        },
+    });
+
+    const handleActionFilterChange = (nextAction: RadarActionFilter) => {
+        setActionFilter(nextAction);
+        setPage(1);
+    };
+
+    const handleSearchInputChange = (value: string) => {
+        setSearchInput(value);
+        setPage(1);
+    };
+
+    const handlePerPageChange = (nextPerPage: number) => {
+        setPerPage(nextPerPage);
+        setPage(1);
+    };
 
     const handleBulkCalculate = async (payload: BulkCalculatePayload) => {
+        setBulkProgressText(null);
         try {
             const res = await bulkMutation.mutateAsync(payload);
             toast.success(
@@ -103,6 +137,8 @@ export function PriceRadarPage() {
             setIsBulkDialogOpen(false);
         } catch (err: unknown) {
             toast.error(getErrorMessage(err) || "Gagal menghitung ulang harga massal.");
+        } finally {
+            setBulkProgressText(null);
         }
     };
 
@@ -155,7 +191,7 @@ export function PriceRadarPage() {
         );
     }
 
-    if (isLoading || !radar) {
+    if (isLoadingSummary && !summaryData) {
         return (
             <div className="space-y-4 pb-28 sm:pb-8">
                 <Skeleton className="h-24 w-full rounded-2xl" />
@@ -170,13 +206,30 @@ export function PriceRadarPage() {
         );
     }
 
+    const activeSettings = summaryData?.settings ?? {
+        margin_mode: "preserve_net_margin" as const,
+        min_change_threshold: 1000,
+        rounding_step: 500 as const,
+        lookback_days: 30,
+    };
+
+    const activeSummary = summaryData?.summary ?? {
+        total_products: 0,
+        increase: 0,
+        decrease: 0,
+        stable: 0,
+        hold: 0,
+        uncached: 0,
+        fresh: 0,
+    };
+
     const filterCounts: Record<RadarActionFilter, number> = {
-        all: radar.summary.total_products,
-        increase: radar.summary.increase,
-        decrease: radar.summary.decrease,
-        stable: radar.summary.stable,
-        hold: radar.summary.hold,
-        uncached: radar.summary.uncached,
+        all: activeSummary.total_products,
+        increase: activeSummary.increase,
+        decrease: activeSummary.decrease,
+        stable: activeSummary.stable,
+        hold: activeSummary.hold,
+        uncached: activeSummary.uncached,
     };
 
     return (
@@ -191,15 +244,15 @@ export function PriceRadarPage() {
                         <InfoTooltip
                             ariaLabel="Info Radar Harga"
                             side="bottom"
-                            content={`Menghitung Full Cost per unit secara berkala (${radar.settings.lookback_days} hari terakhir). Harga yang selisihnya di bawah ±${formatRupiah(radar.settings.min_change_threshold)} ditandai Stabil agar kasir tidak sering mengganti harga.`}
+                            content={`Menghitung Full Cost per unit secara berkala (${activeSettings.lookback_days} hari terakhir). Harga yang selisihnya di bawah ±${formatRupiah(activeSettings.min_change_threshold)} ditandai Stabil agar kasir tidak sering mengganti harga.`}
                         />
                     </div>
                     <p className="text-[11px] text-slate-500">
                         Periode{" "}
-                        <strong className="text-slate-700">{radar.settings.lookback_days}h</strong>{" "}
+                        <strong className="text-slate-700">{activeSettings.lookback_days}h</strong>{" "}
                         · Batas stabil{" "}
                         <strong className="text-slate-700">
-                            ±{formatRupiah(radar.settings.min_change_threshold)}
+                            ±{formatRupiah(activeSettings.min_change_threshold)}
                         </strong>
                     </p>
                 </div>
@@ -240,16 +293,21 @@ export function PriceRadarPage() {
 
             {/* KPIs */}
             <PriceRadarKpis
-                summary={radar.summary}
-                settings={radar.settings}
-                costMapping={mappingRes?.data}
+                summary={activeSummary}
+                settings={activeSettings}
+                mappedCosts={summaryData?.mapped_costs}
             />
 
-            {/* DataTable with Unified Toolbar */}
+            {/* DataTable with Server-Side Pagination & Unified Toolbar */}
             <PriceRadarTable
-                items={radar.items}
-                isLoading={isLoading}
-                isFetching={isFetching}
+                items={radarListRes?.data ?? []}
+                page={page}
+                perPage={perPage}
+                onPageChange={setPage}
+                onPerPageChange={handlePerPageChange}
+                meta={radarListRes?.meta}
+                isLoading={isLoadingList}
+                isFetching={isFetchingList}
                 canCalculate={canCalculate}
                 canApplyPrice={canApplyPrice}
                 calculatingUid={calculatingUid}
@@ -262,7 +320,7 @@ export function PriceRadarPage() {
                             />
                             <Input
                                 value={searchInput}
-                                onChange={(e) => setSearchInput(e.target.value)}
+                                onChange={(e) => handleSearchInputChange(e.target.value)}
                                 placeholder="Cari nama produk atau barcode..."
                                 className="pl-8 h-9 text-xs md:text-xs rounded-xl border-slate-200 bg-slate-50/50"
                             />
@@ -275,7 +333,7 @@ export function PriceRadarPage() {
                                     <button
                                         key={tab.value}
                                         type="button"
-                                        onClick={() => setActionFilter(tab.value)}
+                                        onClick={() => handleActionFilterChange(tab.value)}
                                         className={`h-9 px-2.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer inline-flex items-center gap-1.5 ${
                                             isActive
                                                 ? "bg-emerald-600 text-white shadow-2xs"
@@ -306,8 +364,9 @@ export function PriceRadarPage() {
             <BulkCalculateDialog
                 open={isBulkDialogOpen}
                 onOpenChange={setIsBulkDialogOpen}
-                settings={radar.settings}
+                settings={activeSettings}
                 isPending={bulkMutation.isPending}
+                progressText={bulkProgressText}
                 onConfirm={handleBulkCalculate}
             />
 

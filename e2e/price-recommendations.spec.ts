@@ -80,12 +80,25 @@ test.describe("Rekomendasi Harga Jual & Pemetaan Biaya Harga — E2E", () => {
         page,
     }) => {
         await loginAs(page, "owner_admin");
+
+        const requestedUrls: string[] = [];
+        page.on("request", (req) => {
+            if (req.url().includes("/api/proxy/v1/price-recommendations")) {
+                requestedUrls.push(req.url());
+            }
+        });
+
         await page.goto("/admin/manufacturing/price-recommendations");
 
         await expect(
             page.getByRole("heading", { name: "Radar Rekomendasi Harga" }),
         ).toBeVisible();
         await expect(page.getByText("Kaos Combed 24s Maroon — M")).toBeVisible();
+
+        // Confirm Radar uses /summary + paginated /price-recommendations without fetching /cost-mappings
+        expect(requestedUrls.some((u) => u.includes("/price-recommendations/summary"))).toBe(true);
+        expect(requestedUrls.some((u) => u.includes("page=1") && u.includes("per_page=15"))).toBe(true);
+        expect(requestedUrls.some((u) => u.includes("/price-recommendations/cost-mappings"))).toBe(false);
 
         // Filter "Perlu Naik"
         await page.getByRole("button", { name: /Perlu Naik/i }).click();

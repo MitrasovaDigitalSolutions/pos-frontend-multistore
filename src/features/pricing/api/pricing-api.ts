@@ -17,8 +17,9 @@ import type {
     ProductPriceLog,
     ProductPriceRecommendation,
     ProductRecommendationResponseData,
+    RadarItem,
     RadarQueryParams,
-    RadarResponseData,
+    RadarSummaryResponseData,
     SyncCostMappingsPayload,
 } from "../types";
 
@@ -121,6 +122,9 @@ export function useSyncCostMappings() {
 
             // Refresh downstream pricing views without triggering a full-board refetch flicker
             queryClient.invalidateQueries({
+                queryKey: ["price-recommendations", "summary"],
+            });
+            queryClient.invalidateQueries({
                 queryKey: ["price-recommendations", "radar"],
             });
             queryClient.invalidateQueries({
@@ -133,41 +137,125 @@ export function useSyncCostMappings() {
     });
 }
 
-export function useRadarPriceRecommendations(
-    params?: RadarQueryParams,
+export function useRadarPriceSummary(
+    params?: { lookback_days?: number; as_of_date?: string },
     enabled = true,
 ) {
     const activeStoreUid = useActiveStoreStore((s) => s.activeStoreUid);
 
-    const queryParams: Record<string, string> = {};
-    if (params?.action && params.action !== "all") {
-        queryParams.action = params.action;
-    }
-    if (params?.search && params.search.trim()) {
-        queryParams.search = params.search.trim();
-    }
-
-    return useQuery<ApiResponse<RadarResponseData>>({
-        queryKey: queryKeys.priceRecommendations.radar(activeStoreUid, queryParams),
+    return useQuery<ApiResponse<RadarSummaryResponseData>>({
+        queryKey: queryKeys.priceRecommendations.summary(
+            activeStoreUid,
+            params as Record<string, unknown> | undefined,
+        ),
         queryFn: () =>
-            apiGet<ApiResponse<RadarResponseData>>(
-                ENDPOINTS.PRICE_RECOMMENDATIONS.LIST,
-                { params: queryParams },
+            apiGet<ApiResponse<RadarSummaryResponseData>>(
+                ENDPOINTS.PRICE_RECOMMENDATIONS.SUMMARY,
+                { params },
             ),
         placeholderData: keepPreviousData,
         enabled: enabled && Boolean(activeStoreUid),
     });
 }
 
-export function useCalculateBulkPriceRecommendations() {
+export function useRadarPriceRecommendations(
+    params?: RadarQueryParams,
+    enabled = true,
+) {
+    const activeStoreUid = useActiveStoreStore((s) => s.activeStoreUid);
+
+    const queryParams: Record<string, string | number> = {};
+    if (params?.page) {
+        queryParams.page = params.page;
+    }
+    if (params?.per_page) {
+        queryParams.per_page = params.per_page;
+    }
+    if (params?.action && params.action !== "all") {
+        queryParams.action = params.action;
+    }
+    if (params?.search && params.search.trim()) {
+        queryParams.search = params.search.trim();
+    }
+    if (params?.category_uid) {
+        queryParams.category_uid = params.category_uid;
+    }
+
+    return useQuery<PaginatedResponse<RadarItem>>({
+        queryKey: queryKeys.priceRecommendations.radar(activeStoreUid, queryParams),
+        queryFn: () =>
+            apiGetList<RadarItem>(
+                ENDPOINTS.PRICE_RECOMMENDATIONS.LIST,
+                queryParams,
+            ),
+        placeholderData: keepPreviousData,
+        enabled: enabled && Boolean(activeStoreUid),
+    });
+}
+
+export function useCalculateBulkPriceRecommendations(options?: {
+    onProgress?: (processed: number, total: number) => void;
+}) {
     const queryClient = useQueryClient();
 
     return useMutation<ApiResponse<BulkCalculateResponseData>, Error, BulkCalculatePayload>({
-        mutationFn: (payload) =>
-            apiPost<ApiResponse<BulkCalculateResponseData>, BulkCalculatePayload>(
-                ENDPOINTS.PRICE_RECOMMENDATIONS.CALCULATE_BULK,
-                payload,
-            ),
+        mutationFn: async (payload) => {
+            // If specific product_uids are given, run a single call (BE accepts up to 500 UIDs).
+            if (payload.product_uids && payload.product_uids.length > 0) {
+                return apiPost<ApiResponse<BulkCalculateResponseData>, BulkCalculatePayload>(
+                    ENDPOINTS.PRICE_RECOMMENDATIONS.CALCULATE_BULK,
+                    payload,
+                );
+            }
+
+            const limit = Math.min(500, Math.max(1, payload.limit ?? 500));
+            let offset = Math.max(0, payload.offset ?? 0);
+            let totalRecalculated = 0;
+            let lastRes: ApiResponse<BulkCalculateResponseData> | null = null;
+            let hasMore = true;
+
+            while (hasMore) {
+                const res = await apiPost<
+                    ApiResponse<BulkCalculateResponseData>,
+                    BulkCalculatePayload
+                >(ENDPOINTS.PRICE_RECOMMENDATIONS.CALCULATE_BULK, {
+                    ...payload,
+                    limit,
+                    offset,
+                });
+
+                lastRes = res;
+                const chunk = res.data;
+                totalRecalculated += Number(chunk?.recalculated_count ?? 0);
+                options?.onProgress?.(
+                    totalRecalculated,
+                    Number(chunk?.total_products ?? totalRecalculated),
+                );
+
+                if (chunk?.has_more && chunk.next_offset !== null && chunk.next_offset > offset) {
+                    offset = chunk.next_offset;
+                } else {
+                    hasMore = false;
+                }
+            }
+
+            return {
+                ...(lastRes ?? { status: "success" }),
+                data: {
+                    ...(lastRes?.data ?? {
+                        total_products: totalRecalculated,
+                        processed_offset: 0,
+                        limit,
+                        next_offset: null,
+                        has_more: false,
+                        summary: { increase: 0, decrease: 0, stable: 0, hold: 0 },
+                    }),
+                    recalculated_count: totalRecalculated,
+                    has_more: false,
+                    next_offset: null,
+                },
+            };
+        },
         onSuccess: () => {
             invalidatePricingQueries(queryClient);
         },

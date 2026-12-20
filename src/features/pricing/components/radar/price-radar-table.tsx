@@ -4,12 +4,18 @@ import { DataTable } from "@/components/ui/data-table";
 import { DataTableActionButton } from "@/components/ui/data-table-actions";
 import { ROUTES } from "@/constants/routes";
 import { useAppRouter } from "@/hooks/use-app-router";
+import type { PaginatedResponse } from "@/types/api";
 import { IconCheck, IconRefresh } from "@tabler/icons-react";
 import { useRadarColumns } from "../../hooks/use-radar-columns";
 import type { RadarItem } from "../../types";
 
 interface PriceRadarTableProps {
     items: RadarItem[];
+    page: number;
+    perPage: number;
+    onPageChange: (page: number) => void;
+    onPerPageChange: (perPage: number) => void;
+    meta?: PaginatedResponse<RadarItem>["meta"];
     isLoading?: boolean;
     isFetching?: boolean;
     canCalculate: boolean;
@@ -22,6 +28,11 @@ interface PriceRadarTableProps {
 
 export function PriceRadarTable({
     items,
+    page,
+    perPage,
+    onPageChange,
+    onPerPageChange,
+    meta,
     isLoading = false,
     isFetching = false,
     canCalculate,
@@ -40,8 +51,12 @@ export function PriceRadarTable({
             data={items}
             isLoading={isLoading}
             isFetching={isFetching}
-            paginationMode="client"
-            perPage={15}
+            paginationMode="server"
+            page={page}
+            perPage={perPage}
+            onPageChange={onPageChange}
+            onPerPageChange={onPerPageChange}
+            meta={meta}
             entityName="produk"
             virtualize={false}
             showViewToggle={true}

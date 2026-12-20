@@ -452,11 +452,11 @@ function computeProductionRecord(uid, nomor, body, user) {
             expense:
                 isCompleted && nominal > 0
                     ? {
-                          uid: `exp-${uid}-${idx}`,
-                          nomor_pengeluaran: `EXP-20261217-0${idx + 1}`,
-                          status: "active",
-                          amount: nominal,
-                      }
+                        uid: `exp-${uid}-${idx}`,
+                        nomor_pengeluaran: `EXP-20261217-0${idx + 1}`,
+                        status: "active",
+                        amount: nominal,
+                    }
                     : null,
         };
     });
@@ -660,9 +660,45 @@ const server = http.createServer(async (req, res) => {
         });
     }
 
+    if (pathname === "/api/v1/price-recommendations/summary" && req.method === "GET") {
+        const lookback = Number(reqUrl.searchParams.get("lookback_days") || 30);
+        const finishedProducts = PRODUCTS.filter((p) => !p.is_raw_material && !p.is_jasa);
+        const allItems = finishedProducts.map((p) => pricingSnapshots[p.uid]);
+        const board = buildCostMappingBoard(lookback);
+        const directTotal = board.components.find((c) => c.key === "direct_batch_cost")?.amount_window ?? 0;
+        const overheadTotal = board.components.find((c) => c.key === "monthly_overhead")?.amount_window ?? 0;
+        const rawExtraTotal = board.components.find((c) => c.key === "raw_material_hpp")?.amount_window ?? 0;
+        return sendJson(res, 200, {
+            status: "success",
+            message: "Ringkasan rekomendasi harga berhasil dimuat.",
+            data: {
+                settings: { margin_mode: "preserve_net_margin", min_change_threshold: 1000, rounding_step: 500, lookback_days: lookback },
+                summary: {
+                    total_products: allItems.length,
+                    increase: allItems.filter((s) => s?.action_suggestion === "increase").length,
+                    decrease: allItems.filter((s) => s?.action_suggestion === "decrease").length,
+                    stable: allItems.filter((s) => s?.action_suggestion === "stable").length,
+                    hold: allItems.filter((s) => s?.action_suggestion === "hold").length,
+                    uncached: allItems.filter((s) => !s).length,
+                    fresh: allItems.filter((s) => Boolean(s)).length,
+                },
+                mapped_costs: {
+                    window_start: board.window_start,
+                    window_end: board.window_end,
+                    assigned_window_total: board.summary.assigned_window_total,
+                    direct_batch_total: directTotal,
+                    monthly_overhead_total: overheadTotal,
+                    raw_material_extra_total: rawExtraTotal,
+                },
+            },
+        });
+    }
+
     if (pathname === "/api/v1/price-recommendations" && req.method === "GET") {
+        const page = Math.max(1, Number(reqUrl.searchParams.get("page") || 1));
+        const perPage = Math.min(100, Math.max(1, Number(reqUrl.searchParams.get("per_page") || 15)));
         const actionFilter = reqUrl.searchParams.get("action") || "all";
-        const searchFilter = (reqUrl.searchParams.get("search") || "").toLowerCase();
+        const searchFilter = (reqUrl.searchParams.get("search") || reqUrl.searchParams.get("q") || "").toLowerCase();
         const finishedProducts = PRODUCTS.filter((p) => !p.is_raw_material && !p.is_jasa);
         const allItems = finishedProducts.map((p) => {
             const snap = pricingSnapshots[p.uid];
@@ -675,16 +711,16 @@ const server = http.createServer(async (req, res) => {
                 raw_material_hpp_current: snap ? snap.raw_material_hpp : 30208,
                 previous_raw_material_hpp: snap ? snap.previous_raw_material_hpp : null,
                 previous_full_cost_per_unit: snap ? snap.previous_full_cost_per_unit : null,
-                direct_production_cost_per_unit: snap ? snap.direct_production_cost_per_unit : null,
-                general_overhead_per_unit: snap ? snap.general_overhead_per_unit : null,
+                direct_production_cost_per_unit: snap ? snap.direct_production_cost_per_unit : 0,
+                general_overhead_per_unit: snap ? snap.general_overhead_per_unit : 0,
                 full_cost_per_unit: snap ? snap.full_cost_per_unit : null,
                 actual_net_margin_percent: snap ? snap.actual_net_margin_percent : null,
                 target_margin_percent: snap ? snap.target_margin_percent : null,
                 recommended_selling_price: snap ? snap.recommended_selling_price : null,
                 applied_selling_price: snap ? snap.applied_selling_price : null,
                 price_delta: snap ? snap.price_delta : null,
-                action_suggestion: snap ? snap.action_suggestion : null,
-                status: snap ? snap.status : null,
+                action_suggestion: snap ? snap.action_suggestion : "uncached",
+                status: snap ? snap.status : "uncached",
                 is_fresh: Boolean(snap),
                 calculated_at: snap ? snap.calculated_at : null,
                 warnings: snap ? snap.warnings_json : [],
@@ -700,36 +736,47 @@ const server = http.createServer(async (req, res) => {
             }
             return true;
         });
+        const total = filteredItems.length;
+        const lastPage = Math.max(1, Math.ceil(total / perPage));
+        const offset = (page - 1) * perPage;
+        const pagedItems = filteredItems.slice(offset, offset + perPage);
         return sendJson(res, 200, {
             status: "success",
-            data: {
-                settings: { margin_mode: "preserve_net_margin", min_change_threshold: 1000, rounding_step: 500, lookback_days: 30 },
-                summary: {
-                    total_products: allItems.length,
-                    increase: allItems.filter((i) => i.action_suggestion === "increase").length,
-                    decrease: allItems.filter((i) => i.action_suggestion === "decrease").length,
-                    stable: allItems.filter((i) => i.action_suggestion === "stable").length,
-                    hold: allItems.filter((i) => i.action_suggestion === "hold").length,
-                    uncached: allItems.filter((i) => !i.is_fresh).length,
-                    fresh: allItems.filter((i) => i.is_fresh).length,
-                },
-                items: filteredItems,
+            data: pagedItems,
+            meta: {
+                current_page: page,
+                last_page: lastPage,
+                per_page: perPage,
+                total,
             },
         });
     }
 
     if (pathname === "/api/v1/price-recommendations/calculate-bulk" && req.method === "POST") {
         const body = await readBody(req);
-        const items = Object.values(pricingSnapshots).map((snap) => ({
-            ...snap,
-            lookback_days: Number(body.lookback_days || snap.lookback_days),
-            rounding_step: Number(body.rounding_step || snap.rounding_step),
-            calculated_at: new Date().toISOString(),
-        }));
+        const allSnaps = Object.values(pricingSnapshots);
+        const targetSnaps = body.only_stale ? [] : allSnaps;
+        const limit = Math.min(500, Math.max(1, Number(body.limit || 500)));
+        const offset = Math.max(0, Number(body.offset || 0));
+        const slice = targetSnaps.slice(offset, offset + limit);
+        const nextOffset = offset + slice.length < targetSnaps.length ? offset + slice.length : null;
         return sendJson(res, 200, {
             status: "success",
             message: "Berhasil menghitung ulang rekomendasi harga.",
-            data: { recalculated_count: items.length, items },
+            data: {
+                recalculated_count: slice.length,
+                total_products: targetSnaps.length,
+                processed_offset: offset,
+                limit,
+                next_offset: nextOffset,
+                has_more: nextOffset !== null,
+                summary: {
+                    increase: allSnaps.filter((s) => s.action_suggestion === "increase").length,
+                    decrease: allSnaps.filter((s) => s.action_suggestion === "decrease").length,
+                    stable: allSnaps.filter((s) => s.action_suggestion === "stable").length,
+                    hold: allSnaps.filter((s) => s.action_suggestion === "hold").length,
+                },
+            },
         });
     }
 

@@ -128,19 +128,34 @@ export interface RadarItem {
     warnings: PricingWarning[];
 }
 
-export interface RadarResponseData {
+export interface RadarMappedCosts {
+    window_start: string;
+    window_end: string;
+    assigned_window_total: number;
+    direct_batch_total: number;
+    monthly_overhead_total: number;
+    raw_material_extra_total: number;
+}
+
+export interface RadarSummaryResponseData {
     settings: PricingSettingsSummary;
     summary: RadarSummary;
-    items: RadarItem[];
+    mapped_costs: RadarMappedCosts;
 }
 
 export interface RadarQueryParams {
+    page?: number;
+    per_page?: number;
     action?: RadarActionFilter;
     search?: string;
+    category_uid?: string;
 }
 
 export interface BulkCalculatePayload {
     product_uids?: string[];
+    limit?: number;
+    offset?: number;
+    only_stale?: boolean;
     margin_mode?: MarginMode;
     rounding_step?: RoundingStep;
     min_change_threshold?: number;
@@ -232,7 +247,17 @@ export interface ProductPriceRecommendation {
 
 export interface BulkCalculateResponseData {
     recalculated_count: number;
-    items: ProductPriceRecommendation[];
+    total_products: number;
+    processed_offset: number;
+    limit: number;
+    next_offset: number | null;
+    has_more: boolean;
+    summary: {
+        increase: number;
+        decrease: number;
+        stable: number;
+        hold: number;
+    };
 }
 
 export interface ProductRecommendationResponseData {
