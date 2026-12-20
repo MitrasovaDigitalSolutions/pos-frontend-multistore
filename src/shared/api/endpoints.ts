@@ -19,6 +19,8 @@ export const ENDPOINTS = {
         STATUS: (uid: string) => `/v1/products/${uid}/status`,
         BARCODE: (barcode: string) =>
             `/v1/products/barcode/${encodeURIComponent(barcode)}`,
+        PRICE_LOGS: "/v1/products/price-logs",
+        ITEM_PRICE_LOGS: (uid: string) => `/v1/products/${uid}/price-logs`,
     },
 
     // Users
@@ -329,6 +331,18 @@ export const ENDPOINTS = {
         CREATE: (productUid: string) => `/v1/products/${productUid}/boms`,
         COPY: (productUid: string) => `/v1/products/${productUid}/boms/copy`,
         DELETE: (productUid: string, bomUid: string) => `/v1/products/${productUid}/boms/${bomUid}`,
+    },
+
+    // Price Recommendations (30-day Rolling Full-Cost Pricing)
+    PRICE_RECOMMENDATIONS: {
+        SUMMARY: "/v1/price-recommendations/summary",
+        LIST: "/v1/price-recommendations",
+        CALCULATE_BULK: "/v1/price-recommendations/calculate-bulk",
+        COST_MAPPINGS: "/v1/price-recommendations/cost-mappings",
+        PRODUCT_DETAIL: (uid: string) => `/v1/products/${uid}/price-recommendation`,
+        PRODUCT_CALCULATE: (uid: string) => `/v1/products/${uid}/price-recommendation/calculate`,
+        PRODUCT_APPLY: (uid: string) => `/v1/products/${uid}/price-recommendation/apply`,
+        PRODUCT_HISTORY: (uid: string) => `/v1/products/${uid}/price-recommendations/history`,
     },
 
     // Settings

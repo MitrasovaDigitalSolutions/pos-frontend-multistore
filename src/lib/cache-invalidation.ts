@@ -87,3 +87,10 @@ export function invalidateCategoryBrandQueries(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: queryKeys.brands.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.products.all });
 }
+
+/**
+ * Invalidate all queries related to Price Recommendations & Cost Mappings
+ */
+export function invalidatePricingQueries(queryClient: QueryClient) {
+    queryClient.invalidateQueries({ queryKey: queryKeys.priceRecommendations.all });
+}

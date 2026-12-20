@@ -27,6 +27,7 @@ import {
     IconPackage,
     IconReceipt,
     IconRepeat,
+    IconTag,
 } from "@tabler/icons-react";
 import type { Product } from "@/features/master/products/types";
 import { useProductionDetail, useVoidProduction } from "../../api/production-api";
@@ -61,6 +62,13 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
         hasRole(userRoles, "admin") ||
         hasPermission(userRoles, userPermissions, "manage_expenses") ||
         hasPermission(userRoles, userPermissions, "manage_cash_accounts");
+
+    const canViewPricing =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "view_products") ||
+        hasPermission(userRoles, userPermissions, "manage_products") ||
+        hasPermission(userRoles, userPermissions, "view_production") ||
+        hasPermission(userRoles, userPermissions, "manage_production");
 
     const hppMethod = useSettingsStore((s) => s.getSetting("hpp_adjustment_method", "average"));
 
@@ -507,6 +515,9 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                                 <th className="py-2 px-2 text-right">Jual</th>
                                                 <th className="py-2 px-2 text-right">HPP / Unit</th>
                                                 <th className="py-2 px-3 text-right">Margin Ktr</th>
+                                                {production.status === "completed" && canViewPricing && (
+                                                    <th className="py-2 px-2 text-right">Harga</th>
+                                                )}
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-slate-100">
@@ -546,6 +557,24 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                                                         <td className="py-2 px-3 text-right font-mono font-bold text-emerald-700">
                                                             {formatRupiah(marginKotor)}
                                                         </td>
+                                                        {production.status === "completed" && canViewPricing && (
+                                                            <td className="py-2 px-2 text-right">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        router.push(
+                                                                            ROUTES.ADMIN_PRICE_RECOMMENDATION_DETAIL(
+                                                                                o.product_uid,
+                                                                            ),
+                                                                        )
+                                                                    }
+                                                                    className="h-8 px-2 rounded-lg text-[11px] font-bold text-emerald-700 hover:bg-emerald-50 border border-transparent hover:border-emerald-200 inline-flex items-center gap-1 cursor-pointer"
+                                                                >
+                                                                    <IconTag size={12} />
+                                                                    <span>Cek Harga</span>
+                                                                </button>
+                                                            </td>
+                                                        )}
                                                     </tr>
                                                 );
                                             })}
@@ -575,15 +604,29 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
 
             {/* Bottom Action Bar (Matches Screenshot 1) */}
             <div className="sticky bottom-3 z-20 bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl p-3 px-4 shadow-xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-                <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => router.push(ROUTES.ADMIN_STOCK_LEDGER)}
-                    className="h-9.5 px-4 rounded-xl border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-xs gap-1.5 cursor-pointer"
-                >
-                    <IconHistory size={15} />
-                    <span>Lihat Kartu Stok</span>
-                </Button>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => router.push(ROUTES.ADMIN_STOCK_LEDGER)}
+                        className="h-9.5 px-4 rounded-xl border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-xs gap-1.5 cursor-pointer"
+                    >
+                        <IconHistory size={15} />
+                        <span>Lihat Kartu Stok</span>
+                    </Button>
+
+                    {production.status === "completed" && canViewPricing && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => router.push(ROUTES.ADMIN_PRICE_RECOMMENDATIONS)}
+                            className="h-9.5 px-4 rounded-xl border-slate-200 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 font-bold text-xs gap-1.5 cursor-pointer"
+                        >
+                            <IconTag size={15} />
+                            <span>Rekomendasi Harga</span>
+                        </Button>
+                    )}
+                </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <Button

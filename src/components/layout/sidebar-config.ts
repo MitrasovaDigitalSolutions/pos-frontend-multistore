@@ -301,19 +301,41 @@ export const NAVIGATION_CONFIG: SidebarSectionConfig[] = [
                 label: "Manufaktur",
                 icon: IconBuildingFactory2,
                 addon: "production",
-                businessPresets: ["confectionery"],
+                businessPresets: ["confectionery", "retail"],
                 permission: (roles, permissions) =>
                     hasRole(roles, "admin") ||
                     hasPermission(roles, permissions, "view_production") ||
                     hasPermission(roles, permissions, "manage_production") ||
                     hasPermission(roles, permissions, "view_inventory") ||
-                    hasPermission(roles, permissions, "manage_inventory"),
+                    hasPermission(roles, permissions, "manage_inventory") ||
+                    hasPermission(roles, permissions, "view_products") ||
+                    hasPermission(roles, permissions, "manage_products"),
                 children: [
                     {
                         label: "Produksi",
                         path: ROUTES.ADMIN_PRODUCTION,
                         permission: (roles, permissions) =>
                             hasRole(roles, "admin") ||
+                            hasPermission(roles, permissions, "view_production") ||
+                            hasPermission(roles, permissions, "manage_production"),
+                    },
+                    {
+                        label: "Rekomendasi Harga",
+                        path: ROUTES.ADMIN_PRICE_RECOMMENDATIONS,
+                        permission: (roles, permissions) =>
+                            hasRole(roles, "admin") ||
+                            hasPermission(roles, permissions, "view_products") ||
+                            hasPermission(roles, permissions, "manage_products") ||
+                            hasPermission(roles, permissions, "view_production") ||
+                            hasPermission(roles, permissions, "manage_production"),
+                    },
+                    {
+                        label: "Pemetaan Biaya Harga",
+                        path: ROUTES.ADMIN_PRICING_COST_MAPPINGS,
+                        permission: (roles, permissions) =>
+                            hasRole(roles, "admin") ||
+                            hasPermission(roles, permissions, "view_products") ||
+                            hasPermission(roles, permissions, "manage_products") ||
                             hasPermission(roles, permissions, "view_production") ||
                             hasPermission(roles, permissions, "manage_production"),
                     },
