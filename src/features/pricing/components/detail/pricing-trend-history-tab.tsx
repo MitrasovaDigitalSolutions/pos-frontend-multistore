@@ -188,7 +188,9 @@ export function PricingTrendHistoryTab({
                     }}
                     meta={historyMeta}
                     entityName="riwayat"
-                    virtualize={false}
+                    virtualize={true}
+                    estimateRowHeight={46}
+                    maxHeight="400px"
                     showViewToggle={true}
                     emptyMessage="Belum ada riwayat penghitungan harga untuk produk ini."
                 />
@@ -214,7 +216,9 @@ export function PricingTrendHistoryTab({
                     }}
                     meta={logMeta}
                     entityName="log harga"
-                    virtualize={false}
+                    virtualize={true}
+                    estimateRowHeight={46}
+                    maxHeight="400px"
                     showViewToggle={true}
                     emptyMessage="Belum ada log perubahan harga untuk toko ini."
                 />

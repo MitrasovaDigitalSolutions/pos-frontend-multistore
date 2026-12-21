@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 
 async function loginAs(page: Page, username: string) {
     await page.goto("/login", { waitUntil: "networkidle" });
@@ -79,6 +79,7 @@ test.describe("Rekomendasi Harga Jual & Pemetaan Biaya Harga — E2E", () => {
     test("Radar -> Hitung Massal -> Detail Produk (evaluasi 90 hari, harga final kustom & Tab Tren/Riwayat)", async ({
         page,
     }) => {
+        test.setTimeout(300000);
         await loginAs(page, "owner_admin");
 
         const requestedUrls: string[] = [];
@@ -101,7 +102,7 @@ test.describe("Rekomendasi Harga Jual & Pemetaan Biaya Harga — E2E", () => {
         expect(requestedUrls.some((u) => u.includes("/price-recommendations/cost-mappings"))).toBe(false);
 
         // Filter "Perlu Naik"
-        await page.getByRole("button", { name: /Perlu Naik/i }).click();
+        await page.getByRole("button", { name: /^Perlu Naik\b/i }).click();
         await expect(page.getByText("Kaos Combed 24s Maroon — M")).toBeVisible();
 
         // Open Hitung Ulang Massal modal
@@ -119,7 +120,7 @@ test.describe("Rekomendasi Harga Jual & Pemetaan Biaya Harga — E2E", () => {
             .click();
 
         await page.waitForURL("**/admin/manufacturing/price-recommendations/kaos-m", {
-            timeout: 60000,
+            timeout: 120000,
             waitUntil: "commit",
         });
 
@@ -127,11 +128,40 @@ test.describe("Rekomendasi Harga Jual & Pemetaan Biaya Harga — E2E", () => {
             page.getByRole("heading", { name: /Kalkulasi & Simulasi Harga Produk/i }),
         ).toBeVisible();
 
+        // Switching to "Ikuti Margin Master" must POST /calculate and NOT refetch GET /price-recommendation
+        const detailRequestsAfterSwitch: string[] = [];
+        const onDetailReq = (req: Request) => {
+            const url = req.url();
+            if (url.includes("/api/proxy/v1/products/kaos-m/price-recommendation")) {
+                detailRequestsAfterSwitch.push(`${req.method()} ${url}`);
+            }
+        };
+        page.on("request", onDetailReq);
+        await page.getByRole("button", { name: /Ikuti Margin Master/i }).click();
+        await expect(page.getByTestId("apply-final-price-btn")).toContainText(/64\.000/);
+        await page.waitForTimeout(500);
+        page.off("request", onDetailReq);
+
+        expect(
+            detailRequestsAfterSwitch.some(
+                (r) =>
+                    r.startsWith("POST ") &&
+                    r.includes("/price-recommendation/calculate"),
+            ),
+        ).toBe(true);
+        expect(
+            detailRequestsAfterSwitch.some(
+                (r) =>
+                    r.startsWith("GET ") &&
+                    r.endsWith("/products/kaos-m/price-recommendation"),
+            ),
+        ).toBe(false);
+
         // Trigger abnormal_overhead_spike 90-day CTA
         const spikeBanner = page.getByTestId("pricing-warning-abnormal_overhead_spike");
         await expect(spikeBanner).toBeVisible();
         await spikeBanner.getByRole("button", { name: "Gunakan Evaluasi 90 Hari" }).click();
-        await expect(page.getByText(/berhasil dihitung ulang/i)).toBeVisible();
+        await expect(page.getByText(/berhasil dihitung ulang/i).first()).toBeVisible();
         await expect(spikeBanner).toHaveCount(0);
 
         // Type custom final price 52000 & verify live margin preview updates

@@ -280,6 +280,7 @@ export function useProductPriceRecommendation(
                 ENDPOINTS.PRICE_RECOMMENDATIONS.PRODUCT_DETAIL(productUid),
                 { params },
             ),
+        refetchOnWindowFocus: false,
         enabled: enabled && Boolean(productUid) && Boolean(activeStoreUid),
     });
 }
@@ -303,13 +304,22 @@ export function useCalculateProductPrice(productUid: string) {
                 queryKeys.priceRecommendations.detail(activeStoreUid, productUid),
                 res,
             );
-            invalidatePricingQueries(queryClient);
+            queryClient.invalidateQueries({
+                queryKey: ["price-recommendations", "summary"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["price-recommendations", "radar"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["price-recommendations", "history", activeStoreUid, productUid],
+            });
         },
     });
 }
 
 export function useApplyProductPrice(productUid: string) {
     const queryClient = useQueryClient();
+    const activeStoreUid = useActiveStoreStore((s) => s.activeStoreUid);
 
     return useMutation<
         ApiResponse<ApplyProductPriceResponseData>,
@@ -321,8 +331,31 @@ export function useApplyProductPrice(productUid: string) {
                 ENDPOINTS.PRICE_RECOMMENDATIONS.PRODUCT_APPLY(productUid),
                 payload,
             ),
-        onSuccess: () => {
-            invalidatePricingQueries(queryClient);
+        onSuccess: (res) => {
+            if (res?.data?.recommendation) {
+                queryClient.setQueryData<ApiResponse<ProductRecommendationResponseData>>(
+                    queryKeys.priceRecommendations.detail(activeStoreUid, productUid),
+                    (prev) => ({
+                        ...(prev ?? { status: "success" }),
+                        data: {
+                            recommendation: res.data.recommendation,
+                            cache_hit: false,
+                        },
+                    }),
+                );
+            }
+            queryClient.invalidateQueries({
+                queryKey: ["price-recommendations", "summary"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["price-recommendations", "radar"],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["price-recommendations", "history", activeStoreUid, productUid],
+            });
+            queryClient.invalidateQueries({
+                queryKey: ["price-recommendations", "price-logs", activeStoreUid, productUid],
+            });
             invalidateProductMasterQueries(queryClient);
         },
     });

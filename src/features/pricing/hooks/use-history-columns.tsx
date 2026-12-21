@@ -11,6 +11,7 @@ export function usePriceHistoryColumns(): ColumnDef<ProductPriceRecommendation>[
             {
                 accessorKey: "calculated_at",
                 header: "Tanggal Hitung",
+                size: 165,
                 cell: ({ row }) => (
                     <span className="text-slate-700 whitespace-nowrap">
                         {formatToReadableDate(row.original.calculated_at)}
@@ -20,6 +21,7 @@ export function usePriceHistoryColumns(): ColumnDef<ProductPriceRecommendation>[
             {
                 accessorKey: "lookback_days",
                 header: "Rentang",
+                size: 95,
                 cell: ({ row }) => (
                     <span className="text-slate-500 whitespace-nowrap">
                         {row.original.lookback_days} Hari
@@ -29,6 +31,7 @@ export function usePriceHistoryColumns(): ColumnDef<ProductPriceRecommendation>[
             {
                 accessorKey: "full_cost_per_unit",
                 header: "Full Cost",
+                size: 135,
                 meta: {
                     headerClassName: "text-right",
                     cellClassName: "text-right font-mono font-semibold text-slate-900 tabular-nums",
@@ -38,6 +41,7 @@ export function usePriceHistoryColumns(): ColumnDef<ProductPriceRecommendation>[
             {
                 accessorKey: "recommended_selling_price",
                 header: "Harga Saran",
+                size: 135,
                 meta: {
                     headerClassName: "text-right",
                     cellClassName: "text-right font-mono font-bold text-emerald-700 tabular-nums",
@@ -47,6 +51,7 @@ export function usePriceHistoryColumns(): ColumnDef<ProductPriceRecommendation>[
             {
                 accessorKey: "applied_selling_price",
                 header: "Harga Final",
+                size: 135,
                 meta: {
                     headerClassName: "text-right",
                     cellClassName: "text-right font-mono font-bold text-slate-900 tabular-nums",
@@ -59,6 +64,7 @@ export function usePriceHistoryColumns(): ColumnDef<ProductPriceRecommendation>[
             {
                 accessorKey: "status",
                 header: "Status",
+                size: 130,
                 meta: {
                     headerClassName: "text-center",
                     cellClassName: "text-center",
@@ -87,8 +93,9 @@ export function usePriceHistoryColumns(): ColumnDef<ProductPriceRecommendation>[
             {
                 id: "processedBy",
                 header: "Diproses Oleh",
+                size: 150,
                 cell: ({ row }) => (
-                    <span className="text-slate-600">
+                    <span className="text-slate-600 truncate block max-w-[130px]">
                         {row.original.applied_by?.name ||
                             row.original.calculated_by?.name ||
                             "—"}
@@ -106,6 +113,7 @@ export function usePriceLogColumns(): ColumnDef<ProductPriceLog>[] {
             {
                 accessorKey: "created_at",
                 header: "Waktu",
+                size: 165,
                 cell: ({ row }) => (
                     <span className="text-slate-700 whitespace-nowrap">
                         {formatToReadableDate(row.original.created_at)}
@@ -115,8 +123,9 @@ export function usePriceLogColumns(): ColumnDef<ProductPriceLog>[] {
             {
                 id: "storeName",
                 header: "Toko",
+                size: 150,
                 cell: ({ row }) => (
-                    <span className="text-slate-700 font-semibold">
+                    <span className="text-slate-700 font-semibold truncate block max-w-[130px]">
                         {row.original.store?.nama || "Toko Aktif"}
                     </span>
                 ),
@@ -124,6 +133,7 @@ export function usePriceLogColumns(): ColumnDef<ProductPriceLog>[] {
             {
                 accessorKey: "sumber",
                 header: "Sumber",
+                size: 145,
                 cell: ({ row }) => {
                     const sumber = row.original.sumber;
                     return (
@@ -138,6 +148,7 @@ export function usePriceLogColumns(): ColumnDef<ProductPriceLog>[] {
             {
                 id: "avgCostChange",
                 header: "Modal Rata-rata",
+                size: 185,
                 meta: {
                     headerClassName: "text-right",
                     cellClassName: "text-right font-mono text-[11px] text-slate-700 tabular-nums whitespace-nowrap",
@@ -158,6 +169,7 @@ export function usePriceLogColumns(): ColumnDef<ProductPriceLog>[] {
             {
                 id: "sellingPriceChange",
                 header: "Harga Jual",
+                size: 185,
                 meta: {
                     headerClassName: "text-right",
                     cellClassName: "text-right font-mono text-[11px] font-bold text-slate-900 tabular-nums whitespace-nowrap",
@@ -175,8 +187,9 @@ export function usePriceLogColumns(): ColumnDef<ProductPriceLog>[] {
             {
                 accessorKey: "catatan",
                 header: "Catatan",
+                size: 210,
                 cell: ({ row }) => (
-                    <span className="text-slate-600 max-w-[200px] truncate block">
+                    <span className="text-slate-600 max-w-[190px] truncate block">
                         {row.original.catatan || "—"}
                     </span>
                 ),
@@ -184,8 +197,9 @@ export function usePriceLogColumns(): ColumnDef<ProductPriceLog>[] {
             {
                 id: "userName",
                 header: "Pengguna",
+                size: 130,
                 cell: ({ row }) => (
-                    <span className="text-slate-600">
+                    <span className="text-slate-600 truncate block max-w-[110px]">
                         {row.original.user?.name || "—"}
                     </span>
                 ),

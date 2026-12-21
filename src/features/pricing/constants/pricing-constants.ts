@@ -136,7 +136,7 @@ export const ACTION_SUGGESTION_META: Record<
     },
     uncached: {
         label: "Belum Dihitung",
-        shortLabel: "Belum Dihitung",
+        shortLabel: "Belum Hitung",
         badgeClass: "bg-slate-100 text-slate-600 border-slate-200",
         headlineClass: "text-slate-600",
     },
