@@ -1,0 +1,17 @@
+services:
+  frontend:
+    image: ghcr.io/mitrasovadigitalsolutions/pos-frontend-multistore:latest
+    container_name: ${CONTAINER_NAME:-pos-frontend-prod}
+    restart: unless-stopped
+    env_file:
+      - .env
+    networks:
+      - pos-shared-network
+    # Batas resource aman untuk VPS 2 GB RAM berdampingan dengan BE & gateway-nginx
+    mem_limit: 512m
+    mem_reservation: 192m
+    cpus: 1.0
+
+networks:
+  pos-shared-network:
+    external: true

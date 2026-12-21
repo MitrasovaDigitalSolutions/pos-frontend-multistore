@@ -7,21 +7,32 @@ export function cn(...inputs: ClassValue[]) {
 
 export function getImageUrl(path: string | null | undefined): string {
     if (!path) return "";
-    if (path.startsWith("http://") || path.startsWith("https://") || path.startsWith("data:")) {
+    if (
+        path.startsWith("http://") ||
+        path.startsWith("https://") ||
+        path.startsWith("data:")
+    ) {
         return path;
     }
-    const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+
     const cleanPath = path.startsWith("/") ? path : `/${path}`;
-    
-    if (cleanPath.startsWith("/logo/") || cleanPath.startsWith("/favicon")) {
+
+    if (
+        cleanPath.startsWith("/logo/") ||
+        cleanPath.startsWith("/favicon") ||
+        cleanPath.startsWith("/api/storage/")
+    ) {
         return cleanPath;
     }
-    
-    if (cleanPath.startsWith("/storage/")) {
-        return `${baseUrl}${cleanPath}`;
+
+    const relativePath = cleanPath.replace(/^\/storage\//, "").replace(/^\/+/, "");
+    const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+
+    if (baseUrl) {
+        return `${baseUrl}/storage/${relativePath}`;
     }
-    
-    return `${baseUrl}/storage${cleanPath}`;
+
+    return `/api/storage/${relativePath}`;
 }
 
 /**

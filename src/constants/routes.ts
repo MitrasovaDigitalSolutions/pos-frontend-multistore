@@ -101,6 +101,7 @@ export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];
 export const PUBLIC_ROUTES: string[] = [
     ROUTES.LOGIN,
     "/api/auth",
+    "/api/storage",
     "/api/proxy/v1/settings/app_name",
     "/api/proxy/v1/settings/app_logo_url"
 ];
