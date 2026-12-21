@@ -1,10 +1,16 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { Scrollable } from "@/components/ui/scrollable";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFlatChartOfAccounts } from "@/features/accounting/api/coa-api";
 import { type CoaMapping } from "@/features/accounting/api/coa-mapping-api";
 import { useLedgerBackfillStatus } from "@/features/accounting/api/ledger-api";
+import {
+    COA_MAPPING_GROUPS,
+    formatFallbackGroupLabel,
+    type CoaMappingGroupMeta,
+} from "@/features/accounting/constants/coa-mapping-constants";
 import {
     AlertTriangle,
     ArrowLeftRight,
@@ -12,6 +18,10 @@ import {
     Check,
     Coins,
     CreditCard,
+    Factory,
+    Handshake,
+    Landmark,
+    Layers,
     Loader2,
     Package,
     Receipt,
@@ -20,13 +30,30 @@ import {
     ShoppingBag,
     Undo2,
     Users,
-    X
+    Wallet,
+    X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { FormProvider } from "react-hook-form";
 import { BackfillSection } from "./backfill-section";
 import { CoaMappingCard } from "./coa-mapping-card";
 import { useCoaMappingForm } from "./hooks/use-coa-mapping-form";
+
+const GROUP_ICON_MAP: Record<CoaMappingGroupMeta["iconName"], ReactNode> = {
+    ShoppingBag: <ShoppingBag className="h-4 w-4" />,
+    Package: <Package className="h-4 w-4" />,
+    Undo2: <Undo2 className="h-4 w-4" />,
+    ArrowLeftRight: <ArrowLeftRight className="h-4 w-4" />,
+    Factory: <Factory className="h-4 w-4" />,
+    Handshake: <Handshake className="h-4 w-4" />,
+    Wallet: <Wallet className="h-4 w-4" />,
+    Landmark: <Landmark className="h-4 w-4" />,
+    CreditCard: <CreditCard className="h-4 w-4" />,
+    Receipt: <Receipt className="h-4 w-4" />,
+    Users: <Users className="h-4 w-4" />,
+    Building2: <Building2 className="h-4 w-4" />,
+    Coins: <Coins className="h-4 w-4" />,
+};
 
 export function CoaMappingManager() {
     const {
@@ -65,93 +92,64 @@ export function CoaMappingManager() {
     const unconfiguredCount = totalCount - configuredCount;
     const progressPercent = totalCount > 0 ? Math.round((configuredCount / totalCount) * 100) : 0;
 
-    // Calculate settings groups and their specific completion states
+    // Build groups from constants and include any future unknown transaction_type returned by BE
     const groupsWithStatus = useMemo(() => {
         if (!mappings) return [];
-        return [
-            {
-                id: "sale",
-                label: "Penjualan",
-                description: "Pemetaan akun untuk transaksi kasir, pendapatan, HPP, diskon/pajak, dan persediaan.",
-                icon: <ShoppingBag className="h-4 w-4" />,
-                items: mappings.filter((m: CoaMapping) => m.transaction_type === "sale"),
-            },
-            {
-                id: "stock_receiving",
-                label: "Penerimaan Barang",
-                description: "Pemetaan akun untuk penambahan persediaan dan hutang usaha dari penerimaan supplier.",
-                icon: <Package className="h-4 w-4" />,
-                items: mappings.filter((m: CoaMapping) => m.transaction_type === "stock_receiving"),
-            },
-            {
-                id: "purchase_return",
-                label: "Retur Pembelian",
-                description: "Pemetaan akun untuk pengurangan hutang usaha dan nilai persediaan dari retur supplier.",
-                icon: <Undo2 className="h-4 w-4" />,
-                items: mappings.filter((m: CoaMapping) => m.transaction_type === "purchase_return"),
-            },
-            {
-                id: "stock_movement",
-                label: "Penyesuaian & Mutasi Stok",
-                description: "Pemetaan akun untuk penyesuaian nilai persediaan fisik dan pencatatan selisih lebih/kurang stok.",
-                icon: <ArrowLeftRight className="h-4 w-4" />,
-                items: mappings.filter((m: CoaMapping) => m.transaction_type === "stock_movement"),
-            },
-            {
-                id: "supplier_payment",
-                label: "Pembayaran Supplier",
-                description: "Pemetaan akun pelunasan hutang pembelian ke supplier.",
-                icon: <CreditCard className="h-4 w-4" />,
-                items: mappings.filter((m: CoaMapping) => m.transaction_type === "supplier_payment"),
-            },
-            {
-                id: "expense",
-                label: "Pengeluaran Operasional",
-                description: "Pemetaan akun beban operasional dan pengeluaran biaya langsung.",
-                icon: <Receipt className="h-4 w-4" />,
-                items: mappings.filter((m: CoaMapping) => m.transaction_type === "expense"),
-            },
-            {
-                id: "member_payment",
-                label: "Piutang Member",
-                description: "Pemetaan akun pelunasan piutang pelanggan ketika member mencicil tagihan tempo.",
-                icon: <Users className="h-4 w-4" />,
-                items: mappings.filter((m: CoaMapping) => m.transaction_type === "member_payment"),
-            },
-            {
-                id: "cash_ledger",
-                label: "Cash Ledger (Kas/Bank)",
-                description: "Pemetaan akun kas, bank, serta selisih kurang/lebih kas untuk penyesuaian dana kasir manual.",
-                icon: <Building2 className="h-4 w-4" />,
-                items: mappings.filter((m: CoaMapping) => m.transaction_type === "cash_ledger"),
-            },
-            {
-                id: "equity",
-                label: "Ekuitas & Modal",
-                description: "Pemetaan akun ekuitas untuk pencatatan modal, laba ditahan, dan akumulasi SHU tahun sebelumnya.",
-                icon: <Coins className="h-4 w-4" />,
-                items: mappings.filter((m: CoaMapping) => m.transaction_type === "equity"),
-            },
-        ].map((group) => {
-            const mappedCount = group.items.filter(
-                (m: CoaMapping) => !!formValues[`${m.transaction_type}:${m.slot}`]
-            ).length;
-            const total = group.items.length;
-            return {
-                ...group,
-                mappedCount,
-                total,
-                isComplete: mappedCount === total,
-            };
-        });
+
+        const knownIds = new Set(COA_MAPPING_GROUPS.map((g) => g.id));
+        const unknownTypes = Array.from(
+            new Set(
+                mappings
+                    .map((m) => m.transaction_type)
+                    .filter((type) => !knownIds.has(type))
+            )
+        );
+
+        const knownGroups = COA_MAPPING_GROUPS.map((group) => ({
+            id: group.id,
+            label: group.label,
+            description: group.description,
+            icon: GROUP_ICON_MAP[group.iconName],
+            items: mappings.filter((m: CoaMapping) => m.transaction_type === group.id),
+        }));
+
+        const extraGroups = unknownTypes.map((type) => ({
+            id: type,
+            label: formatFallbackGroupLabel(type),
+            description: "Pemetaan akun otomatis dari backend untuk kategori transaksi tambahan.",
+            icon: <Layers className="h-4 w-4" />,
+            items: mappings.filter((m: CoaMapping) => m.transaction_type === type),
+        }));
+
+        return [...knownGroups, ...extraGroups]
+            .filter((group) => group.items.length > 0)
+            .map((group) => {
+                const mappedCount = group.items.filter(
+                    (m: CoaMapping) => !!formValues[`${m.transaction_type}:${m.slot}`]
+                ).length;
+                const total = group.items.length;
+                return {
+                    ...group,
+                    mappedCount,
+                    total,
+                    isComplete: mappedCount === total,
+                };
+            });
     }, [mappings, formValues]);
+
+    const sectionIds = useMemo(
+        () => groupsWithStatus.map((g) => g.id),
+        [groupsWithStatus]
+    );
 
     // Scroll-Spy Setup with IntersectionObserver
     useEffect(() => {
+        if (sectionIds.length === 0) return;
+
         const findScrollContainer = (el: HTMLElement | null): HTMLElement | null => {
             if (!el) return null;
             const style = window.getComputedStyle(el);
-            if (el.tagName === 'MAIN' || style.overflowY === 'auto' || style.overflowY === 'scroll') {
+            if (el.tagName === "MAIN" || style.overflowY === "auto" || style.overflowY === "scroll") {
                 return el;
             }
             return findScrollContainer(el.parentElement);
@@ -160,24 +158,10 @@ export function CoaMappingManager() {
         const scrollContainer = findScrollContainer(rootRef.current);
         if (!scrollContainer) return;
 
-        const sectionIds = [
-            "sale",
-            "stock_receiving",
-            "purchase_return",
-            "stock_movement",
-            "supplier_payment",
-            "expense",
-            "member_payment",
-            "cash_ledger",
-            "equity",
-        ];
-
-        // Track which sections are currently intersecting in the active zone
         const intersectingSections: Record<string, boolean> = {};
 
         const observerOptions = {
             root: scrollContainer,
-            // Active zone matches the scroll-margin-top offset (120px) to about 40% from top
             rootMargin: "-120px 0px -60% 0px",
             threshold: 0,
         };
@@ -189,7 +173,6 @@ export function CoaMappingManager() {
 
             if (isProgrammaticScroll.current) return;
 
-            // Find the first intersecting section in list order
             const active = sectionIds.find((id) => intersectingSections[id]);
             if (active) {
                 setActiveSection(active);
@@ -201,12 +184,14 @@ export function CoaMappingManager() {
             if (el) observer.observe(el);
         });
 
-        // Check if scrolled near the bottom of the container (to force-activate the last item if it's too short to scroll fully)
         const handleScroll = () => {
             if (isProgrammaticScroll.current) return;
 
             const isScrollable = scrollContainer.scrollHeight > scrollContainer.clientHeight;
-            const isAtBottom = isScrollable && (scrollContainer.scrollHeight - scrollContainer.scrollTop <= scrollContainer.clientHeight + 40);
+            const isAtBottom =
+                isScrollable &&
+                scrollContainer.scrollHeight - scrollContainer.scrollTop <=
+                    scrollContainer.clientHeight + 40;
 
             if (isAtBottom) {
                 setActiveSection(sectionIds[sectionIds.length - 1]);
@@ -214,8 +199,6 @@ export function CoaMappingManager() {
         };
 
         scrollContainer.addEventListener("scroll", handleScroll);
-
-        // Initial check for bottom scroll
         handleScroll();
 
         return () => {
@@ -223,7 +206,7 @@ export function CoaMappingManager() {
             scrollContainer.removeEventListener("scroll", handleScroll);
             if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
         };
-    }, [mappings]);
+    }, [sectionIds]);
 
     // Scroll handler for sidebar links
     const scrollToSection = (id: string) => {
@@ -238,14 +221,13 @@ export function CoaMappingManager() {
 
             scrollTimeout.current = setTimeout(() => {
                 isProgrammaticScroll.current = false;
-            }, 800); // Allow smooth scroll animation to finish
+            }, 800);
         }
     };
 
     if (isLoading || isLoadingCoas) {
         return (
             <div className="space-y-6 animate-pulse">
-                {/* Header Skeleton */}
                 <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4">
                     <div className="space-y-2">
                         <Skeleton className="h-6 w-48 rounded-lg" />
@@ -254,10 +236,9 @@ export function CoaMappingManager() {
                     <Skeleton className="h-8 w-44 rounded-xl" />
                 </div>
 
-                {/* Sidebar + Content skeleton */}
                 <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-8">
                     <div className="space-y-2.5">
-                        {Array.from({ length: 8 }).map((_, i) => (
+                        {Array.from({ length: 10 }).map((_, i) => (
                             <Skeleton key={i} className="h-10 w-full rounded-xl" />
                         ))}
                     </div>
@@ -275,64 +256,63 @@ export function CoaMappingManager() {
             <div ref={rootRef} className="space-y-8 pb-28">
                 {/* Two-Column Sidebar Settings Layout */}
                 <div className="grid grid-cols-1 lg:grid-cols-[290px_1fr] gap-8 items-start">
-                    {/* Left Column: Sticky quick links sidebar */}
-                    <div className="bg-slate-50/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 p-3 rounded-2xl space-y-1 lg:sticky lg:top-[90px] shadow-sm">
+                    {/* Left Column: Sticky scrollable quick links sidebar */}
+                    <div className="bg-slate-50/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 p-3 rounded-2xl lg:sticky lg:top-[90px] shadow-sm">
                         <div className="px-2.5 py-1.5 text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-                            Navigasi Pemetaan
+                            Navigasi Pemetaan ({groupsWithStatus.length})
                         </div>
 
-                        {/* List of 7 Groups */}
-                        {groupsWithStatus.map((g) => (
-                            <button
-                                key={g.id}
-                                type="button"
-                                onClick={() => {
-                                    setIsBackfillOpen(false);
-                                    scrollToSection(g.id);
-                                }}
-                                className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-all text-xs font-semibold text-left border ${activeSection === g.id && !isBackfillOpen
-                                    ? "bg-white dark:bg-slate-850 text-slate-900 dark:text-slate-50 border-slate-200/80 dark:border-slate-750 shadow-sm font-bold"
-                                    : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/60 dark:hover:bg-slate-800/50 border-transparent"
-                                    }`}
-                            >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                    <span className={activeSection === g.id && !isBackfillOpen ? "text-emerald-500" : "text-slate-400"}>
-                                        {g.icon}
-                                    </span>
-                                    <span className="truncate">{g.label}</span>
-                                </div>
-                                <div className="flex items-center gap-2 shrink-0">
-                                    <span className={`text-[9px] font-mono ${g.isComplete ? "text-emerald-600 font-semibold" : "text-slate-400"}`}>
-                                        {g.mappedCount}/{g.total}
-                                    </span>
-                                    <div className={`h-1.5 w-1.5 rounded-full ${g.isComplete ? "bg-emerald-500" : "bg-amber-400 animate-pulse"}`} />
-                                </div>
-                            </button>
-                        ))}
+                        <Scrollable className="max-h-[calc(100dvh-180px)] pr-1">
+                            <div className="space-y-1">
+                                {groupsWithStatus.map((g) => (
+                                    <button
+                                        key={g.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setIsBackfillOpen(false);
+                                            scrollToSection(g.id);
+                                        }}
+                                        className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl transition-all text-xs font-semibold text-left border cursor-pointer ${activeSection === g.id && !isBackfillOpen
+                                            ? "bg-white dark:bg-slate-850 text-slate-900 dark:text-slate-50 border-slate-200/80 dark:border-slate-750 shadow-sm font-bold"
+                                            : "text-slate-600 dark:text-slate-400 hover:bg-slate-100/60 dark:hover:bg-slate-800/50 border-transparent"
+                                            }`}
+                                    >
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <span className={activeSection === g.id && !isBackfillOpen ? "text-emerald-500" : "text-slate-400"}>
+                                                {g.icon}
+                                            </span>
+                                            <span className="truncate">{g.label}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            <span className={`text-[9px] font-mono ${g.isComplete ? "text-emerald-600 font-semibold" : "text-slate-400"}`}>
+                                                {g.mappedCount}/{g.total}
+                                            </span>
+                                            <div className={`h-1.5 w-1.5 rounded-full ${g.isComplete ? "bg-emerald-500" : "bg-amber-400 animate-pulse"}`} />
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        </Scrollable>
                     </div>
 
                     {/* Right Column: Scrolling Cards Area */}
                     <div className="space-y-8 min-w-0">
-                        {/* 7 Feature Settings Cards */}
-                        {groupsWithStatus.map((g) => {
-                            if (g.items.length === 0) return null;
-                            return (
-                                <div
-                                    key={g.id}
-                                    id={g.id}
-                                    className="scroll-mt-[120px] transition-all duration-300"
-                                >
-                                    <CoaMappingCard
-                                        title={g.label}
-                                        description={g.description}
-                                        icon={g.icon}
-                                        items={g.items}
-                                        dirtyFields={dirtyFields}
-                                        isLoadingCoas={isLoadingCoas}
-                                    />
-                                </div>
-                            );
-                        })}
+                        {groupsWithStatus.map((g) => (
+                            <div
+                                key={g.id}
+                                id={g.id}
+                                className="scroll-mt-[120px] transition-all duration-300"
+                            >
+                                <CoaMappingCard
+                                    title={g.label}
+                                    description={g.description}
+                                    icon={g.icon}
+                                    items={g.items}
+                                    dirtyFields={dirtyFields}
+                                    isLoadingCoas={isLoadingCoas}
+                                />
+                            </div>
+                        ))}
                     </div>
                 </div>
 
@@ -344,18 +324,18 @@ export function CoaMappingManager() {
                         className="fixed bottom-6 right-6 z-40 bg-white dark:bg-slate-900 border border-slate-200 shadow-xl hover:shadow-2xl px-4 py-3 rounded-full flex items-center gap-2.5 cursor-pointer transition-all duration-300 hover:scale-105 active:scale-95 group dark:border-slate-800"
                     >
                         <div className={`p-1.5 rounded-full ${isBackfilling
-                            ? 'bg-indigo-50 text-indigo-650 dark:bg-indigo-500/10 dark:text-indigo-400 animate-spin'
-                            : bfState === 'completed'
-                                ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400'
-                                : bfState === 'failed'
-                                    ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400 animate-pulse'
-                                    : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                            ? "bg-indigo-50 text-indigo-650 dark:bg-indigo-500/10 dark:text-indigo-400 animate-spin"
+                            : bfState === "completed"
+                                ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"
+                                : bfState === "failed"
+                                    ? "bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400 animate-pulse"
+                                    : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                             }`}>
                             {isBackfilling ? (
                                 <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : bfState === 'completed' ? (
+                            ) : bfState === "completed" ? (
                                 <Check className="h-4 w-4" />
-                            ) : bfState === 'failed' ? (
+                            ) : bfState === "failed" ? (
                                 <AlertTriangle className="h-4 w-4 animate-bounce" />
                             ) : (
                                 <RefreshCw className="h-4 w-4" />
@@ -368,9 +348,9 @@ export function CoaMappingManager() {
                             <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
                                 {isBackfilling
                                     ? "Sedang Sinkronisasi..."
-                                    : bfState === 'completed'
+                                    : bfState === "completed"
                                         ? "Jurnal Up-to-date"
-                                        : bfState === 'failed'
+                                        : bfState === "failed"
                                             ? "Sinkronisasi Gagal"
                                             : "Mulai Sinkronisasi"}
                             </span>
@@ -387,7 +367,6 @@ export function CoaMappingManager() {
                     </button>
                 ) : (
                     <div className="fixed bottom-6 right-6 z-40 w-[calc(100vw-32px)] sm:w-[350px] max-h-[460px] bg-white dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl shadow-2xl transition-all duration-300 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-4">
-                        {/* Header */}
                         <div className="bg-slate-50/80 dark:bg-slate-900/60 backdrop-blur-sm px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800/60 flex items-center justify-between">
                             <div className="flex items-center gap-2">
                                 <RefreshCw className={`h-3.5 w-3.5 ${isBackfilling ? "text-indigo-500 animate-spin" : "text-slate-500"}`} />
@@ -398,15 +377,13 @@ export function CoaMappingManager() {
                             <button
                                 type="button"
                                 onClick={() => setIsBackfillOpen(false)}
-                                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-600 transition-colors"
+                                className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
                             >
                                 <X className="h-3.5 w-3.5" />
                             </button>
                         </div>
 
-                        {/* Scrollable Body */}
                         <div className="p-4 overflow-y-auto space-y-4 max-h-[380px]">
-                            {/* Mapping Progress Section */}
                             <div className="space-y-1.5 bg-slate-50/50 dark:bg-slate-900/30 p-2.5 rounded-xl border border-slate-100/80 dark:border-slate-800/40">
                                 <div className="flex justify-between items-center text-[10px] font-bold text-slate-500 dark:text-slate-400">
                                     <span>PEMETAAN AKUN</span>
@@ -430,13 +407,12 @@ export function CoaMappingManager() {
 
                             <div className="h-px bg-slate-100 dark:bg-slate-800" />
 
-                            {/* Backfill controls */}
                             <BackfillSection borderless />
                         </div>
                     </div>
                 )}
 
-                {/* Shopify-Style Unsaved Actions Floating Bar */}
+                {/* Floating Unsaved Actions Bar */}
                 {isDirty && (
                     <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between gap-6 rounded-2xl border border-slate-200/80 bg-white/95 px-6 py-4 shadow-2xl backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 animate-in fade-in slide-in-from-bottom-6 duration-450 w-[90%] max-w-2xl">
                         <div className="flex items-center gap-3 min-w-0">
