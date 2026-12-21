@@ -1,8 +1,9 @@
 import type { AppSetting } from "./settings-api";
+import { getServerApiUrl } from "@/lib/server-api-url";
 
 export async function getSettingsOnServer(): Promise<AppSetting[]> {
     try {
-        const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+        const apiUrl = getServerApiUrl();
         const res = await fetch(`${apiUrl}/api/v1/settings`, {
             next: { revalidate: 60 }
         });

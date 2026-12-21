@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { getServerApiUrl } from "@/lib/server-api-url";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -9,13 +10,12 @@ export const maxDuration = 300;
 // Attaches the Bearer token from the server-side NextAuth session.
 // Browser never knows the real backend URL or token.
 
-const BACKEND_URL = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
-
 async function handler(req: NextRequest) {
+  const backendUrl = getServerApiUrl();
   // Get the path after /api/proxy
   const url = new URL(req.url);
   const proxyPath = url.pathname.replace(/^\/api\/proxy/, "");
-  const targetUrl = `${BACKEND_URL}/api${proxyPath}${url.search}`;
+  const targetUrl = `${backendUrl}/api${proxyPath}${url.search}`;
 
   // Get session for Bearer token
   const session = await auth();

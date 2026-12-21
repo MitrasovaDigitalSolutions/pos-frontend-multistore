@@ -3,6 +3,7 @@ import { type NextAuthConfig, CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { ROUTES, PUBLIC_ROUTES, AUTH_ROUTES } from "@/constants/routes";
 import { canAccessAdmin } from "@/constants/roles";
+import { getServerApiUrl } from "@/lib/server-api-url";
 
 class CustomAuthError extends CredentialsSignin {
   constructor(code: string) {
@@ -20,7 +21,7 @@ export default {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
-        const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+        const apiUrl = getServerApiUrl();
 
         try {
           const res = await fetch(`${apiUrl}/api/v1/auth/login`, {
@@ -90,7 +91,7 @@ export default {
       }
 
       try {
-        const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+        const apiUrl = getServerApiUrl();
         const res = await fetch(`${apiUrl}/api/v1/auth/me`, {
           headers: {
             Authorization: `Bearer ${token.accessToken}`,

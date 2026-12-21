@@ -2,6 +2,7 @@
 // In Next.js 16+, middleware.ts is renamed to proxy.ts and the export is `proxy`.
 
 import { auth } from "@/lib/auth";
+import { getServerApiUrl } from "@/lib/server-api-url";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Session } from "next-auth";
 
@@ -16,7 +17,7 @@ async function checkLicenseOperable(accessToken?: string): Promise<boolean> {
     }
 
     try {
-        const apiUrl = (process.env.NEXT_PUBLIC_API_URL || "").replace(/\/+$/, "");
+        const apiUrl = getServerApiUrl();
         if (!apiUrl) return true;
 
         const res = await fetch(`${apiUrl}/api/v1/license/status`, {
