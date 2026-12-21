@@ -1,19 +1,26 @@
 import type { MetadataRoute } from "next/dist/lib/metadata/types/metadata-interface";
-import { getSettingOnServer } from "@/features/settings/api/settings-server";
+import { getSettingsOnServer } from "@/features/settings/api/settings-server";
 import { getImageUrl } from "@/lib/utils";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-    const appName = await getSettingOnServer("app_name", "MSDS POS");
-    const appDescription = await getSettingOnServer(
+    const settings = await getSettingsOnServer();
+    const findSetting = (key: string, defaultValue: string) => {
+        const found = settings.find((s) => s.key === key);
+        return found && found.value !== null && found.value !== undefined
+            ? found.value
+            : defaultValue;
+    };
+
+    const appName = findSetting("app_name", "MSDS POS");
+    const appDescription = findSetting(
         "app_description",
-        `Sistem Point of Sale Modern untuk ${appName}`
+        `Sistem Point of Sale Modern untuk ${appName}`,
     );
 
-    // Create short name from appName
     const shortName = appName.length > 12 ? appName.substring(0, 10) + " POS" : appName;
-    const appLogoRaw = await getSettingOnServer("app_logo_url", "/logo/logo.png");
+    const appLogoRaw = findSetting("app_logo_url", "/logo/logo.png");
     const appLogo = getImageUrl(appLogoRaw);
 
     return {
@@ -31,7 +38,7 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
                 src: appLogo || "/logo/logo.png",
                 sizes: "512x512",
                 type: "image/png",
-                purpose: "any"
+                purpose: "any",
             },
         ],
     };
