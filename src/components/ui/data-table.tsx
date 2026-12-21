@@ -45,6 +45,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Eye, InfoIc
 import * as React from "react";
 import { useDeviceResponsive } from "@/hooks/use-device";
 import { DataGrid } from "@/components/ui/data-grid";
+import { Scrollable } from "@/components/ui/scrollable";
 
 import "@tanstack/react-table";
 
@@ -642,12 +643,12 @@ export function DataTable<TData, TValue>({
                     renderCardItem={renderCardItem}
                 />
             ) : (
-                <div
-                    ref={parentRef}
+                <Scrollable
+                    orientation="both"
+                    viewportRef={parentRef}
+                    scrollbarClassName="z-40"
                     className={cn(
-                        "w-full overflow-auto max-h-112.5 [&_[data-slot=table-container]]:overflow-visible",
-                        virtualize &&
-                        "scrollbar-thin scrollbar-thumb-slate-200 scrollbar-track-transparent",
+                        "w-full max-h-112.5 [&_[data-slot=table-container]]:overflow-visible",
                         className,
                     )}
                     style={virtualize ? { maxHeight } : undefined}
@@ -886,7 +887,7 @@ export function DataTable<TData, TValue>({
                             )}
                         </TableBody>
                     </Table>
-                </div>
+                </Scrollable>
             )}
             {/* Pagination Controls */}
             {computedMeta && (() => {
@@ -974,7 +975,7 @@ export function DataTable<TData, TValue>({
                                                 <SelectValue placeholder="10 / hal" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {[5, 10, 20, 50, 100].map((option) => (
+                                                {[5, 10, 15, 20, 50, 100].map((option) => (
                                                     <SelectItem key={option} value={option.toString()}>
                                                         {option} / hal
                                                     </SelectItem>
@@ -1024,7 +1025,7 @@ export function DataTable<TData, TValue>({
                                                 <SelectValue placeholder="10 / hal" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {[5, 10, 20, 50, 100].map((option) => (
+                                                {[5, 10, 15, 20, 50, 100].map((option) => (
                                                     <SelectItem key={option} value={option.toString()}>
                                                         {option} / hal
                                                     </SelectItem>

@@ -28,6 +28,7 @@ import {
     IconLock,
     IconRefresh,
     IconSearch,
+    IconX,
 } from "@tabler/icons-react";
 import {
     useCalculateBulkPriceRecommendations,
@@ -311,19 +312,29 @@ export function PriceRadarPage() {
                 canCalculate={canCalculate}
                 canApplyPrice={canApplyPrice}
                 calculatingUid={calculatingUid}
-                extraToolbarActions={
-                    <div className="flex flex-wrap items-center gap-2 w-full">
-                        <div className="relative w-full sm:w-64 shrink-0">
+                filterElement={
+                    <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+                        <div className="relative w-full xl:w-72 shrink-0">
                             <IconSearch
                                 size={14}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
                             />
                             <Input
                                 value={searchInput}
                                 onChange={(e) => handleSearchInputChange(e.target.value)}
                                 placeholder="Cari nama produk atau barcode..."
-                                className="pl-8 h-9 text-xs md:text-xs rounded-xl border-slate-200 bg-slate-50/50"
+                                className="pl-8 pr-8 h-9 text-xs md:text-xs rounded-xl border-slate-200 bg-slate-50/50"
                             />
+                            {searchInput && (
+                                <button
+                                    type="button"
+                                    aria-label="Hapus pencarian"
+                                    onClick={() => handleSearchInputChange("")}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                                >
+                                    <IconX size={14} />
+                                </button>
+                            )}
                         </div>
 
                         <div className="flex flex-wrap items-center gap-1.5">

@@ -85,8 +85,17 @@ export function ProductPricingWorkspace({
     const recommendation = recRes?.data?.recommendation;
 
     const handleRecalculate = async (payload: CalculateProductPricePayload) => {
+        const mergedPayload: CalculateProductPricePayload = recommendation
+            ? {
+                  margin_mode: recommendation.margin_mode,
+                  lookback_days: recommendation.lookback_days,
+                  rounding_step: recommendation.rounding_step,
+                  min_change_threshold: recommendation.min_change_threshold,
+                  ...payload,
+              }
+            : payload;
         try {
-            await calculateMutation.mutateAsync(payload);
+            await calculateMutation.mutateAsync(mergedPayload);
             toast.success("Rekomendasi harga produk berhasil dihitung ulang.");
         } catch (err: unknown) {
             toast.error(getErrorMessage(err) || "Gagal menghitung ulang harga produk.");

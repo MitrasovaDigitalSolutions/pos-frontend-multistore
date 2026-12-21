@@ -30,7 +30,7 @@ export default defineConfig({
             command: "bun x next dev --webpack --port 3100",
             url: "http://localhost:3100/login",
             reuseExistingServer: false,
-            timeout: 120000,
+            timeout: 240000,
             env: {
                 NEXT_DIST_DIR: ".next-e2e",
                 NEXT_PUBLIC_API_URL: "http://127.0.0.1:18085",
