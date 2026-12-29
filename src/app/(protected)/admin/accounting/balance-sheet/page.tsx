@@ -2,7 +2,7 @@ import { BalanceSheetReport } from "@/features/accounting/components/balance-she
 
 export default function BalanceSheetPage() {
     return (
-        <div className="flex-1 pt-4 space-y-4">
+        <div className="flex-1 pt-1 sm:pt-3 space-y-3">
             <BalanceSheetReport />
         </div>
     );
