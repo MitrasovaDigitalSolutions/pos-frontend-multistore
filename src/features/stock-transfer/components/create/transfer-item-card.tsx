@@ -168,7 +168,6 @@ export function TransferItemCard({
                   )}
                   title="Komisi Persentase (%)"
                 >
-                  <IconPercentage size={12} />
                   <span>%</span>
                 </button>
                 <button
