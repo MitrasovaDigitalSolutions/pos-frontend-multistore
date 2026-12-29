@@ -210,7 +210,7 @@ export function BalanceSheetDashboard({
     }, [viewType, totalAssets, totalLiabilities, finalEquityTotal, totalExpense, totalEquity, totalRevenue, activeData?.is_balanced]);
 
     return (
-        <div className="space-y-3.5">
+        <div className="space-y-2.5 sm:space-y-3">
             {/* Header / Filtering Controls */}
             <BalanceSheetHeaderFilters
                 asOfDate={asOfDate}
@@ -220,16 +220,17 @@ export function BalanceSheetDashboard({
                 showDebitCredit={showDebitCredit}
                 onShowDebitCreditChange={setShowDebitCredit}
                 extraAction={
-                    <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-end">
+                    <div className="flex items-center gap-2 justify-end">
                         <Button
                             id="neraca-btn-print"
                             type="button"
                             onClick={() => setIsPrintDialogOpen(true)}
                             disabled={!activeData}
-                            className="h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl flex items-center justify-center gap-1.5 font-bold text-xs shadow-xs cursor-pointer transition-all"
+                            className="h-9 sm:h-8 px-2.5 sm:px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg sm:rounded-xl flex items-center justify-center gap-1.5 font-bold text-xs shadow-xs cursor-pointer transition-all"
                         >
                             <IconPrinter className="w-3.5 h-3.5" />
-                            <span>Cetak PDF</span>
+                            <span className="sm:hidden">PDF</span>
+                            <span className="hidden sm:inline">Cetak PDF</span>
                         </Button>
                     </div>
                 }
@@ -257,9 +258,9 @@ export function BalanceSheetDashboard({
 
             {/* Mode: NERACA (Aset, Liabilitas, Ekuitas) */}
             {viewType === "neraca" && (
-                <div className="grid grid-cols-1 gap-3.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:gap-3">
                     {/* Left Column: Aset */}
-                    <div className="space-y-3.5" id="neraca-section-assets">
+                    <div className="space-y-2.5 sm:space-y-3" id="neraca-section-assets">
                         <BalanceSheetSectionCard
                             title="Aset"
                             description="Harta kekayaan perusahaan termasuk kas, rekening bank, piutang, dan stok persediaan barang dagang."
@@ -276,7 +277,7 @@ export function BalanceSheetDashboard({
                     </div>
 
                     {/* Right Column: Liabilitas & Ekuitas */}
-                    <div className="space-y-3.5" id="neraca-section-liabilities-equity">
+                    <div className="space-y-2.5 sm:space-y-3" id="neraca-section-liabilities-equity">
                         <BalanceSheetSectionCard
                             title="Kewajiban (Liabilitas)"
                             description="Kewajiban finansial jangka pendek dan jangka panjang perusahaan kepada pihak lain."
@@ -310,9 +311,9 @@ export function BalanceSheetDashboard({
 
             {/* Mode: LABA RUGI (Pendapatan & Beban) */}
             {viewType === "laba_rugi" && (
-                <div className="grid grid-cols-1 gap-3.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:gap-3">
                     {/* Left Column: Pendapatan */}
-                    <div className="space-y-3.5">
+                    <div className="space-y-2.5 sm:space-y-3">
                         <BalanceSheetSectionCard
                             title="Pendapatan (Revenues)"
                             description="Penerimaan dari omset hasil penjualan barang, pendapatan jasa, maupun penerimaan non-operasional."
@@ -329,7 +330,7 @@ export function BalanceSheetDashboard({
                     </div>
 
                     {/* Right Column: Beban & HPP */}
-                    <div className="space-y-3.5">
+                    <div className="space-y-2.5 sm:space-y-3">
                         <BalanceSheetSectionCard
                             title="Beban & HPP (Expenses)"
                             description="Harga Pokok Penjualan (HPP), biaya gaji tenaga kerja, pengeluaran operasional umum, dan biaya penyusutan."
@@ -349,9 +350,9 @@ export function BalanceSheetDashboard({
 
             {/* Mode: PERSAMAAN AKUNTANSI (All-In-One Equation) */}
             {viewType === "equation" && (
-                <div className="grid grid-cols-1 gap-3.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:gap-3">
                     {/* Left Column: Aset & Beban */}
-                    <div className="space-y-3.5">
+                    <div className="space-y-2.5 sm:space-y-3">
                         <BalanceSheetSectionCard
                             title="Aset"
                             description="Harta kekayaan perusahaan termasuk kas, rekening bank, piutang, dan stok persediaan barang dagang."
@@ -382,7 +383,7 @@ export function BalanceSheetDashboard({
                     </div>
 
                     {/* Right Column: Liabilitas, Ekuitas & Pendapatan */}
-                    <div className="space-y-3.5">
+                    <div className="space-y-2.5 sm:space-y-3">
                         <BalanceSheetSectionCard
                             title="Kewajiban (Liabilitas)"
                             description="Kewajiban finansial jangka pendek dan jangka panjang perusahaan kepada pihak lain."

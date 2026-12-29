@@ -177,15 +177,15 @@ export function BalanceSheetDetail({ journal, flatAccounts }: BalanceSheetDetail
     return (
         <div className="space-y-2.5">
             {/* Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-indigo-600 text-white rounded-xl shadow-xs shrink-0">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2 min-w-0">
+                    <div className="p-1.5 bg-indigo-600 text-white rounded-lg sm:rounded-xl shadow-xs shrink-0">
                         <IconBook className="w-4 h-4" />
                     </div>
 
-                    <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <h2 className="text-base sm:text-lg font-extrabold text-slate-800 dark:text-slate-100 tracking-tight leading-tight">
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                            <h2 className="text-sm sm:text-lg font-extrabold text-slate-800 dark:text-slate-100 tracking-tight leading-tight truncate">
                                 Detail Jurnal Penyesuaian
                             </h2>
                             <span
@@ -204,12 +204,12 @@ export function BalanceSheetDetail({ journal, flatAccounts }: BalanceSheetDetail
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <Button
                         variant="outline"
                         size="sm"
                         onClick={() => router.push("/admin/accounting/journals")}
-                        className="h-8 px-3 text-xs font-bold rounded-xl border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 text-slate-700 dark:text-slate-300 shadow-xs flex items-center gap-1 cursor-pointer"
+                        className="h-9 sm:h-8 px-2.5 sm:px-3 text-xs font-bold rounded-lg sm:rounded-xl border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 text-slate-700 dark:text-slate-300 shadow-xs flex items-center gap-1 cursor-pointer"
                     >
                         <IconArrowLeft className="w-3.5 h-3.5 text-slate-400" />
                         Kembali
@@ -220,7 +220,7 @@ export function BalanceSheetDetail({ journal, flatAccounts }: BalanceSheetDetail
                             onClick={() =>
                                 router.push(`/admin/accounting/manual-journal?action=edit&uid=${journal.uid}`)
                             }
-                            className="h-8 px-3 text-xs font-bold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs flex items-center gap-1 cursor-pointer"
+                            className="h-9 sm:h-8 px-2.5 sm:px-3 text-xs font-bold rounded-lg sm:rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs flex items-center gap-1 cursor-pointer"
                         >
                             <IconEdit className="w-3.5 h-3.5" />
                             Edit Jurnal
