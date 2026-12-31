@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 export interface NumberStepperInputProps {
     value: number | null | undefined;
     onChange: (val: number) => void;
+    onStepChange?: (val: number) => void;
+    allowZeroInput?: boolean;
     min?: number;
     max?: number;
     step?: number;
@@ -32,6 +34,8 @@ export const NumberStepperInput = React.forwardRef<HTMLInputElement, NumberStepp
         {
             value,
             onChange,
+            onStepChange,
+            allowZeroInput = false,
             min = 0,
             max,
             step = 1,
@@ -55,7 +59,11 @@ export const NumberStepperInput = React.forwardRef<HTMLInputElement, NumberStepp
         const numericValue = value === null || value === undefined ? (min ?? 0) : Number(value);
 
         // Minimum valid value when typing manually in the input (prevents deleting item when user clears input to type a new number)
-        const manualInputMin = !allowNegative ? Math.max(0.0001, min ?? 0) : min;
+        const manualInputMin = allowZeroInput
+            ? min
+            : !allowNegative
+              ? Math.max(0.0001, min ?? 0)
+              : min;
 
         const handleIncrement = () => {
             if (disabled) return;
@@ -70,6 +78,7 @@ export const NumberStepperInput = React.forwardRef<HTMLInputElement, NumberStepp
             }
             if (next === numericValue) return;
             onChange(next);
+            onStepChange?.(next);
         };
 
         const handleDecrement = () => {
@@ -84,6 +93,7 @@ export const NumberStepperInput = React.forwardRef<HTMLInputElement, NumberStepp
             }
             if (next === numericValue) return;
             onChange(next);
+            onStepChange?.(next);
         };
 
         const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

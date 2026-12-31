@@ -25,7 +25,8 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { DataTableCellWrapper } from "./data-table-cell-wrapper";
 import { cn } from "@/lib/utils";
 import { IconCheck, IconEdit, IconTrash } from "@tabler/icons-react";
 import { DataTableActionButton } from "./data-table-actions";
@@ -583,6 +584,7 @@ export function DataTable<TData, TValue>({
     const hasTopBar = extraToolbarActions !== undefined || showViewToggle !== false;
 
     return (
+        <TooltipProvider delayDuration={250}>
         <div className="relative border border-slate-100 rounded-2xl bg-white shadow-sm overflow-hidden flex flex-col">
             {/* Subtle loader bar at the top of the table container for background updates */}
             {isFetching && (
@@ -816,6 +818,7 @@ export function DataTable<TData, TValue>({
                                                             key={cell.id}
                                                             className={cn(
                                                                 "py-3.5 px-4 text-xs font-medium text-slate-700",
+                                                                cell.column.id !== "actions" && !cell.column.id.startsWith("input_") && "overflow-hidden",
                                                                 cell.column
                                                                     .columnDef.meta
                                                                     ?.cellClassName,
@@ -826,10 +829,23 @@ export function DataTable<TData, TValue>({
                                                                 maxWidth: cell.column.columnDef.size,
                                                             }}
                                                         >
-                                                            {flexRender(
-                                                                cell.column
-                                                                    .columnDef.cell,
-                                                                cell.getContext(),
+                                                            {cell.column.id === "actions" ||
+                                                            cell.column.id === "rowNumber" ||
+                                                            cell.column.id === "select" ||
+                                                            cell.column.id.startsWith("input_") ? (
+                                                                flexRender(
+                                                                    cell.column
+                                                                        .columnDef.cell,
+                                                                    cell.getContext(),
+                                                                )
+                                                            ) : (
+                                                                <DataTableCellWrapper>
+                                                                    {flexRender(
+                                                                        cell.column
+                                                                            .columnDef.cell,
+                                                                        cell.getContext(),
+                                                                    )}
+                                                                </DataTableCellWrapper>
                                                             )}
                                                         </TableCell>
                                                     ))}
@@ -866,6 +882,7 @@ export function DataTable<TData, TValue>({
                                                     key={cell.id}
                                                     className={cn(
                                                         "py-3.5 px-4 text-xs font-medium text-slate-700",
+                                                        cell.column.id !== "actions" && !cell.column.id.startsWith("input_") && "overflow-hidden",
                                                         cell.column.columnDef.meta
                                                             ?.cellClassName,
                                                     )}
@@ -875,9 +892,21 @@ export function DataTable<TData, TValue>({
                                                         maxWidth: cell.column.columnDef.size,
                                                     }}
                                                 >
-                                                    {flexRender(
-                                                        cell.column.columnDef.cell,
-                                                        cell.getContext(),
+                                                    {cell.column.id === "actions" ||
+                                                    cell.column.id === "rowNumber" ||
+                                                    cell.column.id === "select" ||
+                                                    cell.column.id.startsWith("input_") ? (
+                                                        flexRender(
+                                                            cell.column.columnDef.cell,
+                                                            cell.getContext(),
+                                                        )
+                                                    ) : (
+                                                        <DataTableCellWrapper>
+                                                            {flexRender(
+                                                                cell.column.columnDef.cell,
+                                                                cell.getContext(),
+                                                            )}
+                                                        </DataTableCellWrapper>
                                                     )}
                                                 </TableCell>
                                             ))}
@@ -1067,6 +1096,7 @@ export function DataTable<TData, TValue>({
                 );
             })()}
         </div>
+        </TooltipProvider>
     );
 }
 

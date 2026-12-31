@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { IconBoxSeam, IconPlus } from "@tabler/icons-react";
 import { DataTable } from "@/components/ui/data-table";
 import { DataTableActionButton } from "@/components/ui/data-table-actions";
+import { TruncatedText } from "@/components/ui/truncated-text";
 import { toast } from "sonner";
 import type { SupplierSale } from "../types";
 import { useDeleteSupplierSale } from "../api/supplier-sales-api";
@@ -65,11 +66,13 @@ export function SupplierSalesList({
 
     const handleConfirmDelete = () => {
         if (!saleToDelete) return;
-        deleteSale.mutate(saleToDelete.uid, {
+        const target = saleToDelete;
+        setIsConfirmOpen(false);
+        setSaleToDelete(null);
+
+        deleteSale.mutate(target.uid, {
             onSuccess: () => {
-                toast.success(`Sales "${saleToDelete.nama}" berhasil dihapus.`);
-                setIsConfirmOpen(false);
-                setSaleToDelete(null);
+                toast.success(`Sales "${target.nama}" berhasil dihapus.`);
             },
             onError: (err) => {
                 toast.error(err.message || "Gagal menghapus sales.");
@@ -83,10 +86,16 @@ export function SupplierSalesList({
                 accessorKey: "nama",
                 header: "Nama Sales",
                 cell: ({ row }) => (
-                    <div className="flex flex-col gap-0.5">
-                        <span className="font-bold text-slate-900 text-xs">{row.original.nama}</span>
+                    <div className="flex flex-col gap-0.5 min-w-0">
+                        <TruncatedText
+                            text={row.original.nama}
+                            className="font-bold text-slate-900 text-xs"
+                        />
                         {row.original.keterangan && (
-                            <span className="text-[10px] text-slate-400">{row.original.keterangan}</span>
+                            <TruncatedText
+                                text={row.original.keterangan}
+                                className="text-[10px] text-slate-400"
+                            />
                         )}
                     </div>
                 ),
@@ -96,7 +105,10 @@ export function SupplierSalesList({
                 accessorKey: "supplier.nama",
                 header: "Supplier",
                 cell: ({ row }) => (
-                    <span className="text-xs text-slate-700">{row.original.supplier?.nama || "-"}</span>
+                    <TruncatedText
+                        text={row.original.supplier?.nama}
+                        className="text-xs text-slate-700"
+                    />
                 ),
                 size: 200,
             },
@@ -131,10 +143,10 @@ export function SupplierSalesList({
     );
 
     return (
-        <section className="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-2">
-            <div className="flex justify-between items-center border-b border-slate-50 pb-4">
+        <section className="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 sm:p-6 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-50 pb-4">
                 <div>
-                    <h3 className="text-sm font-bold text-slate-900">Sales </h3>
+                    <h3 className="text-sm font-bold text-slate-900">Sales</h3>
                     <p className="text-[11px] text-slate-400 mt-0.5">
                         Daftar produk + harga estimasi per supplier untuk mempermudah permintaan stok antar cabang.
                     </p>
@@ -142,7 +154,7 @@ export function SupplierSalesList({
                 {canManage && (
                     <Button
                         onClick={onAddClick}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 rounded-xl flex gap-1.5 cursor-pointer"
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer w-full sm:w-auto"
                     >
                         <IconPlus size={16} /> Tambah Sales
                     </Button>
@@ -196,7 +208,6 @@ export function SupplierSalesList({
                 confirmText="Ya, Hapus"
                 cancelText="Batal"
                 onConfirm={handleConfirmDelete}
-                isLoading={deleteSale.isPending}
                 variant="danger"
             />
         </section>

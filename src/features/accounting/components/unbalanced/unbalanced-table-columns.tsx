@@ -4,6 +4,7 @@ import { ColumnDef } from "@tanstack/react-table";
 import { formatDate } from "@/lib/date-utils";
 
 import { Badge } from "@/components/ui/badge";
+import { TruncatedText } from "@/components/ui/truncated-text";
 import type { GeneralLedgerEntry } from "@/features/accounting/types";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 
@@ -23,13 +24,15 @@ export function getUnbalancedTableColumns(): ColumnDef<GeneralLedgerEntry>[] {
             accessorKey: "kode",
             header: "Akun Asal",
             cell: ({ row }) => (
-                <div className="whitespace-nowrap">
-                    <span className="font-mono font-bold text-slate-800 dark:text-slate-200 text-xs">
+                <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="font-mono font-bold text-slate-800 dark:text-slate-200 text-xs shrink-0">
                         {row.original.kode ?? "-"}
                     </span>
-                    <span className="text-slate-500 dark:text-slate-450 text-[11px] ml-1.5">
-                        {row.original.nama}
-                    </span>
+                    <TruncatedText
+                        text={row.original.nama}
+                        fallback=""
+                        className="text-slate-500 dark:text-slate-450 text-[11px]"
+                    />
                 </div>
             ),
             size: 200,
@@ -38,14 +41,17 @@ export function getUnbalancedTableColumns(): ColumnDef<GeneralLedgerEntry>[] {
             accessorKey: "description",
             header: "Keterangan / Referensi",
             cell: ({ row }) => (
-                <div className="space-y-0.5">
-                    <p className="text-slate-700 dark:text-slate-350 text-xs">
-                        {row.original.description || "-"}
-                    </p>
+                <div className="space-y-0.5 min-w-0">
+                    <TruncatedText
+                        as="p"
+                        text={row.original.description}
+                        className="text-slate-700 dark:text-slate-350 text-xs"
+                    />
                     {row.original.reference_type && (
-                        <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
-                            {row.original.reference_type}: {row.original.reference_uid || "-"}
-                        </span>
+                        <TruncatedText
+                            text={`${row.original.reference_type}: ${row.original.reference_uid || "-"}`}
+                            className="text-[10px] font-mono text-slate-400 dark:text-slate-500"
+                        />
                     )}
                 </div>
             ),

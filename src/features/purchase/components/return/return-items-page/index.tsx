@@ -223,17 +223,15 @@ function ReturnItemsContainer({ returnId, returnObj }: { returnId: string; retur
                         </div>
 
                         {/* Table of items */}
-                        <div className="bg-white border border-slate-100 rounded-2xl shadow-sm overflow-hidden pb-24">
-                            <ReturnItemsTable
-                                items={items}
-                                isPending={isPending}
-                                updateItem={updateItem}
-                                returnLimitsMap={returnLimitsMap}
-                                reasons={reasons}
-                                activeItems={activeItems}
-                                activeTotalValue={activeTotalValue}
-                            />
-                        </div>
+                        <ReturnItemsTable
+                            items={items}
+                            isPending={isPending}
+                            updateItem={updateItem}
+                            returnLimitsMap={returnLimitsMap}
+                            reasons={reasons}
+                            activeItems={activeItems}
+                            activeTotalValue={activeTotalValue}
+                        />
                     </div>
 
                     {/* Sidebar Info/Instruction */}

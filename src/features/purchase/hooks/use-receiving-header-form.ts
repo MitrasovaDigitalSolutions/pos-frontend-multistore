@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useForm, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
@@ -14,7 +14,7 @@ import {
     useOutstandingPurchaseOrders,
 } from "@/features/purchase/api/purchase-api";
 import { receivingHeaderSchema, type ReceivingHeaderInput } from "@/features/purchase/schemas/receiving-schema";
-import { getPurchaseItemsStore } from "@/stores/purchase-items-store";
+import { getPurchaseItemsStore, type SavedHeaderData } from "@/stores/purchase-items-store";
 import type { Receiving, PurchaseOrder, PurchaseOrderItem } from "@/features/purchase/types";
 import { useAllSuppliers } from "@/features/master/suppliers/api/suppliers-api";
 import { useSupplierSelectConfig } from "@/features/master/suppliers/hooks/use-supplier-select";
@@ -82,6 +82,18 @@ export function useReceivingHeaderForm({
         label: s.nama,
     }));
 
+    if (poData?.supplier_uid && poData.supplier) {
+        const hasPoSupplier = supplierOptions.some(
+            (opt) => opt.value === String(poData.supplier_uid)
+        );
+        if (!hasPoSupplier) {
+            supplierOptions.push({
+                value: String(poData.supplier_uid),
+                label: poData.supplier.nama,
+            });
+        }
+    }
+
     const poOptions = [
         { value: "", label: "-- Tanpa PO (Pembelian Langsung) --", description: "" },
         ...(outstandingPosData?.data || []).map((po: PurchaseOrder) => ({
@@ -91,20 +103,45 @@ export function useReceivingHeaderForm({
         })),
     ];
 
-    if (currentReceiving?.purchase_order_uid) {
-        const hasCurrentPo = (outstandingPosData?.data || []).some(
-            (po: PurchaseOrder) => po.uid === currentReceiving.purchase_order_uid
-        );
-        if (!hasCurrentPo) {
-            poOptions.push({
-                value: String(currentReceiving.purchase_order_uid),
-                label: `PO Terkait (ID: ${currentReceiving.purchase_order_uid.substring(0, 8)})`,
-                description: "",
-            });
+    const activePoUid = currentReceiving?.purchase_order_uid || poId;
+    if (activePoUid) {
+        const activePoUidStr = String(activePoUid);
+        const hasActivePo = poOptions.some((opt) => opt.value === activePoUidStr);
+        if (!hasActivePo) {
+            if (poData && String(poData.uid) === activePoUidStr) {
+                poOptions.push({
+                    value: String(poData.uid),
+                    label: `${poData.nomor_po} - ${poData.supplier?.nama || poData.supplier_name || "Tanpa Supplier"}`,
+                    description: `Estimasi: ${formatRupiah(poData.nilai_estimasi || 0)}`,
+                });
+            } else {
+                poOptions.push({
+                    value: activePoUidStr,
+                    label: `PO Terkait (ID: ${activePoUidStr.substring(0, 8)})`,
+                    description: "",
+                });
+            }
         }
     }
 
     const hasInitializedRef = useRef(false);
+    const prevHeaderDataRef = useRef<SavedHeaderData | null>(null);
+
+    const resetHeaderToEmpty = useCallback(() => {
+        resetHeader({
+            purchase_order_uid: null,
+            supplier_uid: null,
+            nomor_faktur: "",
+            nilai_faktur: 0,
+            tanggal_terima: todayStr(),
+            status_pembayaran: PAYMENT_STATUS.PENDING,
+            metode_transaksi: "credit",
+            cash_account_uid: null,
+            nominal_bayar: 0,
+            catatan: "",
+        });
+        hasInitializedRef.current = false;
+    }, [resetHeader]);
 
     // Build PO sisa reference map for validation
     const poRemainingMap = useRef<Record<string, { sisa: number; nama: string }>>({});
@@ -113,7 +150,7 @@ export function useReceivingHeaderForm({
             const map: Record<string, { sisa: number; nama: string }> = {};
             poData.items.forEach((item: PurchaseOrderItem) => {
                 map[String(item.product_uid)] = {
-                    sisa: Math.max(0, Number(item.kuantitas) - Number(item.kuantitas_diterima)),
+                    sisa: Math.max(0, Number(item.kuantitas ?? 0) - Number(item.kuantitas_diterima ?? 0)),
                     nama: item.product?.nama || "Produk",
                 };
             });
@@ -123,24 +160,18 @@ export function useReceivingHeaderForm({
 
     // ─── Header Form Sync Effects ─────────────────────────────────────────────
     
-    // 1. Detect when headerData is cleared externally (e.g. via reset/clearAll)
+    // 1. Detect when headerData is cleared externally after active session initialization
     useEffect(() => {
-        if (isCurrentNew && headerData === null) {
-            resetHeader({
-                purchase_order_uid: null,
-                supplier_uid: null,
-                nomor_faktur: "",
-                nilai_faktur: 0,
-                tanggal_terima: todayStr(),
-                status_pembayaran: PAYMENT_STATUS.PENDING,
-                metode_transaksi: "credit",
-                cash_account_uid: null,
-                nominal_bayar: 0,
-                catatan: "",
-            });
-            hasInitializedRef.current = false;
+        if (
+            isCurrentNew &&
+            prevHeaderDataRef.current !== null &&
+            headerData === null &&
+            hasInitializedRef.current
+        ) {
+            resetHeaderToEmpty();
         }
-    }, [isCurrentNew, headerData, resetHeader]);
+        prevHeaderDataRef.current = headerData;
+    }, [isCurrentNew, headerData, resetHeaderToEmpty]);
 
     // 2. Save to Zustand store on any change to form values (only when new)
     const watchedHeaderValues = useWatch({ control: headerForm.control });
@@ -164,7 +195,13 @@ export function useReceivingHeaderForm({
 
     // 3. Load initial defaults from Zustand store (if they exist) when creating a new Receiving
     useEffect(() => {
-        if (isCurrentNew && headerData && !hasInitializedRef.current) {
+        if (
+            isCurrentNew &&
+            !urlPoUid &&
+            headerData &&
+            store.getState().headerData &&
+            !hasInitializedRef.current
+        ) {
             hasInitializedRef.current = true;
             resetHeader({
                 purchase_order_uid: headerData.purchase_order_uid ? String(headerData.purchase_order_uid) : null,
@@ -179,7 +216,7 @@ export function useReceivingHeaderForm({
                 catatan: headerData.catatan || "",
             });
         }
-    }, [isCurrentNew, headerData, resetHeader]);
+    }, [isCurrentNew, urlPoUid, headerData, store, resetHeader]);
 
     // 4. Handle pre-fill from URL query param ?po_uid=...
     useEffect(() => {
@@ -244,5 +281,6 @@ export function useReceivingHeaderForm({
         poId,
         poData,
         poRemainingMap,
+        resetHeaderToEmpty,
     };
 }

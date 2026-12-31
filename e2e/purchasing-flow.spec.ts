@@ -45,10 +45,11 @@ test.describe("Wave 4 — Purchasing End-to-End Flows", () => {
         await expect(page.getByRole("dialog")).toBeVisible({ timeout: 10000 });
         await page.getByRole("button", { name: "Ya, Proses" }).click();
 
-        await page.waitForURL("**/admin/purchase/order", { timeout: 20000 });
+        await page.waitForURL(/\/admin\/purchase\/order\/(?!new$)[^/]+$/, { timeout: 20000 });
         await expect(page.getByText("PO-202612-011")).toBeVisible({ timeout: 15000 });
 
-        // Cancel newly created PO
+        // Return to list to cancel newly created PO
+        await page.goto("/admin/purchase/order", { waitUntil: "networkidle" });
         const row = page.locator("tr").filter({ hasText: "PO-202612-011" }).first();
         await expect(row).toBeVisible({ timeout: 10000 });
         const cancelBtn = row.locator("button").last();

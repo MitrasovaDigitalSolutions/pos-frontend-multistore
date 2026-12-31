@@ -10,6 +10,7 @@ import { IconPlus, IconAward } from "@tabler/icons-react";
 import type { Member } from "../types";
 import { DataTable } from "@/components/ui/data-table";
 import { DataTableActionButton } from "@/components/ui/data-table-actions";
+import { TruncatedText } from "@/components/ui/truncated-text";
 import { useDeleteMember } from "../api/members-api";
 import { toast } from "sonner";
 import { useSettingsStore } from "@/stores/settings-store";
@@ -119,9 +120,10 @@ export function MemberList({
                     accessorKey: "nama",
                     header: "Nama Member",
                     cell: ({ row }) => (
-                        <span className="font-bold text-slate-900 text-xs">
-                            {row.original.nama}
-                        </span>
+                        <TruncatedText
+                            text={row.original.nama}
+                            className="font-bold text-slate-900 text-xs"
+                        />
                     ),
                     size: 220,
                 },
@@ -139,9 +141,10 @@ export function MemberList({
                     accessorKey: "email",
                     header: "Email",
                     cell: ({ row }) => (
-                        <span className="text-slate-500 text-xs">
-                            {row.original.email || "-"}
-                        </span>
+                        <TruncatedText
+                            text={row.original.email}
+                            className="text-slate-500 text-xs"
+                        />
                     ),
                     size: 200,
                 },

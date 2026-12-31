@@ -107,6 +107,8 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
       items: [],
     },
   });
+  const { getValues: getReceiveFormValues, reset: resetReceiveForm } = formMethods;
+  const lastItemsSignatureRef = useRef<string>("");
 
   const [confirmFinalizeOpen, setConfirmFinalizeOpen] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
@@ -119,6 +121,7 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
 
   useEffect(() => {
     initialOrderRef.current = [];
+    lastItemsSignatureRef.current = "";
   }, [uid]);
 
   useEffect(() => {
@@ -143,14 +146,34 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
 
   useEffect(() => {
     if (items && items.length > 0) {
-      const rawValues = formMethods.getValues("items");
+      const signature = items
+        .map((item) =>
+          [
+            item.uid,
+            item.status ?? "",
+            item.kuantitas ?? "",
+            item.kuantitas_diterima ?? "",
+            item.validated_at ?? "",
+            item.kuantitas_return ?? "",
+            item.kuantitas_koreksi ?? "",
+            item.keterangan ?? "",
+          ].join(":")
+        )
+        .join("|");
+
+      if (signature === lastItemsSignatureRef.current) {
+        return;
+      }
+      lastItemsSignatureRef.current = signature;
+
+      const rawValues = getReceiveFormValues("items");
       const currentValues = Array.isArray(rawValues) ? rawValues : [];
       const validEntries = currentValues
         .filter((v): v is NonNullable<typeof v> => Boolean(v && typeof v === "object" && v.product_uid))
         .map((v) => [v.product_uid, v] as const);
       const currentMap = new Map(validEntries);
 
-      formMethods.reset({
+      resetReceiveForm({
         items: items.map((item) => {
           const draft = currentMap.get(item.product_uid);
           const isPending = item.status === null || item.status === undefined;
@@ -193,7 +216,7 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
         }),
       });
     }
-  }, [items, formMethods]);
+  }, [items, getReceiveFormValues, resetReceiveForm]);
 
   const handleReceiveItemSubmit = async (
     item: StockTransferItem,
@@ -312,31 +335,31 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 animate-pulse">
+      <div className="space-y-4 sm:space-y-5 max-w-7xl mx-auto pb-28 sm:pb-8 animate-pulse">
         {/* Header Bar Skeleton */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Skeleton className="h-9 w-9 rounded-xl" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-9 w-9 rounded-xl shrink-0" />
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Skeleton className="h-6 w-48 rounded-lg" />
                 <Skeleton className="h-5 w-20 rounded-md" />
               </div>
-              <Skeleton className="h-3 w-64 rounded-md" />
+              <Skeleton className="hidden sm:block h-3 w-64 rounded-md" />
             </div>
           </div>
           <div className="flex gap-2">
-            <Skeleton className="h-9 w-32 rounded-xl" />
-            <Skeleton className="h-9 w-36 rounded-xl" />
+            <Skeleton className="h-10 sm:h-9 w-32 rounded-xl" />
+            <Skeleton className="h-10 sm:h-9 w-36 rounded-xl" />
           </div>
         </div>
 
         {/* Stepper Bar Skeleton */}
-        <div className="bg-white border border-slate-100 rounded-2xl p-4 shadow-2xs">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {Array.from({ length: 4 }).map((_, i) => (
+        <div className="bg-white border border-slate-100 rounded-2xl p-3.5 sm:p-4 shadow-2xs">
+          <div className="grid grid-cols-3 gap-2.5">
+            {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                <Skeleton className="w-7 h-7 rounded-lg shrink-0" />
+                <Skeleton className="w-7 h-7 rounded-full shrink-0" />
                 <div className="space-y-1.5 flex-1">
                   <Skeleton className="h-2.5 w-16 rounded-md" />
                   <Skeleton className="h-2 w-10 rounded-md" />
@@ -347,7 +370,7 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
         </div>
 
         {/* Main Grid Content Skeleton */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
           {/* Left Column: Product Table Skeleton */}
           <div className="lg:col-span-8 bg-white border border-slate-100 rounded-2xl shadow-2xs p-6 space-y-4">
             <div className="flex justify-between items-center pb-3 border-b border-slate-50">
@@ -443,7 +466,7 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
 
   return (
     <FormProvider {...formMethods}>
-      <div className="space-y-6 max-w-6xl mx-auto">
+      <div className="space-y-4 sm:space-y-5 max-w-7xl mx-auto pb-28 sm:pb-8">
         {/* Header Bar */}
         <div id="transfer-detail-header">
           <TransferDetailHeader
@@ -465,7 +488,7 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
         </div>
 
         {/* Main Grid Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
           {/* Left Column: Interactive Product Table */}
           <div className="lg:col-span-8">
             <TransferDetailItemsTable
@@ -526,12 +549,12 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
                 className="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white"
               />
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setCancelModalOpen(false)}
-                className="h-8 text-xs rounded-xl"
+                className="h-10 sm:h-9 w-full sm:w-auto text-xs rounded-xl"
               >
                 Batal
               </Button>
@@ -539,7 +562,7 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
                 type="button"
                 onClick={handleCancelSubmit}
                 isLoading={cancel.isPending}
-                className="h-8 text-xs rounded-xl bg-rose-600 hover:bg-rose-700 text-white"
+                className="h-10 sm:h-9 w-full sm:w-auto text-xs rounded-xl bg-rose-600 hover:bg-rose-700 text-white"
               >
                 Ya, Batalkan Transfer
               </AppButton>

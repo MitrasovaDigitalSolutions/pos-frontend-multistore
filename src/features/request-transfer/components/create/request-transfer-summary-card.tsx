@@ -2,6 +2,8 @@
 
 import { IconCheck, IconInfoCircle, IconSend, IconX } from "@tabler/icons-react";
 import { AppButton } from "@/components/shared/app-button";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { TruncatedText } from "@/components/ui/truncated-text";
 
 interface RequestTransferSummaryCardProps {
   storeName?: string;
@@ -28,40 +30,47 @@ export function RequestTransferSummaryCard({
   const isItemsValid = totalJenis > 0 && totalQty > 0;
 
   return (
-    <div id="req-summary-card" className="bg-white border border-slate-100 rounded-2xl shadow-2xs p-4 sm:p-5 space-y-4 lg:sticky lg:top-20">
-      <h3 className="font-bold text-sm text-slate-900 border-b border-slate-50 pb-2.5">
-        Ringkasan Request Transfer
-      </h3>
+    <TooltipProvider delayDuration={250}>
+      <div id="req-summary-card" className="bg-white border border-slate-100 rounded-2xl shadow-2xs p-4 sm:p-5 space-y-4 lg:sticky lg:top-20">
+        <h3 className="font-bold text-sm text-slate-900 border-b border-slate-50 pb-2.5">
+          Ringkasan Request Transfer
+        </h3>
 
-      {/* Summary Stats */}
-      <div className="space-y-2.5 text-xs">
-        <div className="flex justify-between items-center text-slate-600">
-          <span>Tujuan Request:</span>
-          <span className={`font-bold ${isStoreValid ? "text-slate-900" : "text-amber-600 italic"}`}>
-            {storeName || "Belum dipilih"}
-          </span>
+        {/* Summary Stats */}
+        <div className="space-y-2.5 text-xs">
+          <div className="flex justify-between items-center gap-3 text-slate-600 min-w-0">
+            <span className="shrink-0">Tujuan Request:</span>
+            <TruncatedText
+              text={storeName || "Belum dipilih"}
+              align="end"
+              className={`text-right ${isStoreValid ? "font-bold text-slate-900" : "font-bold text-amber-600 italic"}`}
+            />
+          </div>
+          <div className="flex justify-between items-center gap-3 text-slate-600 min-w-0">
+            <span className="shrink-0">Supplier:</span>
+            <TruncatedText
+              text={supplierName || "Tanpa supplier"}
+              align="end"
+              className="font-semibold text-slate-700 text-right"
+            />
+          </div>
+          <div className="flex justify-between items-center gap-3 text-slate-600 min-w-0">
+            <span className="shrink-0">Katalog Sales:</span>
+            <TruncatedText
+              text={catalogName || "Tanpa katalog"}
+              align="end"
+              className="font-semibold text-slate-700 text-right"
+            />
+          </div>
+          <div className="flex justify-between items-center gap-3 text-slate-600 pt-2 border-t border-slate-100">
+            <span className="shrink-0">Jenis Barang:</span>
+            <span className="font-bold text-slate-900 shrink-0">{totalJenis} SKU</span>
+          </div>
+          <div className="flex justify-between items-center gap-3 text-slate-600">
+            <span className="shrink-0">Total Kuantitas:</span>
+            <span className="font-black text-slate-900 text-sm shrink-0">{totalQty} unit</span>
+          </div>
         </div>
-        <div className="flex justify-between items-center text-slate-600">
-          <span>Supplier:</span>
-          <span className="font-semibold text-slate-700">
-            {supplierName || "Tanpa supplier"}
-          </span>
-        </div>
-        <div className="flex justify-between items-center text-slate-600">
-          <span>Katalog Sales:</span>
-          <span className="font-semibold text-slate-700">
-            {catalogName || "Tanpa katalog"}
-          </span>
-        </div>
-        <div className="flex justify-between items-center text-slate-600 pt-2 border-t border-slate-100">
-          <span>Jenis Barang:</span>
-          <span className="font-bold text-slate-900">{totalJenis} SKU</span>
-        </div>
-        <div className="flex justify-between items-center text-slate-600">
-          <span>Total Kuantitas:</span>
-          <span className="font-black text-slate-900 text-sm">{totalQty} unit</span>
-        </div>
-      </div>
 
       {/* Checklist validation */}
       <div className="bg-slate-50 border border-slate-100 rounded-xl p-3 space-y-2 text-[11px]">
@@ -116,5 +125,6 @@ export function RequestTransferSummaryCard({
         <span>{isPending ? "Mengirim..." : "Kirim Request Transfer"}</span>
       </AppButton>
     </div>
+    </TooltipProvider>
   );
 }

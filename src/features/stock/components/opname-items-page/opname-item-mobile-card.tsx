@@ -1,9 +1,17 @@
 "use client";
 
+import { memo, useState } from "react";
 import { AppButton } from "@/components/shared/app-button";
 import { CommandSelect, type CommandOption } from "@/components/ui/command-select";
 import type { OpnameItem } from "@/features/stock/types";
-import { IconBarcode, IconCategory, IconTag, IconTrash } from "@tabler/icons-react";
+import {
+  IconBarcode,
+  IconCategory,
+  IconChevronDown,
+  IconChevronUp,
+  IconTag,
+  IconTrash,
+} from "@tabler/icons-react";
 import { OpnameQtyInput } from "./opname-qty-input";
 
 interface OpnameItemMobileCardProps {
@@ -11,32 +19,45 @@ interface OpnameItemMobileCardProps {
   index: number;
   categoryOptions: CommandOption[];
   brandOptions: CommandOption[];
+  showClassification?: boolean;
   onUpdateQty: (itemUid: string, qty: number) => void;
   onUpdateField: (itemUid: string, field: "alasan" | "brand_uid" | "category_uid", value: string | null) => void;
   onRemoveItem: (itemUid: string) => void;
   onFocusBarcode?: () => void;
 }
 
-export function OpnameItemMobileCard({
+export const OpnameItemMobileCard = memo(function OpnameItemMobileCard({
   item,
   index,
   categoryOptions,
   brandOptions,
+  showClassification = false,
   onUpdateQty,
   onUpdateField,
   onRemoveItem,
   onFocusBarcode,
 }: OpnameItemMobileCardProps) {
+  const [isLocalOpen, setIsLocalOpen] = useState(false);
+  const isExpanded = Boolean(showClassification) || isLocalOpen;
+
   const stokFisik = Number(item.stok_fisik) || 0;
   const stokSistem = Number(item.stok_sistem) || 0;
   const diff = stokFisik - stokSistem;
   const productName = item.nama || item.product?.nama || "Produk";
   const barcode = item.barcode || item.product?.barcode || null;
 
+  const categoryLabel = item.category_uid
+    ? categoryOptions.find((opt) => opt.value === String(item.category_uid))?.label
+    : undefined;
+  const brandLabel = item.brand_uid
+    ? brandOptions.find((opt) => opt.value === String(item.brand_uid))?.label
+    : undefined;
+  const classificationPreview = [categoryLabel, brandLabel].filter(Boolean).join(" · ");
+
   return (
     <div
       id={`opname-card-${item.product_uid}`}
-      className="bg-white border border-slate-100 rounded-xl p-2.5 shadow-2xs space-y-2 transition-all"
+      className="bg-white border border-slate-200/80 rounded-xl p-2.5 shadow-2xs space-y-2 transition-all"
     >
       {/* ── Header: Number, Name, Barcode & Delete ── */}
       <div className="flex items-start justify-between gap-2">
@@ -76,7 +97,7 @@ export function OpnameItemMobileCard({
       </div>
 
       {/* ── Stock Controls: Stepper Fisik & Selisih ── */}
-      <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-50">
+      <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-50">
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-bold text-slate-500 uppercase">Fisik:</span>
           <OpnameQtyInput
@@ -105,42 +126,10 @@ export function OpnameItemMobileCard({
         </div>
       </div>
 
-      {/* ── Category & Brand Selectors ── */}
-      <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-50">
-        <div className="space-y-0.5">
-          <label className="text-[9.5px] font-bold text-slate-400 uppercase">Kategori</label>
-          <CommandSelect
-            options={categoryOptions}
-            value={item.category_uid || ""}
-            onChange={(val) => onUpdateField(item.uid, "category_uid", val || null)}
-            placeholder="Pilih Kategori"
-            searchPlaceholder="Cari kategori..."
-            emptyMessage="Tidak ditemukan"
-            size="sm"
-            leftIcon={<IconCategory size={11} className="text-slate-400" />}
-            className="h-6.5 text-[10.5px] bg-slate-50/50 border-slate-200"
-          />
-        </div>
-
-        <div className="space-y-0.5">
-          <label className="text-[9.5px] font-bold text-slate-400 uppercase">Brand</label>
-          <CommandSelect
-            options={brandOptions}
-            value={item.brand_uid || ""}
-            onChange={(val) => onUpdateField(item.uid, "brand_uid", val || null)}
-            placeholder="Pilih Brand"
-            searchPlaceholder="Cari brand..."
-            emptyMessage="Tidak ditemukan"
-            size="sm"
-            leftIcon={<IconTag size={11} className="text-slate-400" />}
-            className="h-6.5 text-[10.5px] bg-slate-50/50 border-slate-200"
-          />
-        </div>
-      </div>
-
-      {/* ── Alasan Selisih ── */}
-      <div className="pt-1 border-t border-slate-50">
+      {/* ── Alasan Selisih (placed right after counting controls) ── */}
+      <div className="pt-1.5 border-t border-slate-50">
         <input
+          key={`${item.uid}-${item.alasan ?? ""}`}
           type="text"
           defaultValue={item.alasan || ""}
           placeholder="Tulis alasan jika ada selisih..."
@@ -161,9 +150,68 @@ export function OpnameItemMobileCard({
               onFocusBarcode?.();
             }
           }}
-          className="h-6.5 w-full border border-slate-200 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/20 rounded-md text-[10.5px] px-2 outline-none bg-slate-50/50 focus:bg-white transition-all"
+          className="h-8 w-full border border-slate-200 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/20 rounded-lg text-[11px] px-2.5 outline-none bg-slate-50/50 focus:bg-white transition-all"
         />
+      </div>
+
+      {/* ── Collapsible Category & Brand Footer (optional, lightweight) ── */}
+      <div className="pt-1 border-t border-slate-50">
+        <button
+          type="button"
+          onClick={() => setIsLocalOpen((prev) => !prev)}
+          aria-expanded={isExpanded}
+          className="w-full min-h-[32px] flex items-center justify-between gap-2 px-1.5 rounded-lg text-[11px] text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-1.5 min-w-0">
+            <IconCategory size={12} className="text-slate-400 shrink-0" />
+            <span className="font-semibold shrink-0">Kategori &amp; Brand</span>
+            {classificationPreview && !isExpanded && (
+              <span className="text-[10px] text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded truncate">
+                {classificationPreview}
+              </span>
+            )}
+          </span>
+          {isExpanded ? (
+            <IconChevronUp size={13} className="text-slate-400 shrink-0" />
+          ) : (
+            <IconChevronDown size={13} className="text-slate-400 shrink-0" />
+          )}
+        </button>
+
+        {isExpanded && (
+          <div className="grid grid-cols-2 gap-2 pt-2">
+            <div className="space-y-0.5">
+              <label className="text-[9.5px] font-bold text-slate-400 uppercase">Kategori</label>
+              <CommandSelect
+                options={categoryOptions}
+                value={item.category_uid || ""}
+                onChange={(val) => onUpdateField(item.uid, "category_uid", val || null)}
+                placeholder="Pilih Kategori"
+                searchPlaceholder="Cari kategori..."
+                emptyMessage="Tidak ditemukan"
+                size="sm"
+                leftIcon={<IconCategory size={11} className="text-slate-400" />}
+                className="h-8 text-[11px] bg-slate-50/50 border-slate-200"
+              />
+            </div>
+
+            <div className="space-y-0.5">
+              <label className="text-[9.5px] font-bold text-slate-400 uppercase">Brand</label>
+              <CommandSelect
+                options={brandOptions}
+                value={item.brand_uid || ""}
+                onChange={(val) => onUpdateField(item.uid, "brand_uid", val || null)}
+                placeholder="Pilih Brand"
+                searchPlaceholder="Cari brand..."
+                emptyMessage="Tidak ditemukan"
+                size="sm"
+                leftIcon={<IconTag size={11} className="text-slate-400" />}
+                className="h-8 text-[11px] bg-slate-50/50 border-slate-200"
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
-}
+});

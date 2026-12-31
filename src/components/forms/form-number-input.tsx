@@ -2,10 +2,11 @@
 
 import { NumberInput } from "@/components/ui/number-input";
 import { cn } from "@/lib/utils";
-import React from "react";
+import React, { useCallback, useLayoutEffect, useRef } from "react";
 import {
     Controller,
     useFormContext,
+    type ControllerRenderProps,
     type FieldPath,
     type FieldValues,
     type FieldError,
@@ -29,6 +30,89 @@ function setRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
     } else if (ref && typeof ref === "object" && "current" in ref) {
         (ref as React.MutableRefObject<T | null>).current = value;
     }
+}
+
+interface ControlledNumberInputProps<T extends FieldValues> extends Omit<
+    FormNumberInputProps<T>,
+    "helperText" | "label"
+> {
+    field: ControllerRenderProps<T, FieldPath<T>>;
+    error?: FieldError;
+    label?: React.ReactNode;
+    helperText?: React.ReactNode;
+}
+
+function ControlledNumberInput<T extends FieldValues>({
+    field: { onChange, value, ref: fieldRef },
+    name,
+    label,
+    helperText,
+    className,
+    disabled,
+    onValueChange,
+    onBlur,
+    inputRef,
+    id: propId,
+    error,
+    ...restProps
+}: ControlledNumberInputProps<T>) {
+    const inputRefRef = useRef<React.Ref<HTMLInputElement> | undefined>(inputRef);
+    const nodeRef = useRef<HTMLInputElement | null>(null);
+
+    useLayoutEffect(() => {
+        inputRefRef.current = inputRef;
+        setRef(inputRef, nodeRef.current);
+    }, [inputRef]);
+
+    const handleRef = useCallback(
+        (node: HTMLInputElement | null) => {
+            nodeRef.current = node;
+            fieldRef(node);
+            setRef(inputRefRef.current, node);
+        },
+        [fieldRef]
+    );
+
+    return (
+        <div className="space-y-1.5">
+            {label && (
+                <label
+                    htmlFor={propId ?? name}
+                    className="text-[10px] font-bold text-slate-500 uppercase tracking-wider"
+                >
+                    {label}
+                </label>
+            )}
+            <NumberInput
+                id={propId ?? name}
+                ref={handleRef}
+                value={value}
+                onChange={(val) => {
+                    onChange(val);
+                    onValueChange?.(val);
+                }}
+                onBlur={onBlur}
+                disabled={disabled}
+                className={cn(
+                    "h-10 text-xs border-slate-200 focus-visible:ring-emerald-600 rounded-xl disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-200",
+                    error && "border-rose-400 focus-visible:ring-rose-500",
+                    className,
+                )}
+                aria-invalid={!!error}
+                {...restProps}
+            />
+            {helperText && !error && (
+                <div className="mt-0.5">
+                    {helperText}
+                </div>
+            )}
+            {error && (
+                <p className="text-[10px] text-rose-500 font-medium">
+                    {error.message as string}
+                </p>
+            )}
+        </div>
+    );
 }
 
 export function FormNumberInput<T extends FieldValues>({
@@ -66,60 +150,25 @@ export function FormNumberInput<T extends FieldValues>({
 
     const error = getNestedValue(errors, name);
 
-    const handleRef = React.useCallback(
-        (node: HTMLInputElement | null, fieldRef: (instance: HTMLInputElement | null) => void) => {
-            fieldRef(node);
-            setRef(inputRef, node);
-        },
-        [inputRef]
-    );
-
     return (
         <Controller
             control={control}
             name={name}
-            render={({ field: { onChange, value, ref } }) => {
-                return (
-                    <div className="space-y-1.5">
-                        {label && (
-                            <label
-                                htmlFor={name}
-                                className="text-[10px] font-bold text-slate-500 uppercase tracking-wider"
-                            >
-                                {label}
-                            </label>
-                        )}
-                        <NumberInput
-                            id={name}
-                            ref={(node) => handleRef(node, ref)}
-                            value={value}
-                            onChange={(val) => {
-                                onChange(val);
-                                onValueChange?.(val);
-                            }}
-                            onBlur={onBlur}
-                            disabled={disabled}
-                            className={cn(
-                                "h-10 text-xs border-slate-200 focus-visible:ring-emerald-600 rounded-xl disabled:bg-slate-50 disabled:text-slate-400 disabled:border-slate-200",
-                                error && "border-rose-400 focus-visible:ring-rose-500",
-                                className,
-                            )}
-                            aria-invalid={!!error}
-                            {...props}
-                        />
-                        {helperText && !error && (
-                            <div className="mt-0.5">
-                                {helperText}
-                            </div>
-                        )}
-                        {error && (
-                            <p className="text-[10px] text-rose-500 font-medium">
-                                {error.message as string}
-                            </p>
-                        )}
-                    </div>
-                );
-            }}
+            render={({ field }) => (
+                <ControlledNumberInput<T>
+                    field={field}
+                    name={name}
+                    label={label}
+                    helperText={helperText}
+                    className={className}
+                    disabled={disabled}
+                    onValueChange={onValueChange}
+                    onBlur={onBlur}
+                    inputRef={inputRef}
+                    error={error}
+                    {...props}
+                />
+            )}
         />
     );
 }

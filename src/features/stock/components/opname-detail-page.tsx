@@ -4,40 +4,44 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TruncatedText } from "@/components/ui/truncated-text";
+import { hasPermission, hasRole } from "@/constants/roles";
 import { ROUTES } from "@/constants/routes";
 import { OPNAME_STATUS, OPNAME_STATUS_CLASSES, OPNAME_STATUS_LABELS } from "@/constants/stock";
-import { useSession } from "next-auth/react";
-import { hasPermission, hasRole } from "@/constants/roles";
-import { useBranchPolicy } from "@/hooks/use-branch-policy";
+import { useBrands } from "@/features/master/brands/api/brands-api";
+import { useCategories } from "@/features/master/categories/api/categories-api";
 import { useAppRouter } from "@/hooks/use-app-router";
+import { useBranchPolicy } from "@/hooks/use-branch-policy";
+import { useDebounce } from "@/hooks/use-debounce";
 import { formatToReadableDateTime } from "@/lib/date-utils";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import {
     IconArrowLeft,
     IconBarcode,
+    IconCategory,
     IconCheck,
-    IconClipboard,
-    IconClock,
     IconEdit,
     IconFileDescription,
-    IconMinus,
-    IconPlus,
+    IconSearch,
+    IconX,
 } from "@tabler/icons-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ColumnDef } from "@tanstack/react-table";
-import { useEffect, useMemo, useState } from "react";
-import { useBrands } from "@/features/master/brands/api/brands-api";
-import { useCategories } from "@/features/master/categories/api/categories-api";
+import type { ColumnDef } from "@tanstack/react-table";
+import { useSession } from "next-auth/react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
     useActivityLogs,
     useFinalizeOpname,
     useOpnameDetail,
     useOpnameItems,
-    useOpnameProgress,
 } from "../api/stock-api";
 import type { OpnameItem } from "../types";
+import { OpnameDetailItemCard } from "./opname-detail/opname-detail-item-card";
+import { OpnameDetailSidebar } from "./opname-detail/opname-detail-sidebar";
+import { OpnameProgressCard } from "./opname-detail/opname-progress-card";
+import { OpnameStatsCards } from "./opname-items-page/opname-stats-cards";
 
 interface OpnameDetailPageProps {
     opnameId: string;
@@ -45,36 +49,34 @@ interface OpnameDetailPageProps {
 
 function OpnameDetailSkeleton() {
     return (
-        <div className="space-y-4 animate-pulse">
-            {/* Header Area */}
+        <div className="space-y-3.5 sm:space-y-4 max-w-7xl mx-auto pb-28 sm:pb-8 animate-pulse">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
                 <div className="flex items-center gap-3">
-                    <Skeleton className="h-8 w-8 rounded-xl" />
+                    <Skeleton className="h-9 w-9 rounded-xl shrink-0" />
                     <div className="space-y-1.5">
-                        <Skeleton className="h-4.5 w-64" />
+                        <Skeleton className="h-4.5 w-56" />
                         <Skeleton className="h-3 w-40" />
                     </div>
                 </div>
-                <div className="flex gap-2">
-                    <Skeleton className="h-8 w-36 rounded-xl" />
-                    <Skeleton className="h-8 w-40 rounded-xl" />
+                <div className="grid grid-cols-2 sm:flex gap-2 w-full sm:w-auto">
+                    <Skeleton className="h-10 sm:h-9 w-full sm:w-28 rounded-xl" />
+                    <Skeleton className="h-10 sm:h-9 w-full sm:w-28 rounded-xl" />
                 </div>
             </div>
 
-            {/* KPI Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {Array.from({ length: 4 }).map((_, idx) => (
-                    <Skeleton key={idx} className="h-16 rounded-xl" />
+                    <Skeleton key={idx} className="h-14 rounded-xl" />
                 ))}
             </div>
 
-            {/* Core Interaction Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-start">
                 <div className="lg:col-span-8">
-                    <Skeleton className="h-96 rounded-xl" />
+                    <Skeleton className="h-96 rounded-2xl" />
                 </div>
-                <div className="lg:col-span-4">
-                    <Skeleton className="h-96 rounded-xl" />
+                <div className="lg:col-span-4 space-y-3.5">
+                    <Skeleton className="h-36 rounded-2xl" />
+                    <Skeleton className="h-64 rounded-2xl" />
                 </div>
             </div>
         </div>
@@ -94,8 +96,12 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
     const canMutateOpname = hasManageInventory && canStockOpname;
 
     const [itemsPage, setItemsPage] = useState(1);
+    const [perPage, setPerPage] = useState(25);
+    const [searchInput, setSearchInput] = useState("");
+    const debouncedSearch = useDebounce(searchInput.trim(), 300);
     const [sortBy, setSortBy] = useState<string | undefined>("nama");
     const [sortOrder, setSortOrder] = useState<"asc" | "desc" | undefined>("asc");
+    const [showClassification, setShowClassification] = useState(false);
     const [isConfirmFinalizeOpen, setIsConfirmFinalizeOpen] = useState(false);
 
     const { data: opname, isLoading: isDetailLoading, error } = useOpnameDetail(opnameId);
@@ -104,7 +110,8 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
         opnameId,
         {
             page: itemsPage,
-            per_page: 15,
+            per_page: perPage,
+            search: debouncedSearch || undefined,
             sort_by: sortBy,
             sort_order: sortOrder,
         }
@@ -151,8 +158,8 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
                 queryKey: queryKeys.inventory.opnames(),
             });
         } catch (err: unknown) {
-            const error = err as { message?: string };
-            toast.error(error.message || "Gagal memfinalisasi stock opname.");
+            const errObj = err as { message?: string };
+            toast.error(errObj.message || "Gagal memfinalisasi stock opname.");
         } finally {
             setIsConfirmFinalizeOpen(false);
         }
@@ -164,22 +171,23 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
     const positiveCount = summary?.positive_count ?? 0;
     const negativeCount = summary?.negative_count ?? 0;
 
-    const columns = useMemo<ColumnDef<OpnameItem>[]>(
-        () => [
+    const columns = useMemo<ColumnDef<OpnameItem>[]>(() => {
+        const coreColumns: ColumnDef<OpnameItem>[] = [
             {
                 accessorKey: "nama",
                 header: "Nama Produk",
                 enableSorting: true,
-                size: 260,
+                size: 240,
                 cell: ({ row }) => {
                     const item = row.original;
                     const name = item.nama || item.product?.nama || `Produk ID: ${item.product_uid}`;
                     const barcode = item.barcode || item.product?.barcode || null;
                     return (
-                        <div className="flex flex-col py-0.5 min-w-[170px] max-w-[260px] sm:max-w-[340px]">
-                            <span className="text-xs font-bold text-slate-900 leading-tight truncate block" title={name}>
-                                {name}
-                            </span>
+                        <div className="flex flex-col py-0.5 min-w-0 max-w-[240px]">
+                            <TruncatedText
+                                text={name}
+                                className="text-xs font-bold text-slate-900 leading-tight block"
+                            />
                             {barcode && (
                                 <span className="inline-flex items-center gap-0.5 font-mono text-[9.5px] text-slate-400 bg-slate-50 px-1 py-0.2 rounded mt-0.5 w-fit">
                                     <IconBarcode size={11} className="opacity-70" />
@@ -191,51 +199,13 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
                 },
             },
             {
-                accessorKey: "category_name",
-                header: "Kategori",
-                enableSorting: false,
-                size: 130,
-                cell: ({ row }) => {
-                    const item = row.original;
-                    const catName =
-                        item.category_name ||
-                        (item.category_uid && categoryMap.get(String(item.category_uid))) ||
-                        item.category?.nama ||
-                        item.product?.category?.nama;
-                    return (
-                        <span className="text-xs text-slate-600 truncate block">
-                            {catName || "—"}
-                        </span>
-                    );
-                },
-            },
-            {
-                accessorKey: "brand_name",
-                header: "Brand",
-                enableSorting: false,
-                size: 120,
-                cell: ({ row }) => {
-                    const item = row.original;
-                    const brandName =
-                        item.brand_name ||
-                        (item.brand_uid && brandMap.get(String(item.brand_uid))) ||
-                        item.brand?.nama ||
-                        item.product?.brand?.nama;
-                    return (
-                        <span className="text-xs text-slate-600 truncate block">
-                            {brandName || "—"}
-                        </span>
-                    );
-                },
-            },
-            {
                 accessorKey: "stok_sistem",
                 header: "Stok Sistem",
                 enableSorting: true,
-                size: 100,
+                size: 104,
                 meta: {
                     headerClassName: "text-right",
-                    cellClassName: "text-right font-mono text-slate-500 text-xs",
+                    cellClassName: "text-right font-mono text-slate-500 text-xs whitespace-nowrap",
                 },
                 cell: ({ row }) => `${row.original.stok_sistem} pcs`,
             },
@@ -243,10 +213,10 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
                 accessorKey: "stok_fisik",
                 header: "Stok Fisik",
                 enableSorting: true,
-                size: 100,
+                size: 104,
                 meta: {
                     headerClassName: "text-right",
-                    cellClassName: "text-right font-mono text-slate-800 font-bold text-xs",
+                    cellClassName: "text-right font-mono text-slate-800 font-bold text-xs whitespace-nowrap",
                 },
                 cell: ({ row }) => `${row.original.stok_fisik} pcs`,
             },
@@ -254,22 +224,22 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
                 accessorKey: "selisih",
                 header: "Selisih",
                 enableSorting: true,
-                size: 95,
+                size: 98,
                 meta: {
                     headerClassName: "text-right",
-                    cellClassName: "text-right",
+                    cellClassName: "text-right whitespace-nowrap",
                 },
                 cell: ({ row }) => {
                     const diff = (Number(row.original.stok_fisik) || 0) - (Number(row.original.stok_sistem) || 0);
                     return (
                         <span
                             className={cn(
-                                "inline-block font-mono font-bold text-[11px] px-1.5 py-0.5 rounded-md",
+                                "inline-block font-mono font-bold text-[11px] px-1.5 py-0.5 rounded-md whitespace-nowrap",
                                 diff === 0
                                     ? "bg-slate-100 text-slate-500"
                                     : diff > 0
-                                    ? "bg-blue-50 text-blue-700 border border-blue-100"
-                                    : "bg-rose-50 text-rose-700 border border-rose-100"
+                                      ? "bg-blue-50 text-blue-700 border border-blue-100"
+                                      : "bg-rose-50 text-rose-700 border border-rose-100"
                             )}
                         >
                             {diff > 0 ? `+${diff}` : diff} pcs
@@ -281,15 +251,65 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
                 accessorKey: "alasan",
                 header: "Alasan Selisih",
                 enableSorting: false,
+                size: 165,
                 cell: ({ row }) => (
-                    <span className="text-xs text-slate-600 italic truncate block">
-                        {row.original.alasan || "—"}
-                    </span>
+                    <TruncatedText
+                        text={row.original.alasan || "—"}
+                        className="text-xs text-slate-600 italic block max-w-[165px]"
+                    />
                 ),
             },
-        ],
-        [brandMap, categoryMap]
-    );
+        ];
+
+        if (!showClassification) {
+            return coreColumns;
+        }
+
+        const classificationColumns: ColumnDef<OpnameItem>[] = [
+            {
+                accessorKey: "category_name",
+                header: "Kategori",
+                enableSorting: false,
+                size: 135,
+                cell: ({ row }) => {
+                    const item = row.original;
+                    const catName =
+                        item.category_name ||
+                        (item.category_uid && categoryMap.get(String(item.category_uid))) ||
+                        item.category?.nama ||
+                        item.product?.category?.nama;
+                    return (
+                        <TruncatedText
+                            text={catName || "—"}
+                            className="text-xs text-slate-600 block max-w-[135px]"
+                        />
+                    );
+                },
+            },
+            {
+                accessorKey: "brand_name",
+                header: "Brand",
+                enableSorting: false,
+                size: 130,
+                cell: ({ row }) => {
+                    const item = row.original;
+                    const brandName =
+                        item.brand_name ||
+                        (item.brand_uid && brandMap.get(String(item.brand_uid))) ||
+                        item.brand?.nama ||
+                        item.product?.brand?.nama;
+                    return (
+                        <TruncatedText
+                            text={brandName || "—"}
+                            className="text-xs text-slate-600 block max-w-[130px]"
+                        />
+                    );
+                },
+            },
+        ];
+
+        return [...coreColumns, ...classificationColumns];
+    }, [brandMap, categoryMap, showClassification]);
 
     if (isDetailLoading) {
         return <OpnameDetailSkeleton />;
@@ -312,176 +332,99 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
         );
     }
 
+    const itemsList = itemsData?.data || [];
+
     return (
-        <div className="space-y-3 sm:space-y-3.5 pb-12">
-            {/* Header Area */}
+        <div className="space-y-3.5 sm:space-y-4 max-w-7xl mx-auto pb-28 sm:pb-8">
+            {/* Compact Header Area */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-                <div className="flex items-center gap-3">
+                <div className="flex items-start sm:items-center gap-3 min-w-0">
                     <Button
                         type="button"
                         onClick={() => router.push(ROUTES.ADMIN_STOCK)}
                         variant="outline"
                         size="icon"
-                        className="h-8 w-8 rounded-xl border-slate-200 text-slate-500 hover:text-slate-900 bg-white cursor-pointer"
+                        className="h-9 w-9 shrink-0 rounded-xl border-slate-200 text-slate-500 hover:text-slate-900 bg-white cursor-pointer"
                         title="Kembali ke Daftar Stock"
                     >
                         <IconArrowLeft size={16} />
                     </Button>
-                    <div>
+                    <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                            <h2 className="text-xs sm:text-sm font-bold text-slate-900">
+                            <h2 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight truncate">
                                 Opname #{opname.nomor_opname}
                             </h2>
                             <span
                                 className={cn(
-                                    "px-2 py-0.5 rounded-full text-[9px] font-bold border",
+                                    "px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0",
                                     OPNAME_STATUS_CLASSES[opname.status] || "bg-amber-50 text-amber-700 border-amber-100"
                                 )}
                             >
                                 {OPNAME_STATUS_LABELS[opname.status]}
                             </span>
                         </div>
-                        <p className="text-[10.5px] text-slate-400 mt-0.5">
-                            ID: <span className="font-mono text-slate-500">{opname.uid}</span>
+                        <p className="text-[11px] text-slate-400 mt-0.5 truncate">
+                            {formatToReadableDateTime(opname.created_at)} · {opname.user?.name || "System"}
                         </p>
                     </div>
                 </div>
 
                 {opname.status === OPNAME_STATUS.DRAFT && canMutateOpname && (
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
                         <Button
                             onClick={() => router.push(`/admin/inventory/stock-opname/${opname.uid}/items`)}
                             variant="outline"
-                            className="border-slate-200 text-slate-700 hover:text-slate-900 bg-white font-bold text-xs h-8 px-3 rounded-xl flex items-center gap-1.5 cursor-pointer shrink-0"
+                            className="h-10 sm:h-9 w-full sm:w-auto justify-center border-slate-200 text-slate-700 hover:text-slate-900 hover:bg-slate-50 bg-white font-bold text-xs px-3 rounded-xl flex items-center gap-1.5 cursor-pointer"
                         >
                             <IconEdit size={14} />
-                            <span>Edit Koreksi Barang</span>
+                            <span>Edit Barang</span>
                         </Button>
                         <Button
                             onClick={() => setIsConfirmFinalizeOpen(true)}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-8 px-4 shadow-xs rounded-xl flex items-center gap-1.5 cursor-pointer shrink-0 border-none"
+                            className="h-10 sm:h-9 w-full sm:w-auto justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 shadow-xs rounded-xl flex items-center gap-1.5 cursor-pointer border-none"
                         >
                             <IconCheck size={14} />
-                            <span>Finalisasi & Update Stok</span>
+                            <span>Finalisasi</span>
                         </Button>
                     </div>
                 )}
             </div>
 
-            {/* KPI Summary Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {/* Total Scanned */}
-                <div className="bg-white border border-slate-100 rounded-xl p-2.5 shadow-2xs flex items-center justify-between">
-                    <div className="min-w-0">
-                        <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                            Total Dihitung
-                        </span>
-                        <p className="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">
-                            {totalCount.toLocaleString("id-ID")}{" "}
-                            <span className="text-[9.5px] font-medium text-slate-400">item</span>
-                        </p>
-                    </div>
-                    <div className="bg-slate-50 text-slate-500 p-1.5 rounded-lg shrink-0">
-                        <IconClipboard size={14} />
-                    </div>
-                </div>
-
-                {/* Sesuai Sistem */}
-                <div className="bg-white border border-slate-100 rounded-xl p-2.5 shadow-2xs flex items-center justify-between">
-                    <div className="min-w-0">
-                        <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                            Sesuai Sistem
-                        </span>
-                        <p className="text-xs sm:text-sm font-bold text-emerald-600 mt-0.5">
-                            {matchCount.toLocaleString("id-ID")}{" "}
-                            <span className="text-[9.5px] font-medium text-emerald-600/70">item</span>
-                        </p>
-                    </div>
-                    <div className="bg-emerald-50 text-emerald-600 p-1.5 rounded-lg shrink-0">
-                        <IconCheck size={14} />
-                    </div>
-                </div>
-
-                {/* Selisih Lebih (+) */}
-                <div className="bg-white border border-slate-100 rounded-xl p-2.5 shadow-2xs flex items-center justify-between">
-                    <div className="min-w-0">
-                        <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                            Selisih Lebih (+)
-                        </span>
-                        <p className="text-xs sm:text-sm font-bold text-blue-600 mt-0.5">
-                            {positiveCount.toLocaleString("id-ID")}{" "}
-                            <span className="text-[9.5px] font-medium text-blue-600/70">item</span>
-                        </p>
-                    </div>
-                    <div className="bg-blue-50 text-blue-600 p-1.5 rounded-lg shrink-0">
-                        <IconPlus size={14} />
-                    </div>
-                </div>
-
-                {/* Selisih Kurang (-) */}
-                <div className="bg-white border border-slate-100 rounded-xl p-2.5 shadow-2xs flex items-center justify-between">
-                    <div className="min-w-0">
-                        <span className="text-[9.5px] font-bold text-slate-400 uppercase tracking-wider block truncate">
-                            Selisih Kurang (-)
-                        </span>
-                        <p className="text-xs sm:text-sm font-bold text-rose-600 mt-0.5">
-                            {negativeCount.toLocaleString("id-ID")}{" "}
-                            <span className="text-[9.5px] font-medium text-rose-600/70">item</span>
-                        </p>
-                    </div>
-                    <div className="bg-rose-50 text-rose-600 p-1.5 rounded-lg shrink-0">
-                        <IconMinus size={14} />
-                    </div>
-                </div>
-            </div>
-
-            {/* Metadata Info & Notes Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="bg-white border border-slate-100 rounded-xl p-3 shadow-2xs space-y-2">
-                    <h3 className="text-xs font-bold text-slate-800 border-b border-slate-50 pb-1.5">
-                        Informasi Dokumen
-                    </h3>
-                    <div className="space-y-1.5 text-xs">
-                        <div className="flex justify-between">
-                            <span className="text-slate-400">Tanggal Dibuat</span>
-                            <span className="font-semibold text-slate-700">
-                                {formatToReadableDateTime(opname.created_at)}
-                            </span>
-                        </div>
-                        <div className="flex justify-between">
-                            <span className="text-slate-400">Dibuat Oleh</span>
-                            <span className="font-semibold text-slate-700">{opname.user?.name || "System"}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="bg-white border border-slate-100 rounded-xl p-3 shadow-2xs space-y-2">
-                    <h3 className="text-xs font-bold text-slate-800 border-b border-slate-50 pb-1.5">
-                        Catatan
-                    </h3>
-                    <p className="text-xs text-slate-600 italic leading-relaxed">
-                        {opname.catatan || "Tidak ada catatan."}
-                    </p>
-                </div>
-            </div>
+            {/* Reused Compact KPI Summary Cards */}
+            <OpnameStatsCards
+                totalCount={totalCount}
+                matchCount={matchCount}
+                positiveCount={positiveCount}
+                negativeCount={negativeCount}
+                isLoading={isItemsLoading}
+            />
 
             {/* Processing State Progress Card */}
             {opname.status === OPNAME_STATUS.PROCESSING && (
                 <OpnameProgressCard uid={opname.uid} />
             )}
 
-            {/* Core Interaction Grid */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-start">
+            {/* Core Interaction Grid: Table First, Info & Logs in Right Sidebar */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-4 items-start">
                 {/* Items Table (Col-8) */}
-                <div className="lg:col-span-8">
+                <div className="lg:col-span-8 min-w-0">
                     <DataTable
                         columns={columns}
-                        data={itemsData?.data || []}
+                        data={itemsList}
                         isLoading={isItemsLoading}
                         isFetching={isItemsFetching}
-                        emptyMessage="Tidak ada item tercatat."
+                        emptyMessage={
+                            debouncedSearch
+                                ? "Tidak ada barang yang cocok dengan pencarian."
+                                : "Tidak ada item tercatat."
+                        }
                         page={itemsPage}
+                        perPage={perPage}
                         onPageChange={setItemsPage}
+                        onPerPageChange={(nextPerPage) => {
+                            setPerPage(nextPerPage);
+                            setItemsPage(1);
+                        }}
                         meta={itemsData?.meta}
                         entityName="item"
                         sortBy={sortBy}
@@ -491,125 +434,102 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
                             setSortOrder(order);
                             setItemsPage(1);
                         }}
+                        virtualize={itemsList.length > 30}
+                        estimateRowHeight={52}
+                        maxHeight="62vh"
                         showViewToggle={true}
+                        gridClassName="grid-cols-1 sm:grid-cols-2 gap-2.5 p-2.5 sm:p-3"
                         extraToolbarActions={
-                            <div className="flex items-center gap-1.5">
-                                <IconFileDescription size={15} className="text-emerald-600" />
-                                <h3 className="text-xs font-bold text-slate-900">Daftar Koreksi Barang</h3>
-                                <span className="text-[10px] font-bold px-1.5 py-0.2 bg-slate-200/70 text-slate-700 rounded-full">
-                                    {totalCount.toLocaleString("id-ID")} Item
-                                </span>
+                            <div className="flex items-center gap-2 flex-wrap min-w-0">
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                    <IconFileDescription size={15} className="text-emerald-600 shrink-0" />
+                                    <h3 className="text-xs font-bold text-slate-900">Daftar Barang</h3>
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded-full">
+                                        {totalCount.toLocaleString("id-ID")}
+                                    </span>
+                                </div>
+
+                                <div className="relative w-40 sm:w-52">
+                                    <IconSearch
+                                        size={13}
+                                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                                    />
+                                    <input
+                                        type="text"
+                                        value={searchInput}
+                                        onChange={(e) => {
+                                            setSearchInput(e.target.value);
+                                            setItemsPage(1);
+                                        }}
+                                        placeholder="Cari barcode/nama..."
+                                        className="h-7.5 w-full pl-7.5 pr-6.5 rounded-lg border border-slate-200 bg-white text-[11px] text-slate-800 font-medium placeholder:text-slate-400 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600/20 transition-all"
+                                    />
+                                    {searchInput.trim().length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setSearchInput("");
+                                                setItemsPage(1);
+                                            }}
+                                            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 rounded hover:bg-slate-100 transition-colors cursor-pointer"
+                                            title="Hapus pencarian"
+                                        >
+                                            <IconX size={12} />
+                                        </button>
+                                    )}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowClassification((prev) => !prev)}
+                                    aria-pressed={showClassification}
+                                    className={cn(
+                                        "h-7.5 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
+                                        showClassification
+                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/70"
+                                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                                    )}
+                                    title="Tampilkan atau sembunyikan kolom Kategori & Brand"
+                                >
+                                    <IconCategory size={13} className="shrink-0" />
+                                    <span className="whitespace-nowrap">Kategori &amp; Brand</span>
+                                </button>
                             </div>
                         }
                         renderCardItem={(row) => {
                             const item = row.original;
-                            const name = item.nama || item.product?.nama || `Produk ID: ${item.product_uid}`;
-                            const barcode = item.barcode || item.product?.barcode || null;
-                            const diff = (Number(item.stok_fisik) || 0) - (Number(item.stok_sistem) || 0);
                             const catName =
                                 item.category_name ||
                                 (item.category_uid && categoryMap.get(String(item.category_uid))) ||
-                                item.category?.nama;
+                                item.category?.nama ||
+                                item.product?.category?.nama;
                             const brandName =
                                 item.brand_name ||
                                 (item.brand_uid && brandMap.get(String(item.brand_uid))) ||
-                                item.brand?.nama;
+                                item.brand?.nama ||
+                                item.product?.brand?.nama;
 
                             return (
-                                <div
+                                <OpnameDetailItemCard
                                     key={item.uid}
-                                    className="bg-white border border-slate-100 rounded-xl p-2.5 shadow-2xs space-y-2"
-                                >
-                                    <div className="flex items-start justify-between gap-1.5">
-                                        <div className="min-w-0">
-                                            <h4 className="text-xs font-bold text-slate-800 line-clamp-1 leading-snug">
-                                                {name}
-                                            </h4>
-                                            <div className="flex items-center gap-1.5 flex-wrap text-[10px] text-slate-400 font-medium mt-0.5">
-                                                {barcode && (
-                                                    <span className="font-mono flex items-center gap-0.5">
-                                                        <IconBarcode size={11} className="opacity-70" />
-                                                        {barcode}
-                                                    </span>
-                                                )}
-                                                {(catName || brandName) && (
-                                                    <span>• {catName || brandName}</span>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <span
-                                            className={cn(
-                                                "font-mono font-bold text-[11px] px-1.5 py-0.5 rounded-md shrink-0",
-                                                diff === 0
-                                                    ? "bg-slate-100 text-slate-500"
-                                                    : diff > 0
-                                                    ? "bg-blue-50 text-blue-700 border border-blue-100"
-                                                    : "bg-rose-50 text-rose-700 border border-rose-100"
-                                            )}
-                                        >
-                                            {diff > 0 ? `+${diff}` : diff}
-                                        </span>
-                                    </div>
-
-                                    <div className="flex items-center justify-between text-[11px] pt-1 border-t border-slate-50 font-mono">
-                                        <span className="text-slate-500">Sistem: {item.stok_sistem} pcs</span>
-                                        <span className="text-slate-800 font-bold">Fisik: {item.stok_fisik} pcs</span>
-                                    </div>
-
-                                    {item.alasan && (
-                                        <div className="text-[10px] text-slate-500 italic bg-slate-50 px-2 py-1 rounded">
-                                            Alasan: {item.alasan}
-                                        </div>
-                                    )}
-                                </div>
+                                    item={item}
+                                    index={row.index}
+                                    categoryName={catName || undefined}
+                                    brandName={brandName || undefined}
+                                    showClassification={showClassification}
+                                />
                             );
                         }}
                     />
                 </div>
 
-                {/* Activity Logs (Col-4) */}
-                <div className="lg:col-span-4 bg-white border border-slate-100 rounded-xl shadow-2xs p-3.5 space-y-3">
-                    <div className="flex items-center gap-1.5 pb-2 border-b border-slate-50">
-                        <IconClock size={15} className="text-emerald-600" />
-                        <h3 className="text-xs font-bold text-slate-900">Log Aktivitas</h3>
-                    </div>
-
-                    {isLogsLoading ? (
-                        <div className="space-y-3 py-1 pl-2">
-                            {Array.from({ length: 4 }).map((_, idx) => (
-                                <div key={idx} className="relative flex gap-2.5 pb-3 last:pb-0 border-l border-slate-100 pl-3">
-                                    <div className="absolute -left-1 top-1.5 w-2 h-2 bg-slate-200 rounded-full" />
-                                    <div className="space-y-1 w-full">
-                                        <Skeleton className="h-3 w-3/4" />
-                                        <Skeleton className="h-2.5 w-1/2" />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="space-y-3 pl-2 pr-1 py-1 max-h-96 overflow-y-auto scrollbar-thin">
-                            {logs.map((log) => (
-                                <div key={log.uid} className="relative flex gap-2.5 pb-3 last:pb-0 border-l border-slate-100 pl-3">
-                                    <div className="absolute -left-1 top-1 w-2 h-2 bg-emerald-500 rounded-full" />
-                                    <div className="space-y-0.5 text-xs min-w-0">
-                                        <p className="font-semibold text-slate-800 text-[11px] leading-tight">
-                                            {log.description}
-                                        </p>
-                                        <div className="flex flex-wrap gap-1.5 text-[9.5px] text-slate-400 font-mono">
-                                            <span>{formatToReadableDateTime(log.created_at)}</span>
-                                            <span>•</span>
-                                            <span>{log.user?.name || "System"}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                            {logs.length === 0 && (
-                                <p className="text-center py-6 text-slate-400 text-xs">
-                                    Belum ada log aktivitas tercatat.
-                                </p>
-                            )}
-                        </div>
-                    )}
+                {/* Right Sidebar: Metadata, Notes & Activity Logs (Col-4) */}
+                <div className="lg:col-span-4">
+                    <OpnameDetailSidebar
+                        opname={opname}
+                        logs={logs}
+                        isLogsLoading={isLogsLoading}
+                    />
                 </div>
             </div>
 
@@ -625,56 +545,6 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
                 onConfirm={handleFinalize}
                 isLoading={finalizeOpname.isPending}
             />
-        </div>
-    );
-}
-
-function OpnameProgressCard({ uid }: { uid: string }) {
-    const queryClient = useQueryClient();
-    const { data: progressData } = useOpnameProgress(uid);
-
-    useEffect(() => {
-        if (progressData?.status === "completed" || progressData?.status === "failed") {
-            queryClient.invalidateQueries({
-                queryKey: queryKeys.inventory.opnames(),
-            });
-            queryClient.invalidateQueries({
-                queryKey: queryKeys.inventory.opnameDetail(uid),
-            });
-            queryClient.invalidateQueries({
-                queryKey: queryKeys.products.all,
-            });
-        }
-    }, [progressData?.status, uid, queryClient]);
-
-    const percentage = progressData?.progress ?? 0;
-    const processed = progressData?.processed_items ?? 0;
-    const total = progressData?.total_items ?? 0;
-    const errMessage = progressData?.error_message;
-
-    return (
-        <div className="bg-blue-50/50 border border-blue-100 rounded-xl p-3.5 space-y-2.5 text-xs transition-all duration-300 shadow-2xs">
-            <div className="flex justify-between items-center font-bold text-blue-900">
-                <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-blue-600 animate-ping" />
-                    Memproses Koreksi Stok...
-                </span>
-                <span className="font-mono text-xs">{percentage}%</span>
-            </div>
-
-            <div className="w-full h-1.5 bg-blue-100 rounded-full overflow-hidden">
-                <div
-                    className="h-full bg-blue-600 transition-all duration-500 rounded-full"
-                    style={{ width: `${percentage}%` }}
-                />
-            </div>
-
-            <div className="flex justify-between items-center text-[10px] text-blue-600 font-medium">
-                <span>Item diproses: {processed} dari {total}</span>
-                {errMessage && (
-                    <span className="text-rose-600 font-bold bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-100">Error: {errMessage}</span>
-                )}
-            </div>
         </div>
     );
 }

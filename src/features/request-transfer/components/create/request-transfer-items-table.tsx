@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { IconMinus, IconPackage, IconPlus, IconScan, IconTrash } from "@tabler/icons-react";
 import { NumberInput } from "@/components/ui/number-input";
 import { BarcodeInput } from "@/components/shared/barcode-input";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { TruncatedText } from "@/components/ui/truncated-text";
 import type { Product } from "@/features/master/products/types";
 import type { RequestLineItem } from "../../schemas/request-transfer-schema";
 import { RequestTransferItemMobileCard } from "./request-transfer-item-mobile-card";
@@ -62,12 +64,10 @@ export function RequestTransferItemsTable({
           </div>
           <span>Daftar Barang Request</span>
         </h3>
-        {items.length > 0 ? (
+        {items.length > 0 && (
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/60">
             {items.length} Produk ({totalQty} unit)
           </span>
-        ) : (
-          <span className="text-[11px] text-slate-400 font-medium">Langkah 2 dari 2</span>
         )}
       </div>
 
@@ -112,28 +112,32 @@ export function RequestTransferItemsTable({
           </div>
 
           {/* ── Desktop Table View (≥ 768px) ── */}
-          <div className="hidden md:block border border-slate-100 rounded-xl overflow-x-auto shadow-2xs">
-            <table className="w-full text-xs text-left min-w-[380px]">
-              <thead className="bg-slate-50/80 border-b border-slate-100 font-bold text-slate-600">
-                <tr>
-                  <th className="px-3.5 py-2.5">Produk</th>
-                  <th className="px-3.5 py-2.5 text-center w-36">Kuantitas</th>
-                  <th className="px-3 py-2.5 text-center w-12">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 bg-white">
-                {items.map((item) => (
-                  <tr key={item.product_uid} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-3.5 py-2.5">
-                      <div className="flex flex-col gap-0.5">
-                        <span className="font-bold text-slate-900 text-xs">{item.nama}</span>
-                        {item.barcode && (
-                          <span className="font-mono text-[10px] text-slate-400">
-                            {item.barcode}
-                          </span>
-                        )}
-                      </div>
-                    </td>
+          <TooltipProvider delayDuration={250}>
+            <div className="hidden md:block border border-slate-100 rounded-xl overflow-x-auto shadow-2xs">
+              <table className="w-full table-fixed text-xs text-left min-w-[380px]">
+                <thead className="bg-slate-50/80 border-b border-slate-100 font-bold text-slate-600">
+                  <tr>
+                    <th className="px-3.5 py-2.5">Produk</th>
+                    <th className="px-3.5 py-2.5 text-center w-36">Kuantitas</th>
+                    <th className="px-3 py-2.5 text-center w-12">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {items.map((item) => (
+                    <tr key={item.product_uid} className="hover:bg-slate-50/50 transition-colors">
+                      <td className="px-3.5 py-2.5 overflow-hidden">
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                          <TruncatedText
+                            text={item.nama}
+                            className="font-bold text-slate-900 text-xs"
+                          />
+                          {item.barcode && (
+                            <span className="font-mono text-[10px] text-slate-400 truncate">
+                              {item.barcode}
+                            </span>
+                          )}
+                        </div>
+                      </td>
                     <td className="px-3.5 py-2.5">
                       <div className="flex items-center justify-center gap-1">
                         <button
@@ -187,6 +191,7 @@ export function RequestTransferItemsTable({
               </tbody>
             </table>
           </div>
+          </TooltipProvider>
         </div>
       ) : (
         <div id="req-items-table" className="p-7 text-center bg-slate-50/50 border border-dashed border-slate-200 rounded-xl space-y-2">

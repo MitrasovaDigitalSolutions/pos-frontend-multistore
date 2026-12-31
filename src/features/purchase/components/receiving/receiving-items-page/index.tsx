@@ -193,7 +193,7 @@ function ReceivingItemsContainer({
         handleFinalizeConfirm,
         handleFinalizeClose,
         handleAlertClose,
-        clearAll,
+        handleConfirmReset,
         handleUpdateItem,
         removeItem,
         suppliersLoading,
@@ -423,7 +423,7 @@ function ReceivingItemsContainer({
                     isResetDialogOpen={isResetDialogOpen}
                     setIsResetDialogOpen={setIsResetDialogOpen}
                     onResetConfirm={() => {
-                        clearAll();
+                        handleConfirmReset();
                         setIsResetDialogOpen(false);
                         toast.info("Seluruh data penerimaan lokal berhasil dikosongkan.");
                     }}

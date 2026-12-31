@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { IconPlus } from "@tabler/icons-react";
 import type { Supplier } from "../types";
 import { DataTable } from "@/components/ui/data-table";
+import { TruncatedText } from "@/components/ui/truncated-text";
 import { useDeleteSupplier } from "../api/suppliers-api";
 import { toast } from "sonner";
 
@@ -87,9 +88,10 @@ export function SupplierList({
                     accessorKey: "nama",
                     header: "Nama Supplier",
                     cell: ({ row }) => (
-                        <span className="font-bold text-slate-900 text-xs">
-                            {row.original.nama}
-                        </span>
+                        <TruncatedText
+                            text={row.original.nama}
+                            className="font-bold text-slate-900 text-xs"
+                        />
                     ),
                     size: 240,
                 },
@@ -107,9 +109,10 @@ export function SupplierList({
                     accessorKey: "email",
                     header: "Email",
                     cell: ({ row }) => (
-                        <span className="text-slate-600 text-xs">
-                            {row.original.email || "-"}
-                        </span>
+                        <TruncatedText
+                            text={row.original.email}
+                            className="text-slate-600 text-xs"
+                        />
                     ),
                     size: 240,
                 },
@@ -117,9 +120,10 @@ export function SupplierList({
                     accessorKey: "alamat",
                     header: "Alamat",
                     cell: ({ row }) => (
-                        <span className="text-slate-500 text-xs line-clamp-1">
-                            {row.original.alamat || "-"}
-                        </span>
+                        <TruncatedText
+                            text={row.original.alamat}
+                            className="text-slate-500 text-xs"
+                        />
                     ),
                     size: 320,
                 },

@@ -164,13 +164,19 @@ export function usePoFinalizer({
                     })),
                 };
 
-                await bulkCreatePO.mutateAsync(payload);
+                const createdRes = await bulkCreatePO.mutateAsync(payload);
+                const createdUid =
+                    createdRes && typeof createdRes === "object" && "data" in createdRes
+                        ? createdRes.data?.uid
+                        : (createdRes as unknown as { uid?: string } | undefined)?.uid;
 
                 toast.success("Purchase Order berhasil diproses & dikirim!");
                 setIsConfirmOpen(false);
                 clearAll();
                 clearPurchaseItemsStore("new", "po");
-                router.push("/admin/purchase/order");
+                router.push(
+                    createdUid ? `/admin/purchase/order/${createdUid}` : "/admin/purchase/order"
+                );
             } else {
                 // 1. Update draft header & items
                 await updateHeader.mutateAsync({
@@ -200,7 +206,7 @@ export function usePoFinalizer({
                 setIsConfirmOpen(false);
                 clearAll();
                 clearPurchaseItemsStore(currentId, "po");
-                router.push("/admin/purchase/order");
+                router.push(`/admin/purchase/order/${currentId}`);
             }
         } catch (err: unknown) {
             const errorObj = err as { message?: string };
