@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { db } from "@/lib/db";
 import type { OfflineTransactionRecord, OfflineDebtPaymentRecord } from "@/lib/db";
 import { useNetworkStatus } from "@/hooks/use-network-status";
+import type { OfflineReadinessState } from "@/hooks/use-offline-readiness";
+import type { SyncProgress } from "@/features/checkout/services/catalog-sync-manager";
 import { useSyncEngine } from "@/features/checkout/hooks/use-sync-engine";
 import { toast } from "sonner";
 import {
@@ -37,9 +39,20 @@ export type OfflineRecord =
 interface OfflineTransactionsDialogProps {
     open: boolean;
     onOpenChange: (open: boolean) => void;
+    offlineReadiness?: OfflineReadinessState;
+    onCatalogSyncRequest?: () => void;
+    isCatalogSyncing?: boolean;
+    catalogProgress?: SyncProgress;
 }
 
-export function OfflineTransactionsDialog({ open, onOpenChange }: OfflineTransactionsDialogProps) {
+export function OfflineTransactionsDialog({
+    open,
+    onOpenChange,
+    offlineReadiness,
+    onCatalogSyncRequest,
+    isCatalogSyncing = false,
+    catalogProgress,
+}: OfflineTransactionsDialogProps) {
     const isOnline = useNetworkStatus();
     const {
         triggerSelectedSync,
@@ -372,21 +385,94 @@ export function OfflineTransactionsDialog({ open, onOpenChange }: OfflineTransac
                     <span>Daftar Transaksi Offline</span>
                 </div>
             }
-            className="sm:max-w-4xl w-full flex flex-col max-h-[90vh]"
+            className="sm:max-w-4xl w-full flex flex-col max-h-[90dvh]"
         >
-            <div className="space-y-4 pt-3 flex-1 flex flex-col overflow-hidden min-h-0">
-                {/* Network Status Banner */}
-                <div className={cn(
-                    "flex items-center gap-3 px-4 py-2.5 rounded-xl border text-xs font-semibold shrink-0",
-                    isOnline
-                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-                        : "bg-rose-50 border-rose-200 text-rose-700"
-                )}>
-                    {isOnline ? <IconWifi size={15} /> : <IconWifiOff size={15} />}
-                    {isOnline
-                        ? "Koneksi tersedia — Centang transaksi dan kirimkan ke server."
-                        : "Koneksi offline — Transaksi tidak dapat dikirim saat ini."}
+            <div className="space-y-3 pt-3 flex-1 flex flex-col overflow-hidden min-h-0">
+                {/* Unified Network & Offline Readiness Strip */}
+                <div
+                    className={cn(
+                        "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs shrink-0",
+                        isOnline
+                            ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                            : "bg-rose-50 border-rose-200 text-rose-700"
+                    )}
+                >
+                    <div className="flex items-start sm:items-center gap-2 min-w-0">
+                        {isOnline ? (
+                            <IconWifi size={15} className="shrink-0 mt-0.5 sm:mt-0" />
+                        ) : (
+                            <IconWifiOff size={15} className="shrink-0 mt-0.5 sm:mt-0" />
+                        )}
+                        <div className="min-w-0">
+                            <div className="font-bold flex items-center flex-wrap gap-1.5">
+                                <span>{isOnline ? "Online" : "Offline"}</span>
+                                {offlineReadiness && (
+                                    <span
+                                        className={cn(
+                                            "px-2 py-0.5 rounded-full text-[10px] font-bold border",
+                                            offlineReadiness.status === "ready"
+                                                ? "bg-emerald-100 text-emerald-700 border-emerald-200"
+                                                : offlineReadiness.status === "partial"
+                                                    ? "bg-amber-100 text-amber-700 border-amber-200"
+                                                    : offlineReadiness.status === "not-ready"
+                                                        ? "bg-rose-100 text-rose-700 border-rose-200"
+                                                        : "bg-blue-100 text-blue-700 border-blue-200"
+                                        )}
+                                    >
+                                        {offlineReadiness.status === "ready"
+                                            ? "Offline Siap"
+                                            : offlineReadiness.status === "partial"
+                                                ? "Offline Parsial"
+                                                : offlineReadiness.status === "not-ready"
+                                                    ? "Offline Belum Siap"
+                                                    : offlineReadiness.status === "dev-mode"
+                                                        ? "Dev Mode"
+                                                        : "Memeriksa..."}
+                                    </span>
+                                )}
+                            </div>
+                            <p className="text-[11px] opacity-85 truncate">
+                                {offlineReadiness
+                                    ? `${offlineReadiness.productsCount.toLocaleString("id-ID")} produk · ${offlineReadiness.membersCount.toLocaleString("id-ID")} member tersimpan lokal`
+                                    : isOnline
+                                        ? "Koneksi tersedia — Centang transaksi dan kirimkan ke server."
+                                        : "Koneksi offline — Transaksi tidak dapat dikirim saat ini."}
+                            </p>
+                        </div>
+                    </div>
+
+                    {onCatalogSyncRequest && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={isCatalogSyncing || !isOnline}
+                            onClick={onCatalogSyncRequest}
+                            className="h-9 sm:h-8 px-3 text-[11px] font-bold rounded-lg bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-100/70 shrink-0 cursor-pointer"
+                        >
+                            <IconRefresh
+                                size={13}
+                                className={cn("mr-1.5", isCatalogSyncing && "animate-spin")}
+                            />
+                            <span>{isCatalogSyncing ? "Menyinkronkan..." : "Sinkronkan Katalog"}</span>
+                        </Button>
+                    )}
                 </div>
+
+                {catalogProgress?.isSyncing && (
+                    <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1 shrink-0">
+                        <div className="flex justify-between text-[10px] font-bold text-slate-600">
+                            <span>{catalogProgress.message || "Menyinkronkan data..."}</span>
+                            <span>{catalogProgress.percent}%</span>
+                        </div>
+                        <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div
+                                className="h-full bg-emerald-500 transition-all duration-300 rounded-full"
+                                style={{ width: `${catalogProgress.percent}%` }}
+                            />
+                        </div>
+                    </div>
+                )}
 
                 {/* Summary Row & Header Controls */}
                 <div id="offline-pending-summary" className="flex flex-wrap items-center justify-between gap-3 shrink-0">

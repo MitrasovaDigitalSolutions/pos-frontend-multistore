@@ -2,11 +2,28 @@
 
 import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import { OfflineReadinessBadge } from "@/features/checkout/components/offline-readiness-badge";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { OfflineReadinessState } from "@/hooks/use-offline-readiness";
 import { cn, getImageUrl } from "@/lib/utils";
 import { useSettingsStore } from "@/stores/settings-store";
-import { IconCash, IconHome, IconLogout, IconScan, IconWifi, IconBuildingStore, IconHelp } from "@tabler/icons-react";
+import {
+    IconCash,
+    IconDotsVertical,
+    IconHelp,
+    IconHome,
+    IconLoader2,
+    IconLogout,
+    IconRefresh,
+    IconScan,
+    IconWifi,
+    IconWifiOff,
+} from "@tabler/icons-react";
 import { useSession } from "next-auth/react";
 import { useActiveStoreStore } from "@/stores/active-store-store";
 import { Show } from "@/components/ui/show";
@@ -33,6 +50,44 @@ interface CheckoutTopBarProps {
     catalogProgress?: SyncProgress;
 }
 
+function getReadinessSummary(readiness?: OfflineReadinessState): {
+    label: string;
+    dotClass: string;
+} {
+    switch (readiness?.status) {
+        case "ready":
+            return {
+                label: `Offline Siap (${readiness.productsCount.toLocaleString("id-ID")} produk lokal)`,
+                dotClass: "bg-emerald-400",
+            };
+        case "partial":
+            return {
+                label: `Offline Parsial (${readiness.productsCount.toLocaleString("id-ID")} produk lokal)`,
+                dotClass: "bg-amber-400",
+            };
+        case "not-ready":
+            return {
+                label: "Offline Belum Siap",
+                dotClass: "bg-rose-400",
+            };
+        case "dev-mode":
+            return {
+                label: "Dev Mode",
+                dotClass: "bg-blue-400",
+            };
+        case "checking":
+            return {
+                label: "Memeriksa kesiapan offline...",
+                dotClass: "bg-slate-400",
+            };
+        default:
+            return {
+                label: "Status Offline",
+                dotClass: "bg-emerald-400",
+            };
+    }
+}
+
 export function CheckoutTopBar({
     transactionId,
     activeDrawerSession,
@@ -46,7 +101,6 @@ export function CheckoutTopBar({
     isSyncing = false,
     onSyncClick,
     offlineReadiness,
-    onCatalogSyncRequest,
     isCatalogSyncing = false,
     catalogProgress,
 }: CheckoutTopBarProps) {
@@ -68,145 +122,221 @@ export function CheckoutTopBar({
         ? session?.user?.stores?.find((s) => s.uid === activeStoreUid)
         : undefined;
 
+    const displayTitle = activeStore?.nama || appName;
+    const isActivelySyncingCatalog = isCatalogSyncing || Boolean(catalogProgress?.isSyncing);
+    const readinessSummary = getReadinessSummary(offlineReadiness);
+    const networkTitle = !isOnline
+        ? pendingCount > 0
+            ? `Offline (${pendingCount} transaksi menunggu sinkronisasi) — Klik untuk detail`
+            : `Offline • ${readinessSummary.label} — Klik untuk detail`
+        : pendingCount > 0
+            ? `Online (${pendingCount} transaksi belum disinkronisasi) — Klik untuk sinkronisasi`
+            : isActivelySyncingCatalog
+                ? "Menyinkronkan katalog offline — Klik untuk detail"
+                : `Online • ${readinessSummary.label} — Klik untuk detail`;
+
     return (
-        <div className="bg-slate-900 text-white h-10 px-3 sm:px-5 flex items-center justify-between border-b border-slate-800">
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <header className="bg-slate-900 text-white h-12 sm:h-11 px-2.5 sm:px-4 flex items-center justify-between gap-2 border-b border-slate-800 shrink-0">
+            {/* Left: Single Brand / Store Label */}
+            <div className="flex items-center gap-2 min-w-0 flex-1">
                 <Show.When isTrue={Boolean(appLogo)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={appLogo} alt={appName} className="h-6 w-auto shrink-0 rounded" />
+                    <img src={appLogo} alt={displayTitle} className="h-6 w-auto shrink-0 rounded" />
                 </Show.When>
                 <Show.When isTrue={!appLogo}>
-                    <IconScan size={20} className="text-emerald-400 shrink-0" />
+                    <IconScan size={18} className="text-emerald-400 shrink-0" />
                 </Show.When>
-                <span className="font-bold text-[12px] tracking-wide truncate max-w-28 sm:max-w-none shrink-0">
-                    <span className="hidden sm:inline">{appName} — Cashier Terminal</span>
-                    <span className="inline sm:hidden">{appName.toUpperCase().endsWith("POS") ? appName : `${appName.substring(0, 8)} POS`}</span>
+                <span
+                    className="font-bold text-xs sm:text-[13px] tracking-tight text-white truncate"
+                    title={displayTitle}
+                >
+                    {displayTitle}
                 </span>
-                <Show.When isTrue={Boolean(activeStore)}>
-                    <span className="inline-flex items-center gap-1 bg-slate-800 text-emerald-400 border border-slate-700 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full shrink-0">
-                        <IconBuildingStore size={12} className="text-emerald-500" />
-                        <span>{activeStore?.nama}</span>
-                    </span>
-                </Show.When>
                 <Show.When isTrue={Boolean(transactionId)}>
-                    <span className="bg-emerald-700 text-emerald-100 text-[9px] font-bold px-2 py-0.5 rounded-full tracking-wider shrink-0">
+                    <span className="hidden sm:inline-flex bg-emerald-700/80 text-emerald-100 text-[9px] font-bold px-2 py-0.5 rounded-full tracking-wider shrink-0">
                         TRX #{transactionId}
                     </span>
                 </Show.When>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            {/* Right: Shift, Desktop Actions, Unified Network Status & Mobile Overflow */}
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                {/* Cash Drawer / Shift */}
                 <Button
                     id="topbar-cash-drawer-btn"
                     variant="ghost"
                     onClick={onInfoSesiClick}
+                    aria-label={activeDrawerSession ? "Info Laci Kasir" : "Buka Shift Kasir"}
                     className={cn(
-                        "text-[11px] font-bold h-7 px-2 sm:px-2.5 rounded-md flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors",
+                        "text-[11px] font-bold h-9 sm:h-8 px-2.5 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors shrink-0",
                         activeDrawerSession
-                            ? "text-emerald-400 hover:text-emerald-300 hover:bg-emerald-950/20"
-                            : "text-amber-400 hover:text-amber-300 hover:bg-amber-950/20"
+                            ? "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
+                            : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30"
                     )}
                 >
-                    <IconCash size={15} />
                     {activeDrawerSession && (
                         <span
                             className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"
                             aria-hidden="true"
                         />
                     )}
-                    <span className="hidden sm:inline">
+                    <IconCash size={15} className="shrink-0" />
+                    <span className="hidden md:inline">
                         {activeDrawerSession ? "Info Laci Kasir" : "Buka Shift Kasir"}
                     </span>
+                    <span className="md:hidden">
+                        {activeDrawerSession ? "Shift" : "Buka Shift"}
+                    </span>
                 </Button>
-                <div className="w-px h-4 bg-slate-800" />
 
-                {/* Panduan Tutorial */}
-                <Button
-                    id="btn-tutorial-help"
-                    variant="ghost"
-                    onClick={onTutorialClick}
-                    className="text-[11px] font-bold text-teal-400 hover:text-teal-300 hover:bg-teal-950/20 h-7 px-2 sm:px-2.5 rounded-md flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors"
-                    title="Pusat Panduan & Tutorial Kasir"
-                >
-                    <IconHelp size={15} />
-                    <span className="hidden sm:inline">Panduan</span>
-                </Button>
-                <div className="w-px h-4 bg-slate-800" />
+                {/* Desktop Secondary Actions */}
+                <div className="hidden md:flex items-center gap-1">
+                    <Button
+                        id="btn-tutorial-help"
+                        variant="ghost"
+                        onClick={onTutorialClick}
+                        title="Panduan Kasir"
+                        aria-label="Panduan Kasir"
+                        className="text-[11px] font-bold text-teal-400 hover:text-teal-300 hover:bg-teal-950/30 h-8 px-2 rounded-lg flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors"
+                    >
+                        <IconHelp size={15} />
+                        <span className="hidden xl:inline">Panduan</span>
+                    </Button>
 
-                <Show.When isTrue={hasAccessAdmin}>
-                    <>
+                    <Show.When isTrue={hasAccessAdmin}>
                         <Button
                             variant="ghost"
                             onClick={onDashboardClick}
-                            className="text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-800 h-7 px-2 sm:px-2.5 rounded-md flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors"
+                            title="Dashboard Admin"
+                            aria-label="Dashboard Admin"
+                            className="text-[11px] font-bold text-slate-300 hover:text-white hover:bg-slate-800 h-8 px-2 rounded-lg flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors"
                         >
                             <IconHome size={15} />
-                            <span className="hidden sm:inline">Admin</span>
+                            <span className="hidden lg:inline">Admin</span>
                         </Button>
-                        <div className="w-px h-4 bg-slate-800" />
-                    </>
-                </Show.When>
-
-                <Button
-                    variant="ghost"
-                    onClick={onLogout}
-                    className="text-[11px] font-bold text-rose-400 hover:text-rose-300 hover:bg-rose-950/20 h-7 px-2 sm:px-2.5 rounded-md flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors"
-                >
-                    <IconLogout size={15} />
-                    <span className="hidden sm:inline">Logout</span>
-                </Button>
-            </div>
-
-            <div className="flex items-center gap-1.5 sm:gap-3 text-xs font-semibold text-slate-400">
-                {/* Offline Readiness Badge */}
-                <div id="topbar-offline-readiness" className="hidden sm:block">
-                    <Show.When isTrue={Boolean(offlineReadiness)}>
-                        <OfflineReadinessBadge
-                            state={offlineReadiness!}
-                            onRefreshRequest={onCatalogSyncRequest}
-                            isSyncing={isCatalogSyncing}
-                            catalogProgress={catalogProgress}
-                        />
                     </Show.When>
+
+                    <Button
+                        variant="ghost"
+                        onClick={onLogout}
+                        title="Keluar"
+                        aria-label="Keluar"
+                        className="text-[11px] font-bold text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 h-8 px-2 rounded-lg flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors"
+                    >
+                        <IconLogout size={15} />
+                        <span className="hidden lg:inline">Keluar</span>
+                    </Button>
                 </div>
 
-                <div className="hidden sm:block w-px h-4 bg-slate-800" />
-
-                {/* Network / Sync Status */}
-                <div id="topbar-network-status">
+                {/* Unified Network + Offline Readiness Pill (Far Right) */}
+                <div id="topbar-network-status" className="shrink-0">
                     {!isOnline ? (
                         <button
+                            type="button"
                             onClick={onSyncClick}
-                            className="flex items-center gap-1.5 text-rose-500 hover:text-rose-400 px-2 py-1 rounded-lg transition-all cursor-pointer font-bold outline-none border-none bg-transparent"
-                            title="Status Offline"
+                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 hover:bg-rose-500/25 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition-colors outline-none"
+                            title={networkTitle}
+                            aria-label={networkTitle}
                         >
-                            <IconWifi size={16} className="opacity-60" />
-                            <span className="hidden sm:inline">Offline {pendingCount > 0 ? `(${pendingCount} pending)` : "(Ready)"}</span>
+                            <IconWifiOff size={14} className="shrink-0" />
+                            <span className="hidden sm:inline">Offline</span>
+                            {pendingCount > 0 && (
+                                <span className="bg-rose-500 text-white text-[10px] leading-none px-1.5 py-0.5 rounded-full">
+                                    {pendingCount}
+                                </span>
+                            )}
                         </button>
                     ) : pendingCount > 0 ? (
                         <button
+                            type="button"
                             onClick={onSyncClick}
                             disabled={isSyncing}
-                            className="flex items-center gap-1.5 text-amber-500 border border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10 px-2.5 py-1 rounded-lg transition-all cursor-pointer font-bold disabled:opacity-60 outline-none"
-                            title="Sinkronisasi Transaksi"
+                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer disabled:opacity-60 transition-colors outline-none"
+                            title={networkTitle}
+                            aria-label={networkTitle}
                         >
-                            <IconWifi size={16} className={isSyncing ? "animate-spin" : ""} />
-                            <span className="hidden sm:inline">Sinkronisasi {pendingCount} Transaksi</span>
+                            <IconRefresh size={14} className={cn("shrink-0", isSyncing && "animate-spin")} />
+                            <span className="hidden sm:inline">Sync</span>
+                            <span>{pendingCount}</span>
+                        </button>
+                    ) : isActivelySyncingCatalog ? (
+                        <button
+                            type="button"
+                            onClick={onSyncClick}
+                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition-colors outline-none"
+                            title={networkTitle}
+                            aria-label={networkTitle}
+                        >
+                            <IconLoader2 size={14} className="animate-spin shrink-0" />
+                            <span>
+                                {catalogProgress && catalogProgress.percent > 0
+                                    ? `${catalogProgress.percent}%`
+                                    : "Sync..."}
+                            </span>
                         </button>
                     ) : (
                         <button
+                            type="button"
                             onClick={onSyncClick}
-                            className="flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 px-2 py-1 rounded-lg transition-all cursor-pointer font-bold outline-none border-none bg-transparent"
-                            title="Status Online"
+                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-slate-800/80 border border-slate-700/80 hover:bg-slate-800 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition-colors outline-none"
+                            title={networkTitle}
+                            aria-label={networkTitle}
                         >
-                            <IconWifi size={16} />
-                            <span className="hidden sm:inline">Online</span>
+                            <span
+                                className={cn("w-1.5 h-1.5 rounded-full shrink-0", readinessSummary.dotClass)}
+                                aria-hidden="true"
+                            />
+                            <IconWifi size={14} className="text-emerald-400 shrink-0" />
+                            <span className="hidden sm:inline text-emerald-400">Online</span>
                         </button>
                     )}
                 </div>
-                <div className="hidden xl:block w-px h-4 bg-slate-800" />
-                <div className="hidden xl:block">Terminal: POS-01</div>
+
+                {/* Mobile Compact Overflow Menu */}
+                <div className="md:hidden shrink-0">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Menu Kasir"
+                                className="h-9 w-9 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+                            >
+                                <IconDotsVertical size={17} />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent
+                            align="end"
+                            className="w-44 bg-slate-900 border-slate-800 text-slate-200"
+                        >
+                            <DropdownMenuItem
+                                onClick={onTutorialClick}
+                                className="gap-2 py-2.5 text-teal-400 focus:bg-slate-800 focus:text-teal-300"
+                            >
+                                <IconHelp size={15} />
+                                <span>Panduan Kasir</span>
+                            </DropdownMenuItem>
+                            {hasAccessAdmin && (
+                                <DropdownMenuItem
+                                    onClick={onDashboardClick}
+                                    className="gap-2 py-2.5 text-slate-200 focus:bg-slate-800 focus:text-white"
+                                >
+                                    <IconHome size={15} />
+                                    <span>Dashboard Admin</span>
+                                </DropdownMenuItem>
+                            )}
+                            <DropdownMenuSeparator className="bg-slate-800" />
+                            <DropdownMenuItem
+                                onClick={onLogout}
+                                className="gap-2 py-2.5 text-rose-400 focus:bg-rose-950/40 focus:text-rose-300"
+                            >
+                                <IconLogout size={15} />
+                                <span>Keluar</span>
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
             </div>
-        </div>
+        </header>
     );
 }
