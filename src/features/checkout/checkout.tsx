@@ -488,6 +488,10 @@ function CheckoutContent() {
                 <OfflineTransactionsDialog
                     open={isOfflineTransactionsOpen}
                     onOpenChange={setIsOfflineTransactionsOpen}
+                    offlineReadiness={offlineReadiness}
+                    onCatalogSyncRequest={syncEngine.triggerCatalogSync}
+                    isCatalogSyncing={syncEngine.isCatalogSyncing}
+                    catalogProgress={syncEngine.catalogProgress}
                 />
             </Show.When>
 
