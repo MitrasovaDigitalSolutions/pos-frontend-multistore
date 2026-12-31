@@ -130,7 +130,7 @@ export function CheckoutTopBar({
             ? `Offline (${pendingCount} transaksi menunggu sinkronisasi) — Klik untuk detail`
             : `Offline • ${readinessSummary.label} — Klik untuk detail`
         : pendingCount > 0
-            ? `Online (${pendingCount} transaksi belum disinkronisasi) — Klik untuk sinkronisasi`
+            ? `Sinkronisasi ${pendingCount} Transaksi — Klik untuk melihat & kirim`
             : isActivelySyncingCatalog
                 ? "Menyinkronkan katalog offline — Klik untuk detail"
                 : `Online • ${readinessSummary.label} — Klik untuk detail`;
@@ -170,8 +170,8 @@ export function CheckoutTopBar({
                     className={cn(
                         "text-[11px] font-bold h-9 sm:h-8 px-2.5 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors shrink-0",
                         activeDrawerSession
-                            ? "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20"
-                            : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30"
+                            ? "bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 hover:text-emerald-200 border border-emerald-500/20 hover:border-emerald-400/40"
+                            : "bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-amber-100 border border-amber-500/30 hover:border-amber-400/50"
                     )}
                 >
                     {activeDrawerSession && (
@@ -197,7 +197,7 @@ export function CheckoutTopBar({
                         onClick={onTutorialClick}
                         title="Panduan Kasir"
                         aria-label="Panduan Kasir"
-                        className="text-[11px] font-bold text-teal-400 hover:text-teal-300 hover:bg-teal-950/30 h-8 px-2 rounded-lg flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors"
+                        className="text-[11px] font-bold text-teal-400 hover:text-teal-300 hover:bg-teal-500/15 h-8 px-2 rounded-lg flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors"
                     >
                         <IconHelp size={15} />
                         <span className="hidden xl:inline">Panduan</span>
@@ -221,7 +221,7 @@ export function CheckoutTopBar({
                         onClick={onLogout}
                         title="Keluar"
                         aria-label="Keluar"
-                        className="text-[11px] font-bold text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 h-8 px-2 rounded-lg flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors"
+                        className="text-[11px] font-bold text-rose-400 hover:text-rose-300 hover:bg-rose-500/15 h-8 px-2 rounded-lg flex items-center gap-1.5 cursor-pointer bg-transparent border-none transition-colors"
                     >
                         <IconLogout size={15} />
                         <span className="hidden lg:inline">Keluar</span>
@@ -234,7 +234,7 @@ export function CheckoutTopBar({
                         <button
                             type="button"
                             onClick={onSyncClick}
-                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 hover:bg-rose-500/25 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition-colors outline-none"
+                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-400 hover:bg-rose-500/25 hover:text-rose-200 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition-colors outline-none"
                             title={networkTitle}
                             aria-label={networkTitle}
                         >
@@ -251,7 +251,7 @@ export function CheckoutTopBar({
                             type="button"
                             onClick={onSyncClick}
                             disabled={isSyncing}
-                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer disabled:opacity-60 transition-colors outline-none"
+                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 hover:bg-amber-500/25 hover:text-amber-100 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer disabled:opacity-60 transition-colors outline-none"
                             title={networkTitle}
                             aria-label={networkTitle}
                         >
@@ -263,7 +263,7 @@ export function CheckoutTopBar({
                         <button
                             type="button"
                             onClick={onSyncClick}
-                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition-colors outline-none"
+                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 hover:text-emerald-100 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition-colors outline-none"
                             title={networkTitle}
                             aria-label={networkTitle}
                         >
@@ -278,7 +278,7 @@ export function CheckoutTopBar({
                         <button
                             type="button"
                             onClick={onSyncClick}
-                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-slate-800/80 border border-slate-700/80 hover:bg-slate-800 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition-colors outline-none"
+                            className="h-9 sm:h-8 px-2 sm:px-2.5 rounded-full bg-slate-800/80 border border-slate-700/80 hover:bg-slate-800 hover:border-slate-600 flex items-center gap-1.5 text-[11px] font-bold cursor-pointer transition-colors outline-none"
                             title={networkTitle}
                             aria-label={networkTitle}
                         >
@@ -300,7 +300,7 @@ export function CheckoutTopBar({
                                 variant="ghost"
                                 size="icon"
                                 aria-label="Menu Kasir"
-                                className="h-9 w-9 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+                                className="h-9 w-9 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 aria-expanded:bg-slate-800 aria-expanded:text-white cursor-pointer"
                             >
                                 <IconDotsVertical size={17} />
                             </Button>

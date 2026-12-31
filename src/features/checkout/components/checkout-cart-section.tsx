@@ -4,6 +4,7 @@ import { FormNominalInput } from "@/components/forms/form-nominal-input";
 import { FormNumberStepperInput } from "@/components/forms/form-number-stepper-input";
 import { AppButton } from "@/components/shared/app-button";
 import { BarcodeInput } from "@/components/shared/barcode-input";
+import { Scrollable } from "@/components/ui/scrollable";
 import {
     Table,
     TableBody,
@@ -240,9 +241,10 @@ export function CheckoutCartSection({
             )}
 
             {/* Cart Items (Table on Desktop, Cards on Mobile) */}
-            <div id="checkout-cart-table" className="grow overflow-y-auto p-3 min-h-0">
+            <Scrollable id="checkout-cart-table" className="flex-1 min-h-0">
+                <div className="p-3 min-h-full flex flex-col">
                 {cart.length === 0 && compoundedItems.length === 0 ? (
-                    <div className="h-full flex flex-col items-center justify-center text-slate-400 p-6 text-center">
+                    <div className="flex-1 flex flex-col items-center justify-center text-slate-400 p-6 text-center">
                         <IconScan size={40} className="text-slate-200 mb-2" />
                         <h4 className="text-[12px] font-bold text-slate-600">
                             Belum Ada Item Belanja
@@ -496,7 +498,8 @@ export function CheckoutCartSection({
                         </div>
                     </>
                 )}
-            </div>
+                </div>
+            </Scrollable>
 
             {isSearchOpen && (
                 <ProductSearchDialog

@@ -2,6 +2,7 @@
 
 import { AppButton } from "@/components/shared/app-button";
 import { CommandSelect } from "@/components/ui/command-select";
+import { Scrollable } from "@/components/ui/scrollable";
 import { PayDebtDialog } from "@/features/debts/components/pay-debt-dialog";
 import type { Member } from "@/features/master/members/types";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
@@ -259,7 +260,8 @@ export function CheckoutTotalsSection({
             </div>
 
             {/* Scrollable Middle Body */}
-            <div className="flex-1 overflow-y-auto p-3.5 space-y-3 min-h-0">
+            <Scrollable className="flex-1 min-h-0">
+                <div className="p-3.5 space-y-3">
                 {/* Nama Transaksi Card */}
                 <div className="bg-white border border-slate-200/80 rounded-xl p-3 shadow-xs space-y-1.5">
                     <label htmlFor="nama-transaksi-input" className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider block">
@@ -545,7 +547,8 @@ export function CheckoutTotalsSection({
                         <span>Reprint</span>
                     </AppButton>
                 </div>
-            </div>
+                </div>
+            </Scrollable>
 
             {/* Fixed Bottom Action Footer */}
             <div className="bg-white border-t border-slate-200/80 p-3.5 shrink-0 space-y-3 shadow-[0_-4px_16px_rgba(0,0,0,0.04)]">
