@@ -13,7 +13,7 @@ import { useCategories } from "@/features/master/categories/api/categories-api";
 import type { Product } from "@/features/master/products/types";
 import { useOpnameUIStore } from "@/stores/opname-items-store";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   useDeleteOpnameItemRow,
@@ -111,8 +111,8 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
 
   const updateOpname = useUpdateOpname();
   const scanOpnameItem = useScanOpnameItem();
-  const updateSingleItem = useUpdateOpnameItemRow();
-  const deleteSingleItem = useDeleteOpnameItemRow();
+  const { mutate: updateSingleItemMutate } = useUpdateOpnameItemRow();
+  const { mutate: deleteSingleItemMutate } = useDeleteOpnameItemRow();
   const finalizeOpname = useFinalizeOpname();
 
   const [isConfirmFinalizeOpen, setIsConfirmFinalizeOpen] = useState(false);
@@ -193,7 +193,7 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
 
   const barcodeInputRef = useRef<HTMLInputElement | null>(null);
 
-  const scrollToInput = () => {
+  const scrollToInput = useCallback(() => {
     const element = document.getElementById("barcode-scanner-section");
     if (element) {
       element.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -204,16 +204,16 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
         }
       }, 250);
     }
-  };
+  }, []);
 
-  const handleFocusBarcode = () => {
+  const handleFocusBarcode = useCallback(() => {
     if (barcodeInputRef.current) {
       barcodeInputRef.current.focus();
       barcodeInputRef.current.select();
     } else {
       scrollToInput();
     }
-  };
+  }, [scrollToInput]);
 
   // ── Scan barcode / product found handler: ALWAYS hits backend endpoint ──
   const handleProductFound = async (product: Product) => {
@@ -292,70 +292,79 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
   };
 
   // ── Single row updates ──
-  const handleUpdateQty = (itemUid: string, qty: number) => {
-    if (isMockTutorial) {
-      setMockItems((prev) =>
-        prev.map((item) => {
-          if (item.uid === itemUid) {
-            const diff = qty - (Number(item.stok_sistem) || 0);
-            return { ...item, stok_fisik: qty, selisih: diff };
-          }
-          return item;
-        })
-      );
-      return;
-    }
-
-    updateSingleItem.mutate({
-      opnameUid: opnameId,
-      itemUid,
-      data: { stok_fisik: qty },
-    });
-  };
-
-  const handleUpdateField = (
-    itemUid: string,
-    field: "alasan" | "brand_uid" | "category_uid",
-    value: string | null
-  ) => {
-    if (isMockTutorial) {
-      setMockItems((prev) =>
-        prev.map((item) => {
-          if (item.uid === itemUid) {
-            return { ...item, [field]: value };
-          }
-          return item;
-        })
-      );
-      return;
-    }
-
-    updateSingleItem.mutate({
-      opnameUid: opnameId,
-      itemUid,
-      data: { [field]: value },
-    });
-  };
-
-  const handleRemoveItem = (itemUid: string) => {
-    if (isMockTutorial) {
-      setMockItems((prev) => prev.filter((item) => item.uid !== itemUid));
-      toast.success("Barang dihapus dari daftar opname.");
-      return;
-    }
-
-    deleteSingleItem.mutate(
-      { opnameUid: opnameId, itemUid },
-      {
-        onSuccess: () => {
-          toast.success("Barang dihapus dari daftar opname.");
-        },
-        onError: (err) => {
-          toast.error(err.message || "Gagal menghapus barang.");
-        },
+  const handleUpdateQty = useCallback(
+    (itemUid: string, qty: number) => {
+      if (isMockTutorial) {
+        setMockItems((prev) =>
+          prev.map((item) => {
+            if (item.uid === itemUid) {
+              const diff = qty - (Number(item.stok_sistem) || 0);
+              return { ...item, stok_fisik: qty, selisih: diff };
+            }
+            return item;
+          })
+        );
+        return;
       }
-    );
-  };
+
+      updateSingleItemMutate({
+        opnameUid: opnameId,
+        itemUid,
+        data: { stok_fisik: qty },
+      });
+    },
+    [isMockTutorial, opnameId, updateSingleItemMutate]
+  );
+
+  const handleUpdateField = useCallback(
+    (
+      itemUid: string,
+      field: "alasan" | "brand_uid" | "category_uid",
+      value: string | null
+    ) => {
+      if (isMockTutorial) {
+        setMockItems((prev) =>
+          prev.map((item) => {
+            if (item.uid === itemUid) {
+              return { ...item, [field]: value };
+            }
+            return item;
+          })
+        );
+        return;
+      }
+
+      updateSingleItemMutate({
+        opnameUid: opnameId,
+        itemUid,
+        data: { [field]: value },
+      });
+    },
+    [isMockTutorial, opnameId, updateSingleItemMutate]
+  );
+
+  const handleRemoveItem = useCallback(
+    (itemUid: string) => {
+      if (isMockTutorial) {
+        setMockItems((prev) => prev.filter((item) => item.uid !== itemUid));
+        toast.success("Barang dihapus dari daftar opname.");
+        return;
+      }
+
+      deleteSingleItemMutate(
+        { opnameUid: opnameId, itemUid },
+        {
+          onSuccess: () => {
+            toast.success("Barang dihapus dari daftar opname.");
+          },
+          onError: (err) => {
+            toast.error(err.message || "Gagal menghapus barang.");
+          },
+        }
+      );
+    },
+    [isMockTutorial, opnameId, deleteSingleItemMutate]
+  );
 
   const handleImportDraftSuccess = async () => {
     setIsSyncing(true);

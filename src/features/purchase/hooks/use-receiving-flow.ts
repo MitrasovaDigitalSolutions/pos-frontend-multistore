@@ -190,7 +190,7 @@ export function useReceivingFlow({
 
             let addedCount = 0;
             poData.items.forEach((item) => {
-                const sisa = Math.max(0, Number(item.kuantitas) - Number(item.kuantitas_diterima));
+                const sisa = Math.max(0, Number(item.kuantitas ?? 0) - Number(item.kuantitas_diterima ?? 0));
                 if (sisa > 0 && item.product) {
                     addItem({
                         product_uid: item.product_uid,
@@ -231,6 +231,13 @@ export function useReceivingFlow({
 
     const handleReset = () => {
         setIsResetDialogOpen(true);
+    };
+
+    const handleConfirmReset = () => {
+        clearAll();
+        headerState.resetHeaderToEmpty();
+        poItemsLoadedRef.current = {};
+        prevPoIdRef.current = null;
     };
 
     return {
@@ -284,6 +291,7 @@ export function useReceivingFlow({
         handleAlertClose: finalizerState.handleAlertClose,
         getProductInfo: scannerState.getProductInfo,
         clearAll,
+        handleConfirmReset,
         handleUpdateItem,
         removeItem,
         returnTo,

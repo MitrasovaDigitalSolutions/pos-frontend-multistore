@@ -3,7 +3,7 @@
 import { FormNumberInput } from "@/components/forms/form-number-input";
 import { FormSelect } from "@/components/forms/form-select";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
-import { IconBarcode, IconTrash } from "@tabler/icons-react";
+import { IconBarcode } from "@tabler/icons-react";
 import type { PurchaseItemLocal } from "../../../types";
 
 interface ReturnItemMobileCardProps {
@@ -47,31 +47,14 @@ export function ReturnItemMobileCard({
             <h4 className="text-xs font-bold text-slate-800 line-clamp-2 leading-snug">
               {item.nama}
             </h4>
-            <div className="flex items-center gap-2 flex-wrap text-[10px] text-slate-400 font-medium">
-              {item.barcode && (
-                <span className="font-mono flex items-center gap-0.5">
-                  <IconBarcode size={12} className="opacity-70" />
-                  {item.barcode}
-                </span>
-              )}
-              <span className="bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded-md font-semibold">
-                Sisa: {maxReturnable} pcs
+            {item.barcode && (
+              <span className="font-mono flex items-center gap-0.5 text-[10px] text-slate-400 font-medium">
+                <IconBarcode size={12} className="opacity-70" />
+                {item.barcode}
               </span>
-            </div>
+            )}
           </div>
         </div>
-
-        {isSelected && (
-          <button
-            type="button"
-            onClick={() => updateItem(item.temp_uid, { kuantitas: 0 })}
-            disabled={isPending}
-            className="p-1.5 text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer flex-shrink-0"
-            title="Kosongkan item"
-          >
-            <IconTrash size={15} />
-          </button>
-        )}
       </div>
 
       {/* ── Inputs Grid (2 Kolom): Qty Retur & Harga Beli ── */}
@@ -84,12 +67,13 @@ export function ReturnItemMobileCard({
             name={`items.${index}.kuantitas`}
             min={0}
             max={maxReturnable}
+            allowDecimal={false}
             onValueChange={(val) => {
               const checkedVal = Math.min(maxReturnable, Math.max(0, val ?? 0));
               updateItem(item.temp_uid, { kuantitas: checkedVal });
             }}
             disabled={isPending}
-            className="h-9 text-center text-xs font-bold text-slate-800 rounded-xl border-slate-200 focus-visible:ring-emerald-400/20 focus-visible:border-emerald-400"
+            className="w-full h-9 px-3 text-center text-xs font-bold text-slate-800 rounded-xl border-slate-200 focus-visible:ring-emerald-400/20 focus-visible:border-emerald-400"
           />
         </div>
 

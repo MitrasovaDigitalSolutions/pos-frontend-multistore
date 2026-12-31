@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable } from "@/components/ui/data-table";
+import { TruncatedText } from "@/components/ui/truncated-text";
 import { hasPermission, hasRole } from "@/constants/roles";
 import { IconPlus } from "@tabler/icons-react";
 import { ColumnDef } from "@tanstack/react-table";
@@ -119,9 +120,10 @@ export function JournalList({
                 accessorKey: "description",
                 header: "Keterangan",
                 cell: ({ row }) => (
-                    <span className="text-slate-800 text-xs line-clamp-2">
-                        {row.original.description || "-"}
-                    </span>
+                    <TruncatedText
+                        text={row.original.description}
+                        className="text-slate-800 text-xs"
+                    />
                 ),
                 size: 300,
             },
@@ -129,9 +131,10 @@ export function JournalList({
                 accessorKey: "creator.name",
                 header: "Pembuat",
                 cell: ({ row }) => (
-                    <span className="text-slate-500 text-xs whitespace-nowrap">
-                        {row.original.creator?.name || row.original.creator?.username || "-"}
-                    </span>
+                    <TruncatedText
+                        text={row.original.creator?.name || row.original.creator?.username}
+                        className="text-slate-500 text-xs"
+                    />
                 ),
                 size: 150,
             },

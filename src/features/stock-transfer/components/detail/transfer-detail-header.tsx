@@ -51,82 +51,94 @@ export function TransferDetailHeader({
     }
   };
 
+  const showPrint = Boolean(onPrint && transfer.status === TRANSFER_STATUS.SENT);
+  const showEdit = Boolean(onEdit && transfer.status === TRANSFER_STATUS.DRAFT);
+  const hasActions = showPrint || showEdit || canFinalize || canCancel;
+
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div className="flex items-center gap-4">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+      <div className="flex items-start sm:items-center gap-3 min-w-0">
         <Button
           type="button"
           onClick={handleBack}
           variant="outline"
-          className="p-2 h-9 w-9 rounded-xl border-slate-200 text-slate-500 hover:text-slate-900 bg-white cursor-pointer"
+          className="p-2 h-9 w-9 shrink-0 rounded-xl border-slate-200 text-slate-500 hover:text-slate-900 bg-white cursor-pointer"
         >
           <IconArrowLeft size={18} />
         </Button>
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-lg font-bold text-slate-900">Transfer: {transfer.nomor_transfer}</h2>
-            <Badge
-              variant="outline"
-              className={`text-xs px-2.5 py-0.5 font-bold border ${TRANSFER_STATUS_CLASSES[transfer.status]}`}
-            >
-              {TRANSFER_STATUS_LABELS[transfer.status] || transfer.status}
-            </Badge>
-            {transfer.tipe_transfer && TRANSFER_TYPE_BADGES[transfer.tipe_transfer] && (
-              <span
-                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                  TRANSFER_TYPE_BADGES[transfer.tipe_transfer].className
-                }`}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 min-w-0">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
+              {transfer.nomor_transfer}
+            </h2>
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <Badge
+                variant="outline"
+                className={`text-[11px] px-2 py-0.5 font-bold border ${TRANSFER_STATUS_CLASSES[transfer.status]}`}
               >
-                {TRANSFER_TYPE_BADGES[transfer.tipe_transfer].label}
-              </span>
-            )}
+                {TRANSFER_STATUS_LABELS[transfer.status] || transfer.status}
+              </Badge>
+              {transfer.tipe_transfer && TRANSFER_TYPE_BADGES[transfer.tipe_transfer] && (
+                <span
+                  className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                    TRANSFER_TYPE_BADGES[transfer.tipe_transfer].className
+                  }`}
+                >
+                  {TRANSFER_TYPE_BADGES[transfer.tipe_transfer].label}
+                </span>
+              )}
+            </div>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">Rincian mutasi stok produk antarcabang</p>
+          <p className="hidden sm:block text-xs text-slate-400 mt-0.5">
+            Rincian mutasi stok produk antarcabang
+          </p>
         </div>
       </div>
 
       {/* Action Buttons */}
-      <div className="flex flex-wrap gap-2">
-        {onPrint && transfer.status === TRANSFER_STATUS.SENT && (
-          <Button
-            type="button"
-            onClick={onPrint}
-            variant="outline"
-            className="border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs h-9 rounded-xl flex gap-1.5 cursor-pointer bg-white"
-          >
-            <IconPrinter size={16} /> Cetak Surat Jalan
-          </Button>
-        )}
-        {onEdit && transfer.status === TRANSFER_STATUS.DRAFT && (
-          <Button
-            type="button"
-            onClick={onEdit}
-            variant="outline"
-            className="border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs h-9 rounded-xl flex gap-1.5 cursor-pointer bg-white"
-          >
-            <IconEdit size={16} /> Edit Draft
-          </Button>
-        )}
-        {canFinalize && (
-          <Button
-            type="button"
-            onClick={onFinalize}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 rounded-xl flex gap-1.5 cursor-pointer shadow-xs"
-          >
-            <IconTruckDelivery size={16} /> Kirim / Finalize Transfer
-          </Button>
-        )}
-        {canCancel && (
-          <Button
-            type="button"
-            onClick={onCancelClick}
-            variant="outline"
-            className="border-rose-200 hover:border-rose-300 hover:bg-rose-50/50 text-rose-600 font-bold text-xs h-9 rounded-xl flex gap-1.5 cursor-pointer bg-white"
-          >
-            <IconCircleX size={16} /> Batalkan Transfer
-          </Button>
-        )}
-      </div>
+      {hasActions && (
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto shrink-0">
+          {canFinalize && (
+            <Button
+              type="button"
+              onClick={onFinalize}
+              className="col-span-2 sm:col-span-1 w-full sm:w-auto h-10 sm:h-9 justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              <IconTruckDelivery size={16} /> Kirim Transfer
+            </Button>
+          )}
+          {showPrint && (
+            <Button
+              type="button"
+              onClick={onPrint}
+              variant="outline"
+              className="h-10 sm:h-9 w-full sm:w-auto justify-center [&:only-child]:col-span-2 border-slate-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer bg-white"
+            >
+              <IconPrinter size={16} /> Cetak Surat Jalan
+            </Button>
+          )}
+          {showEdit && (
+            <Button
+              type="button"
+              onClick={onEdit}
+              variant="outline"
+              className="h-10 sm:h-9 w-full sm:w-auto justify-center [&:only-child]:col-span-2 border-slate-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 text-slate-700 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer bg-white"
+            >
+              <IconEdit size={16} /> Edit Draft
+            </Button>
+          )}
+          {canCancel && (
+            <Button
+              type="button"
+              onClick={onCancelClick}
+              variant="outline"
+              className="h-10 sm:h-9 w-full sm:w-auto justify-center [&:only-child]:col-span-2 border-rose-200 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 text-rose-600 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer bg-white"
+            >
+              <IconCircleX size={16} /> Batalkan
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

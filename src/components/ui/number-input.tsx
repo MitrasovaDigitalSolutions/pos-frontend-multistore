@@ -1,5 +1,5 @@
 import { Input } from "@/components/ui/input";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export interface NumberInputProps extends Omit<
     React.ComponentProps<typeof Input>,
@@ -29,8 +29,30 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         ...props
     }, ref) => {
         const inputRef = useRef<HTMLInputElement | null>(null);
-        const [cursorPosition, setCursorPosition] = useState<number | null>(null);
+        const forwardedRefRef = useRef(ref);
+        const pendingCursorRef = useRef<number | null>(null);
         const [localValue, setLocalValue] = useState<string>("");
+
+        // Keep forwardedRef synchronized without passing an unstable inline ref callback to <Input>
+        useLayoutEffect(() => {
+            forwardedRefRef.current = ref;
+            const node = inputRef.current;
+            if (typeof ref === "function") {
+                ref(node);
+            } else if (ref) {
+                ref.current = node;
+            }
+        }, [ref]);
+
+        const mergedRef = useCallback((node: HTMLInputElement | null) => {
+            inputRef.current = node;
+            const currentRef = forwardedRefRef.current;
+            if (typeof currentRef === "function") {
+                currentRef(node);
+            } else if (currentRef) {
+                currentRef.current = node;
+            }
+        }, []);
 
         // Format helper: converting JS number (or string) to Indonesian display (dot thousands, comma decimals)
         const formatNumber = (val: string | number | null | undefined): string => {
@@ -97,17 +119,18 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
             // eslint-disable-next-line react-hooks/exhaustive-deps
         }, [value]);
 
-        // Restore cursor position after formatting state updates via async frame callback to avoid layout thrashing
-        useEffect(() => {
-            if (inputRef.current && cursorPosition !== null) {
-                const targetPos = cursorPosition;
-                const raf = requestAnimationFrame(() => {
-                    inputRef.current?.setSelectionRange(targetPos, targetPos);
-                });
-                setCursorPosition(null);
-                return () => cancelAnimationFrame(raf);
+        // Restore cursor position synchronously after DOM value update without triggering extra renders
+        useLayoutEffect(() => {
+            const targetPos = pendingCursorRef.current;
+            if (
+                targetPos !== null &&
+                inputRef.current &&
+                document.activeElement === inputRef.current
+            ) {
+                inputRef.current.setSelectionRange(targetPos, targetPos);
+                pendingCursorRef.current = null;
             }
-        }, [cursorPosition]);
+        }, [localValue]);
 
         const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
             const input = e.target;
@@ -116,6 +139,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
             // If user cleared the input
             if (rawValue === "") {
+                pendingCursorRef.current = 0;
                 setLocalValue("");
                 onChange(null);
                 return;
@@ -156,12 +180,8 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
             // Generate new display value
             const newFormatted = formatNumber(rawValue.replace(/\./g, ""));
-            setLocalValue(newFormatted);
 
-            // Call onChange with the raw numeric parsed float/int
-            onChange(parsed);
-
-            // Recalculate new selection/cursor position
+            // Recalculate new selection/cursor position before committing state
             let newSelectionStart = 0;
             let contentCount = 0;
             const checkRegex = allowDecimal ? /[0-9,-]/ : /[0-9-]/;
@@ -175,10 +195,15 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
                 newSelectionStart = i + 1;
             }
 
-            setCursorPosition(newSelectionStart);
+            pendingCursorRef.current = newSelectionStart;
+            setLocalValue(newFormatted);
+
+            // Call onChange with the raw numeric parsed float/int
+            onChange(parsed);
         };
 
         const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
+            pendingCursorRef.current = null;
             const currentRaw = e.target?.value !== undefined ? e.target.value : localValue;
             const parsed = parseNumber(currentRaw);
             if (parsed !== null && (min === undefined || parsed >= min)) {
@@ -197,14 +222,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
 
         return (
             <Input
-                ref={(node) => {
-                    inputRef.current = node;
-                    if (typeof ref === "function") {
-                        ref(node);
-                    } else if (ref) {
-                        ref.current = node;
-                    }
-                }}
+                ref={mergedRef}
                 type="text"
                 value={localValue}
                 onChange={handleChange}

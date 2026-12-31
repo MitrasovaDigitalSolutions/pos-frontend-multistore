@@ -1,9 +1,7 @@
 "use client";
 
-import { AppButton } from "@/components/shared/app-button";
-import { NumberInput } from "@/components/ui/number-input";
-import { IconMinus, IconPlus } from "@tabler/icons-react";
-import React, { useState } from "react";
+import { NumberStepperInput } from "@/components/ui/number-stepper-input";
+import React, { memo, useState } from "react";
 
 interface OpnameQtyInputProps {
     itemUid: string;
@@ -14,7 +12,7 @@ interface OpnameQtyInputProps {
     size?: "sm" | "md";
 }
 
-export function OpnameQtyInput({
+export const OpnameQtyInput = memo(function OpnameQtyInput({
     itemUid,
     productUid,
     stokFisik,
@@ -51,67 +49,25 @@ export function OpnameQtyInput({
         }
     };
 
-    const handleDecrement = () => {
-        const nextQty = Math.max(0, (localQty ?? stokFisik) - 1);
-        setLocalQty(nextQty);
-        handleCommit(nextQty);
-    };
-
-    const handleIncrement = () => {
-        const nextQty = (localQty ?? stokFisik) + 1;
-        setLocalQty(nextQty);
-        handleCommit(nextQty);
-    };
-
-    const isSm = size === "sm";
-
     return (
-        <div className="flex items-center justify-center gap-0.5">
-            <AppButton
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={handleDecrement}
-                className={
-                    isSm
-                        ? "w-6 h-6 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-bold text-xs cursor-pointer"
-                        : "w-7 h-7 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold text-sm cursor-pointer"
-                }
-            >
-                <IconMinus size={isSm ? 11 : 13} />
-            </AppButton>
-            <div className={isSm ? "w-16" : "flex-1 min-w-0"}>
-                <NumberInput
-                    id={`opname-qty-${productUid}`}
-                    value={localQty}
-                    onChange={(val) => {
-                        setLocalQty(val === null ? 0 : Math.max(0, val));
-                    }}
-                    onBlur={handleBlur}
-                    onKeyDown={handleKeyDown}
-                    allowDecimal={false}
-                    allowNegative={false}
-                    min={0}
-                    className={
-                        isSm
-                            ? "h-7 w-full text-center rounded-md border border-slate-200 p-0 text-xs font-bold font-mono outline-none focus-visible:border-emerald-600 focus-visible:ring-emerald-600/20"
-                            : "h-7 w-full text-center rounded-lg border border-slate-200 p-0 text-xs font-bold font-mono outline-none focus-visible:border-emerald-600"
-                    }
-                />
-            </div>
-            <AppButton
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                onClick={handleIncrement}
-                className={
-                    isSm
-                        ? "w-6 h-6 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-bold text-xs cursor-pointer"
-                        : "w-7 h-7 flex items-center justify-center bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-bold text-sm cursor-pointer"
-                }
-            >
-                <IconPlus size={isSm ? 11 : 13} />
-            </AppButton>
-        </div>
+        <NumberStepperInput
+            id={`opname-qty-${productUid}`}
+            value={localQty}
+            onChange={(val) => setLocalQty(Math.max(0, val))}
+            onStepChange={(val) => {
+                const next = Math.max(0, val);
+                setLocalQty(next);
+                handleCommit(next);
+            }}
+            onBlur={handleBlur}
+            onKeyDown={handleKeyDown}
+            allowDecimal={false}
+            allowNegative={false}
+            allowZeroInput={true}
+            min={0}
+            size={size}
+            inputClassName={size === "sm" ? "w-14" : "w-16"}
+            aria-label="Stok fisik"
+        />
     );
-}
+});

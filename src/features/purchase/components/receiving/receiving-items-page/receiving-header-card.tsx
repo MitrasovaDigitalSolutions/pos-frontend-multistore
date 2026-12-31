@@ -36,7 +36,7 @@ export function ReceivingHeaderCard({
     poSelectProps,
     isPending,
 }: ReceivingHeaderCardProps) {
-    const [isExpanded, setIsExpanded] = useState(false);
+    const [isExpanded, setIsExpanded] = useState(() => Boolean(form.getValues("purchase_order_uid")));
     const isTutorialRunning = usePurchaseTutorialStore((state) => state.isRunning);
     const activeTutorial = usePurchaseTutorialStore((state) => state.activeTutorial);
     const isDetailsVisible = isExpanded || (isTutorialRunning && activeTutorial === "receiving_create");

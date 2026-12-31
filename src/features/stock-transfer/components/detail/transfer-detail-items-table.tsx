@@ -14,6 +14,7 @@ import { useTransferDetailItemsColumns } from "./use-transfer-detail-items-colum
 import { ReceivingItemRowControls } from "./receiving-item-row-controls";
 import { ValidationRowControls } from "./validation-row-controls";
 import { ReceivingConfirmDialog } from "./receiving-confirm-dialog";
+import { TransferDetailItemCard } from "./transfer-detail-item-card";
 import { useTransferTutorialStore } from "@/stores/transfer-tutorial-store";
 
 interface TransferDetailItemsTableProps {
@@ -50,7 +51,7 @@ export function TransferDetailItemsTable({
   isFetching = false,
   tipeTransfer,
 }: TransferDetailItemsTableProps) {
-  const { watch } = useFormContext<ReceiveFormValues>();
+  const { getValues } = useFormContext<ReceiveFormValues>();
   const isTutorialRunning = useTransferTutorialStore((state) => state.isRunning);
 
   // Receiving dialog state
@@ -181,20 +182,20 @@ export function TransferDetailItemsTable({
     return () => window.removeEventListener("transfer-tutorial-open-dialog", handleTutorialOpenDialog);
   }, [isTutorialRunning, items, handleOpenTerimaItem, handleOpenTolakItem, handleOpenApproveValidation, handleOpenRejectValidation]);
 
-  const handleOpenValidateItem = (item: StockTransferItem) => {
+  const handleOpenValidateItem = useCallback((item: StockTransferItem) => {
     const kelebihan = Number(item.kuantitas_diterima || 0) - Number(item.kuantitas);
     setActiveValidateItem(item);
     setActiveValidateAction(kelebihan > 0 ? "approve_koreksi" : "confirm_retur");
     setIsValidateDialogOpen(true);
-  };
+  }, []);
 
   const handleConfirmValidationSubmit = async () => {
     if (!activeValidateItem || !onValidateItem) return;
     const currentUid = activeValidateItem.uid;
     const index = items.findIndex((i) => i.uid === activeValidateItem.uid);
     const actualIndex = index >= 0 ? index : 0;
-    const formReturnQty = watch(`items.${actualIndex}.kuantitas_return`);
-    const formKoreksiQty = watch(`items.${actualIndex}.kuantitas_koreksi`);
+    const formReturnQty = getValues(`items.${actualIndex}.kuantitas_return`);
+    const formKoreksiQty = getValues(`items.${actualIndex}.kuantitas_koreksi`);
     const kelebihan = Number(activeValidateItem.kuantitas_diterima || 0) - Number(activeValidateItem.kuantitas);
 
     if (activeValidateAction === "approve_koreksi") {
@@ -250,23 +251,23 @@ export function TransferDetailItemsTable({
     ? items.findIndex((i) => i.uid === activeItem.uid)
     : -1;
   const activeQtyDiterima =
-    activeItemIndex >= 0
-      ? Number(watch(`items.${activeItemIndex}.kuantitas_diterima`) ?? activeItem?.kuantitas)
+    isDialogOpen && activeItemIndex >= 0
+      ? Number(getValues(`items.${activeItemIndex}.kuantitas_diterima`) ?? activeItem?.kuantitas)
       : activeItem?.kuantitas || 0;
   const activeKeterangan =
-    activeItemIndex >= 0
-      ? watch(`items.${activeItemIndex}.keterangan`)
+    isDialogOpen && activeItemIndex >= 0
+      ? getValues(`items.${activeItemIndex}.keterangan`)
       : activeItem?.keterangan || "";
 
   // Dynamic props for table-level validation confirm dialog
   const getValidateDialogProps = () => {
-    if (!activeValidateItem) {
+    if (!isValidateDialogOpen || !activeValidateItem) {
       return { title: "", description: "", confirmText: "", variant: "info" as const };
     }
     const index = items.findIndex((i) => i.uid === activeValidateItem.uid);
     const actualIndex = index >= 0 ? index : 0;
-    const formReturnQty = watch(`items.${actualIndex}.kuantitas_return`);
-    const formKoreksiQty = watch(`items.${actualIndex}.kuantitas_koreksi`);
+    const formReturnQty = getValues(`items.${actualIndex}.kuantitas_return`);
+    const formKoreksiQty = getValues(`items.${actualIndex}.kuantitas_koreksi`);
     const kelebihan = Number(activeValidateItem.kuantitas_diterima || 0) - Number(activeValidateItem.kuantitas);
 
     if (activeValidateAction === "approve_koreksi") {
@@ -309,44 +310,68 @@ export function TransferDetailItemsTable({
 
   const validateDialogProps = getValidateDialogProps();
 
+  const renderReceiveActions = useCallback(
+    (item: StockTransferItem) => {
+      if (item.status !== null && item.status !== undefined) {
+        const isRejected = item.status === "rejected";
+        return (
+          <Badge variant={isRejected ? "danger" : "success"} className="px-2.5 py-0.5 text-xs font-bold shadow-2xs">
+            {isRejected ? "Ditolak" : "Diterima"}
+          </Badge>
+        );
+      }
+
+      const isFirst =
+        item.uid === "mock-item-1" ||
+        items[0]?.uid === item.uid ||
+        items.findIndex((it) => it.uid === item.uid) === 0;
+
+      return (
+        <ReceivingItemRowControls
+          onOpenTerima={() => handleOpenTerimaItem(item)}
+          onOpenTolak={() => handleOpenTolakItem(item)}
+          isProcessing={processingItemUid === item.uid}
+          terimaId={isFirst ? "transfer-btn-terima-0" : undefined}
+          tolakId={isFirst ? "transfer-btn-tolak-0" : undefined}
+        />
+      );
+    },
+    [items, processingItemUid, handleOpenTerimaItem, handleOpenTolakItem]
+  );
+
+  const renderValidateActions = useCallback(
+    (item: StockTransferItem) => {
+      const kelebihan = Number(item.kuantitas_diterima || 0) - Number(item.kuantitas);
+      const mode = kelebihan > 0 ? "koreksi" : "retur";
+
+      const isFirst =
+        item.uid === "mock-item-val-1" ||
+        items[0]?.uid === item.uid ||
+        items.findIndex((it) => it.uid === item.uid) === 0;
+
+      return (
+        <ValidationRowControls
+          item={item}
+          mode={mode}
+          onOpenApprove={() => handleOpenApproveValidation(item)}
+          onOpenReject={() => handleOpenRejectValidation(item)}
+          isProcessing={validatingItemUid === item.uid}
+          approveId={isFirst ? "transfer-btn-validate-approve-0" : undefined}
+          rejectId={isFirst ? "transfer-btn-validate-reject-0" : undefined}
+        />
+      );
+    },
+    [items, validatingItemUid, handleOpenApproveValidation, handleOpenRejectValidation]
+  );
+
+  const extraActions = canReceive
+    ? renderReceiveActions
+    : canValidateTransfer
+      ? renderValidateActions
+      : undefined;
+
   return (
-    <div id="transfer-detail-items-table" className="bg-white border border-slate-100 rounded-2xl shadow-2xs p-6 space-y-4">
-      {/* Table Header / Banner */}
-      <div id="transfer-detail-items-header" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
-        <h3 className="font-bold text-sm text-slate-900 flex items-center gap-2">
-          <div className="p-1 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-100">
-            <IconPackage size={18} />
-          </div>
-          <span>Daftar Produk Transfer</span>
-          {canReceive && pendingItemsCount > 0 ? (
-            <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200/80 ml-1">
-              {pendingItemsCount} item belum diproses
-            </span>
-          ) : isAllVerified ? (
-            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200/80 ml-1 flex items-center gap-1">
-              <IconCheck size={13} className="text-emerald-600 stroke-[3]" />
-              100% Diverifikasi
-            </span>
-          ) : (
-            <span className="text-xs font-medium text-slate-400 ml-1">
-              ({totalItemsCount} Produk)
-            </span>
-          )}
-          {tipeTransfer === "konsinyasi_internal" && (
-            <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200 ml-1">
-              Konsinyasi Internal
-            </span>
-          )}
-        </h3>
-
-        {processingItemUid && (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold animate-pulse border border-emerald-200">
-            <IconLoader2 className="animate-spin w-3.5 h-3.5 text-emerald-600" />
-            <span>Memproses Item...</span>
-          </span>
-        )}
-      </div>
-
+    <div id="transfer-detail-items-table">
       {/* Smooth Table Transition View Container */}
       <AnimatePresence mode="wait">
         <motion.div
@@ -361,58 +386,74 @@ export function TransferDetailItemsTable({
             data={items}
             isFetching={isFetching}
             virtualize={false}
-            actionColumnWidth="w-48"
-            extraActions={
-              canReceive
-                ? (item) => {
-                  if (item.status !== null && item.status !== undefined) {
-                    const isRejected = item.status === "rejected";
-                    return (
-                      <Badge variant={isRejected ? "danger" : "success"} className="px-2.5 py-0.5 text-xs font-bold shadow-2xs">
-                        {isRejected ? "Ditolak" : "Diterima"}
-                      </Badge>
-                    );
-                  }
-
-                  const isFirst =
-                    item.uid === "mock-item-1" ||
-                    items[0]?.uid === item.uid ||
-                    items.findIndex((it) => it.uid === item.uid) === 0;
-
-                  return (
-                    <ReceivingItemRowControls
-                      onOpenTerima={() => handleOpenTerimaItem(item)}
-                      onOpenTolak={() => handleOpenTolakItem(item)}
-                      isProcessing={processingItemUid === item.uid}
-                      terimaId={isFirst ? "transfer-btn-terima-0" : undefined}
-                      tolakId={isFirst ? "transfer-btn-tolak-0" : undefined}
-                    />
-                  );
-                }
-                : canValidateTransfer
-                  ? (item) => {
-                    const kelebihan = Number(item.kuantitas_diterima || 0) - Number(item.kuantitas);
-                    const mode = kelebihan > 0 ? "koreksi" : "retur";
-
-                    const isFirst =
-                      item.uid === "mock-item-val-1" ||
-                      items[0]?.uid === item.uid ||
-                      items.findIndex((it) => it.uid === item.uid) === 0;
-
-                    return (
-                      <ValidationRowControls
-                        item={item}
-                        mode={mode}
-                        onOpenApprove={() => handleOpenApproveValidation(item)}
-                        onOpenReject={() => handleOpenRejectValidation(item)}
-                        isProcessing={validatingItemUid === item.uid}
-                        approveId={isFirst ? "transfer-btn-validate-approve-0" : undefined}
-                        rejectId={isFirst ? "transfer-btn-validate-reject-0" : undefined}
-                      />
-                    );
-                  }
-                  : undefined
+            actionColumnSize={204}
+            gridClassName="grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 sm:p-3.5"
+            extraToolbarActions={
+              <div id="transfer-detail-items-header" className="flex items-center gap-2 flex-wrap min-w-0">
+                <div className="p-1 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-100 shrink-0">
+                  <IconPackage size={16} />
+                </div>
+                <h3 className="font-bold text-xs sm:text-sm text-slate-900 truncate">
+                  Daftar Produk
+                </h3>
+                {canReceive && pendingItemsCount > 0 ? (
+                  <span className="text-[11px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200/80 shrink-0">
+                    {pendingItemsCount} belum
+                  </span>
+                ) : isAllVerified ? (
+                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200/80 inline-flex items-center gap-1 shrink-0">
+                    <IconCheck size={12} className="text-emerald-600 stroke-[3]" />
+                    Terverifikasi
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full shrink-0">
+                    {totalItemsCount}
+                  </span>
+                )}
+                {tipeTransfer === "konsinyasi_internal" && (
+                  <span className="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200 shrink-0">
+                    Konsinyasi
+                  </span>
+                )}
+                {processingItemUid && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold animate-pulse border border-emerald-200 shrink-0">
+                    <IconLoader2 className="animate-spin w-3 h-3 text-emerald-600" />
+                    <span>Proses...</span>
+                  </span>
+                )}
+              </div>
             }
+            renderCardItem={(row) => {
+              const item = row.original;
+              const idx = items.findIndex((it) => it.uid === item.uid);
+              const itemIndex = idx >= 0 ? idx : row.index;
+              const isFirst =
+                item.uid === "mock-item-1" ||
+                item.uid === "mock-item-val-1" ||
+                items[0]?.uid === item.uid ||
+                itemIndex === 0;
+
+              return (
+                <TransferDetailItemCard
+                  item={item}
+                  itemIndex={itemIndex}
+                  isFirst={isFirst}
+                  canReceive={canReceive}
+                  canValidateTransfer={canValidateTransfer}
+                  tipeTransfer={tipeTransfer}
+                  processingItemUid={processingItemUid}
+                  validatingItemUid={validatingItemUid}
+                  onOpenTerima={handleOpenTerimaItem}
+                  onOpenTolak={handleOpenTolakItem}
+                  onOpenApproveValidation={handleOpenApproveValidation}
+                  onOpenRejectValidation={handleOpenRejectValidation}
+                  onOpenValidateItem={handleOpenValidateItem}
+                  registerInputRef={registerInputRef}
+                  registerValidationInputRef={registerValidationInputRef}
+                />
+              );
+            }}
+            extraActions={extraActions}
           />
         </motion.div>
       </AnimatePresence>

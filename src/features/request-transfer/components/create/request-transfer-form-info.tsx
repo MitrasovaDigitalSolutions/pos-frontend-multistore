@@ -54,14 +54,13 @@ export function RequestTransferFormInfo({
   return (
     <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-100 shadow-2xs space-y-4">
       {/* Card Header */}
-      <div className="flex items-center justify-between border-b border-slate-50 pb-2.5">
+      <div className="flex items-center border-b border-slate-50 pb-2.5">
         <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
           <div className="p-1 rounded-md bg-emerald-50 text-emerald-600">
             <IconBuildingStore size={15} />
           </div>
           <span>Tujuan Request & Informasi</span>
         </h3>
-        <span className="text-[11px] text-slate-400 font-medium">Langkah 1 dari 2</span>
       </div>
 
       {/* Selectors Grid */}

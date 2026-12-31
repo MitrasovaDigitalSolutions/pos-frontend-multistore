@@ -3,8 +3,8 @@
 import { useMemo } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { FormNumberInput } from "@/components/forms/form-number-input";
-import { FormInput } from "@/components/forms/form-input";
 import { Badge } from "@/components/ui/badge";
+import { TruncatedText } from "@/components/ui/truncated-text";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import type { StockTransferItem } from "../../types";
 import type { ReceiveFormValues } from "./types";
@@ -162,40 +162,63 @@ export function useTransferDetailItemsColumns({
       },
     ];
 
+    const hasJenisSelisih = items.some((it) => Boolean(it.jenis_selisih));
+    const hasKeterangan = items.some((it) => Boolean(it.keterangan));
+    const hasReceivedData = items.some(
+      (it) => it.kuantitas_diterima != null || it.status != null
+    );
+    const hasStockSource = items.some(
+      (it) => it.stok_sebelum_source != null || it.stok_sesudah_source != null
+    );
+    const hasStockDest = items.some(
+      (it) => it.stok_sebelum_dest != null || it.stok_sesudah_dest != null
+    );
+
     if (canReceive) {
       return [
         {
           accessorKey: "product.nama",
           header: "Produk",
-          size: 200,
-          cell: ({ row }) => (
-            <div className="flex flex-col gap-0.5">
-              <span className="font-bold text-slate-800 text-xs">
-                {row.original.product?.nama || "—"}
-              </span>
-              <div className="flex items-center gap-2 flex-wrap text-[10px]">
-                {row.original.product?.barcode && (
-                  <span className="font-mono text-slate-400">
-                    {row.original.product.barcode}
-                  </span>
-                )}
-                {row.original.product?.satuan && (
-                  <span className="text-slate-400">
-                    ({row.original.product.satuan})
-                  </span>
+          size: 220,
+          cell: ({ row }) => {
+            const isProcessed =
+              row.original.status !== null && row.original.status !== undefined;
+            return (
+              <div className="flex flex-col gap-0.5 max-w-[220px]">
+                <TruncatedText
+                  text={row.original.product?.nama || "—"}
+                  className="font-bold text-slate-800 text-xs block"
+                />
+                <div className="flex items-center gap-2 flex-wrap text-[10px]">
+                  {row.original.product?.barcode && (
+                    <span className="font-mono text-slate-400">
+                      {row.original.product.barcode}
+                    </span>
+                  )}
+                  {row.original.product?.satuan && (
+                    <span className="text-slate-400">
+                      ({row.original.product.satuan})
+                    </span>
+                  )}
+                </div>
+                {isProcessed && row.original.keterangan && (
+                  <TruncatedText
+                    text={`Catatan: ${row.original.keterangan}`}
+                    className="text-[10px] text-slate-500 italic block"
+                  />
                 )}
               </div>
-            </div>
-          ),
+            );
+          },
         },
         ...(isKonsinyasi ? consignmentColumns : []),
         {
           accessorKey: "kuantitas",
           header: "Dikirim",
-          size: 85,
+          size: 108,
           meta: { headerClassName: "text-center", cellClassName: "text-center font-bold text-slate-900" },
           cell: ({ row }) => (
-            <Badge variant="secondary" className="px-2.5 py-0.5 text-xs font-bold bg-slate-100 text-slate-700">
+            <Badge variant="secondary" className="px-2 py-0.5 text-xs font-bold whitespace-nowrap bg-slate-100 text-slate-700">
               {row.original.kuantitas} pcs
             </Badge>
           ),
@@ -203,14 +226,14 @@ export function useTransferDetailItemsColumns({
         {
           id: "input_kuantitas_diterima",
           header: "Qty Diterima",
-          size: 110,
+          size: 120,
           meta: { headerClassName: "text-center", cellClassName: "text-center" },
           cell: ({ row }) => {
             if (row.original.status !== null && row.original.status !== undefined) {
               const qRec = row.original.kuantitas_diterima;
               const isRejected = row.original.status === "rejected";
               return (
-                <Badge variant={isRejected ? "danger" : "success"} className="px-2.5 py-0.5 text-xs font-bold">
+                <Badge variant={isRejected ? "danger" : "success"} className="px-2 py-0.5 text-xs font-bold whitespace-nowrap">
                   {isRejected ? "Ditolak" : `${qRec} pcs`}
                 </Badge>
               );
@@ -237,48 +260,25 @@ export function useTransferDetailItemsColumns({
             );
           },
         },
-        {
-          id: "jenis_selisih",
-          header: "Alasan Selisih",
-          size: 130,
-          meta: { headerClassName: "text-center", cellClassName: "text-center" },
-          cell: ({ row }) => {
-            const js = row.original.jenis_selisih;
-            if (!js) return <span className="text-slate-400 text-xs">—</span>;
-            return (
-              <Badge variant={getJenisSelisihBadgeVariant(js)} className="px-2.5 py-0.5 text-xs font-bold">
-                {JENIS_SELISIH_LABELS[js] || js.replace("_", " ")}
-              </Badge>
-            );
-          },
-        },
-        {
-          id: "input_keterangan",
-          header: "Catatan Item",
-          size: 200,
-          cell: ({ row }) => {
-            if (row.original.status !== null && row.original.status !== undefined) {
-              return (
-                <span className="text-xs text-slate-600 italic">
-                  {row.original.keterangan || "—"}
-                </span>
-              );
-            }
-
-            const idx = items.findIndex((it) => it.uid === row.original.uid);
-            const targetIdx = idx >= 0 ? idx : row.index;
-
-            return (
-              <FormInput<ReceiveFormValues>
-                name={`items.${targetIdx}.keterangan`}
-                placeholder="Catatan..."
-                maxLength={500}
-                className="h-8 text-xs bg-white"
-                disabled={processingItemUid === row.original.uid}
-              />
-            );
-          },
-        },
+        ...(hasJenisSelisih
+          ? [
+              {
+                id: "jenis_selisih",
+                header: "Alasan Selisih",
+                size: 136,
+                meta: { headerClassName: "text-center", cellClassName: "text-center" },
+                cell: ({ row }) => {
+                  const js = row.original.jenis_selisih;
+                  if (!js) return <span className="text-slate-400 text-xs">—</span>;
+                  return (
+                    <Badge variant={getJenisSelisihBadgeVariant(js)} className="px-2 py-0.5 text-xs font-bold whitespace-nowrap">
+                      {JENIS_SELISIH_LABELS[js] || js.replace("_", " ")}
+                    </Badge>
+                  );
+                },
+              } as ColumnDef<StockTransferItem>,
+            ]
+          : []),
       ];
     }
 
@@ -289,10 +289,11 @@ export function useTransferDetailItemsColumns({
           header: "Produk",
           size: 200,
           cell: ({ row }) => (
-            <div className="flex flex-col gap-0.5">
-              <span className="font-bold text-slate-800 text-xs">
-                {row.original.product?.nama || "—"}
-              </span>
+            <div className="flex flex-col gap-0.5 max-w-[200px]">
+              <TruncatedText
+                text={row.original.product?.nama || "—"}
+                className="font-bold text-slate-800 text-xs block"
+              />
               <div className="flex items-center gap-2 flex-wrap text-[10px]">
                 {row.original.product?.barcode && (
                   <span className="font-mono text-slate-400">
@@ -312,7 +313,7 @@ export function useTransferDetailItemsColumns({
         {
           id: "input_kuantitas_return",
           header: "Retur / Kelebihan",
-          size: 130,
+          size: 136,
           meta: { headerClassName: "text-center", cellClassName: "text-center" },
           cell: ({ row }) => {
             const qtySent = Number(row.original.kuantitas);
@@ -324,7 +325,7 @@ export function useTransferDetailItemsColumns({
                 : row.original.kuantitas_return;
               const type = row.original.jenis_validasi === "koreksi" ? "Koreksi" : "Retur";
               return (
-                <Badge variant="success" className="px-2.5 py-0.5 text-xs font-bold">
+                <Badge variant="success" className="px-2 py-0.5 text-xs font-bold whitespace-nowrap">
                   {type}: {qty ?? 0} pcs
                 </Badge>
               );
@@ -386,10 +387,10 @@ export function useTransferDetailItemsColumns({
         {
           accessorKey: "kuantitas",
           header: "Dikirim",
-          size: 85,
+          size: 108,
           meta: { headerClassName: "text-center", cellClassName: "text-center font-bold text-slate-900" },
           cell: ({ row }) => (
-            <Badge variant="secondary" className="px-2.5 py-0.5 text-xs font-bold bg-slate-100 text-slate-700">
+            <Badge variant="secondary" className="px-2 py-0.5 text-xs font-bold whitespace-nowrap bg-slate-100 text-slate-700">
               {row.original.kuantitas} pcs
             </Badge>
           ),
@@ -397,12 +398,12 @@ export function useTransferDetailItemsColumns({
         {
           accessorKey: "kuantitas_diterima",
           header: "Diterima",
-          size: 90,
+          size: 108,
           meta: { headerClassName: "text-center", cellClassName: "text-center font-bold text-slate-900" },
           cell: ({ row }) => {
             const val = row.original.kuantitas_diterima;
             return (
-              <Badge variant="secondary" className="px-2.5 py-0.5 text-xs font-bold bg-slate-100 text-slate-700">
+              <Badge variant="secondary" className="px-2 py-0.5 text-xs font-bold whitespace-nowrap bg-slate-100 text-slate-700">
                 {val != null ? val : "—"} pcs
               </Badge>
             );
@@ -411,13 +412,13 @@ export function useTransferDetailItemsColumns({
         {
           id: "jenis_selisih",
           header: "Alasan Selisih",
-          size: 130,
+          size: 136,
           meta: { headerClassName: "text-center", cellClassName: "text-center" },
           cell: ({ row }) => {
             const js = row.original.jenis_selisih;
             if (!js) return <span className="text-slate-400 text-xs">—</span>;
             return (
-              <Badge variant={getJenisSelisihBadgeVariant(js)} className="px-2.5 py-0.5 text-xs font-bold">
+              <Badge variant={getJenisSelisihBadgeVariant(js)} className="px-2 py-0.5 text-xs font-bold whitespace-nowrap">
                 {JENIS_SELISIH_LABELS[js] || js.replace("_", " ")}
               </Badge>
             );
@@ -426,11 +427,12 @@ export function useTransferDetailItemsColumns({
         {
           accessorKey: "keterangan",
           header: "Catatan Item",
-          size: 180,
+          size: 170,
           cell: ({ row }) => (
-            <span className="text-xs text-slate-600 italic">
-              {row.original.keterangan || "—"}
-            </span>
+            <TruncatedText
+              text={row.original.keterangan || "—"}
+              className="text-xs text-slate-600 italic block max-w-[170px]"
+            />
           ),
         },
       ];
@@ -441,12 +443,13 @@ export function useTransferDetailItemsColumns({
       {
         accessorKey: "product.nama",
         header: "Produk",
-        size: 200,
+        size: 220,
         cell: ({ row }) => (
-          <div className="flex flex-col gap-0.5">
-            <span className="font-bold text-slate-800 text-xs">
-              {row.original.product?.nama || "—"}
-            </span>
+          <div className="flex flex-col gap-0.5 max-w-[220px]">
+            <TruncatedText
+              text={row.original.product?.nama || "—"}
+              className="font-bold text-slate-800 text-xs block"
+            />
             <div className="flex items-center gap-2 flex-wrap text-[10px]">
               {row.original.product?.barcode && (
                 <span className="font-mono text-slate-400">
@@ -466,106 +469,127 @@ export function useTransferDetailItemsColumns({
       {
         accessorKey: "kuantitas",
         header: "Dikirim",
-        size: 85,
+        size: 108,
         meta: { headerClassName: "text-center", cellClassName: "text-center font-bold text-slate-900" },
         cell: ({ row }) => (
-          <Badge variant="secondary" className="px-2.5 py-0.5 text-xs font-bold bg-slate-100 text-slate-700">
+          <Badge variant="secondary" className="px-2 py-0.5 text-xs font-bold whitespace-nowrap bg-slate-100 text-slate-700">
             {row.original.kuantitas} pcs
           </Badge>
         ),
       },
-      {
-        id: "kuantitas_diterima",
-        header: "Diterima",
-        size: 90,
-        meta: { headerClassName: "text-center", cellClassName: "text-center font-bold" },
-        cell: ({ row }) => {
-          const qRec = row.original.kuantitas_diterima;
-          const qSent = row.original.kuantitas;
-          if (qRec == null) return <span className="text-slate-400 text-xs">—</span>;
-          const status = row.original.status;
-          const isRejected = status === "rejected";
+      ...(hasReceivedData
+        ? [
+            {
+              id: "kuantitas_diterima",
+              header: "Diterima",
+              size: 112,
+              meta: { headerClassName: "text-center", cellClassName: "text-center font-bold" },
+              cell: ({ row }) => {
+                const qRec = row.original.kuantitas_diterima;
+                const qSent = row.original.kuantitas;
+                if (qRec == null) return <span className="text-slate-400 text-xs">—</span>;
+                const status = row.original.status;
+                const isRejected = status === "rejected";
 
-          if (isRejected) {
-            return (
-              <Badge variant="danger" className="px-2.5 py-0.5 text-xs font-bold">
-                Ditolak
-              </Badge>
-            );
-          }
+                if (isRejected) {
+                  return (
+                    <Badge variant="danger" className="px-2 py-0.5 text-xs font-bold whitespace-nowrap">
+                      Ditolak
+                    </Badge>
+                  );
+                }
 
-          const isMatch = qRec === qSent;
-          return (
-            <div className="flex flex-col items-center gap-1">
-              <Badge variant={isMatch ? "success" : "warning"} className="px-2.5 py-0.5 text-xs font-bold">
-                {qRec} pcs
-              </Badge>
-              {row.original.jenis_validasi === "koreksi" && row.original.kuantitas_koreksi ? (
-                <span className="text-[10px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                  Koreksi {row.original.kuantitas_koreksi} pcs
-                </span>
-              ) : null}
-            </div>
-          );
-        },
-      },
-      {
-        id: "jenis_selisih",
-        header: "Alasan Selisih",
-        size: 130,
-        meta: { headerClassName: "text-center", cellClassName: "text-center" },
-        cell: ({ row }) => {
-          const js = row.original.jenis_selisih;
-          if (!js) return <span className="text-slate-400 text-xs">—</span>;
-          return (
-            <Badge variant={getJenisSelisihBadgeVariant(js)} className="px-2.5 py-0.5 text-xs font-bold">
-              {JENIS_SELISIH_LABELS[js] || js.replace("_", " ")}
-            </Badge>
-          );
-        },
-      },
-      {
-        accessorKey: "keterangan",
-        header: "Catatan Item",
-        size: 180,
-        cell: ({ row }) => (
-          <span className="text-xs text-slate-600 italic">
-            {row.original.keterangan || "—"}
-          </span>
-        ),
-      },
-      {
-        id: "stok_source",
-        header: "Dampak Stok (Asal)",
-        size: 130,
-        meta: { headerClassName: "text-center", cellClassName: "text-center text-xs" },
-        cell: ({ row }) => {
-          const s1 = row.original.stok_sebelum_source;
-          const s2 = row.original.stok_sesudah_source;
-          if (s1 == null && s2 == null) return <span className="text-slate-400">—</span>;
-          return (
-            <span className="font-medium text-slate-700">
-              {s1 ?? "—"} ➔ <span className="font-bold text-rose-600">{s2 ?? "—"}</span>
-            </span>
-          );
-        },
-      },
-      {
-        id: "stok_dest",
-        header: "Dampak Stok (Tujuan)",
-        size: 130,
-        meta: { headerClassName: "text-center", cellClassName: "text-center text-xs" },
-        cell: ({ row }) => {
-          const s1 = row.original.stok_sebelum_dest;
-          const s2 = row.original.stok_sesudah_dest;
-          if (s1 == null && s2 == null) return <span className="text-slate-400">—</span>;
-          return (
-            <span className="font-medium text-slate-700">
-              {s1 ?? "—"} ➔ <span className="font-bold text-emerald-600">{s2 ?? "—"}</span>
-            </span>
-          );
-        },
-      },
+                const isMatch = qRec === qSent;
+                return (
+                  <div className="flex flex-col items-center gap-1">
+                    <Badge variant={isMatch ? "success" : "warning"} className="px-2 py-0.5 text-xs font-bold whitespace-nowrap">
+                      {qRec} pcs
+                    </Badge>
+                    {row.original.jenis_validasi === "koreksi" && row.original.kuantitas_koreksi ? (
+                      <span className="text-[10px] font-medium text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 whitespace-nowrap">
+                        Koreksi {row.original.kuantitas_koreksi} pcs
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              },
+            } as ColumnDef<StockTransferItem>,
+          ]
+        : []),
+      ...(hasJenisSelisih
+        ? [
+            {
+              id: "jenis_selisih",
+              header: "Alasan Selisih",
+              size: 136,
+              meta: { headerClassName: "text-center", cellClassName: "text-center" },
+              cell: ({ row }) => {
+                const js = row.original.jenis_selisih;
+                if (!js) return <span className="text-slate-400 text-xs">—</span>;
+                return (
+                  <Badge variant={getJenisSelisihBadgeVariant(js)} className="px-2 py-0.5 text-xs font-bold whitespace-nowrap">
+                    {JENIS_SELISIH_LABELS[js] || js.replace("_", " ")}
+                  </Badge>
+                );
+              },
+            } as ColumnDef<StockTransferItem>,
+          ]
+        : []),
+      ...(hasKeterangan
+        ? [
+            {
+              accessorKey: "keterangan",
+              header: "Catatan Item",
+              size: 170,
+              cell: ({ row }) => (
+                <TruncatedText
+                  text={row.original.keterangan || "—"}
+                  className="text-xs text-slate-600 italic block max-w-[170px]"
+                />
+              ),
+            } as ColumnDef<StockTransferItem>,
+          ]
+        : []),
+      ...(hasStockSource
+        ? [
+            {
+              id: "stok_source",
+              header: "Dampak Stok (Asal)",
+              size: 148,
+              meta: { headerClassName: "text-center", cellClassName: "text-center text-xs whitespace-nowrap" },
+              cell: ({ row }) => {
+                const s1 = row.original.stok_sebelum_source;
+                const s2 = row.original.stok_sesudah_source;
+                if (s1 == null && s2 == null) return <span className="text-slate-400">—</span>;
+                return (
+                  <span className="font-medium text-slate-700 whitespace-nowrap">
+                    {s1 ?? "—"} ➔ <span className="font-bold text-rose-600">{s2 ?? "—"}</span>
+                  </span>
+                );
+              },
+            } as ColumnDef<StockTransferItem>,
+          ]
+        : []),
+      ...(hasStockDest
+        ? [
+            {
+              id: "stok_dest",
+              header: "Dampak Stok (Tujuan)",
+              size: 148,
+              meta: { headerClassName: "text-center", cellClassName: "text-center text-xs whitespace-nowrap" },
+              cell: ({ row }) => {
+                const s1 = row.original.stok_sebelum_dest;
+                const s2 = row.original.stok_sesudah_dest;
+                if (s1 == null && s2 == null) return <span className="text-slate-400">—</span>;
+                return (
+                  <span className="font-medium text-slate-700 whitespace-nowrap">
+                    {s1 ?? "—"} ➔ <span className="font-bold text-emerald-600">{s2 ?? "—"}</span>
+                  </span>
+                );
+              },
+            } as ColumnDef<StockTransferItem>,
+          ]
+        : []),
     ];
   }, [
     items,

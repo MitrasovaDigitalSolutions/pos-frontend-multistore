@@ -10,6 +10,7 @@ import { IconPlus } from "@tabler/icons-react";
 import type { Expense } from "../types";
 import { DataTable } from "@/components/ui/data-table";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { TruncatedText } from "@/components/ui/truncated-text";
 import { useDeleteExpense } from "../api/expenses-api";
 import { toast } from "sonner";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
@@ -110,19 +111,22 @@ export function ExpenseList({
                 cell: ({ row }) => {
                     const isVoid = row.original.status === "void";
                     return (
-                        <div className="flex flex-col gap-0.5">
-                            <span className={`font-semibold text-xs ${isVoid ? "line-through text-slate-400" : "text-slate-900"}`}>
-                                {row.original.nama || "-"}
-                            </span>
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                            <TruncatedText
+                                text={row.original.nama}
+                                className={`font-semibold text-xs ${isVoid ? "line-through text-slate-400" : "text-slate-900"}`}
+                            />
                             {row.original.catatan && row.original.catatan !== row.original.nama && (
-                                <span className="text-[10px] text-slate-400 font-medium line-clamp-1" title={row.original.catatan}>
-                                    {row.original.catatan}
-                                </span>
+                                <TruncatedText
+                                    text={row.original.catatan}
+                                    className="text-[10px] text-slate-400 font-medium"
+                                />
                             )}
                             {isVoid && row.original.catatan_void && (
-                                <span className="text-[10px] text-rose-500 font-medium italic">
-                                    Catatan Void: {row.original.catatan_void}
-                                </span>
+                                <TruncatedText
+                                    text={`Catatan Void: ${row.original.catatan_void}`}
+                                    className="text-[10px] text-rose-500 font-medium italic"
+                                />
                             )}
                         </div>
                     );

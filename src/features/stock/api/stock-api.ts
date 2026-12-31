@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiGetData, apiGetList, apiPost, apiPut, apiPatch, apiDelete } from "@/shared/api/api-client";
 import { apiClient } from "@/shared/api/axios";
 import { queryKeys } from "@/lib/query-keys";
@@ -71,6 +71,7 @@ export function useOpnameItems(uid: string | null, params?: OpnameItemsFilterPar
                 { timeout: OPNAME_API_TIMEOUT },
             ),
         enabled: uid !== null && uid !== "",
+        placeholderData: keepPreviousData,
     });
 }
 

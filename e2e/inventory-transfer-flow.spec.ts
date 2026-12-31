@@ -177,7 +177,7 @@ test.describe("Wave 4 — Inventory, Opname, Ledger & Transfer Flows", () => {
         await expect(page.locator("#transfer-detail-header")).toBeVisible({ timeout: 15000 });
 
         // Finalize Draft → Sent
-        await page.getByRole("button", { name: /Kirim \/ Finalize Transfer/i }).click();
+        await page.getByRole("button", { name: /Kirim Transfer|Kirim \/ Finalize Transfer/i }).click();
         await expect(page.getByRole("dialog")).toBeVisible({ timeout: 10000 });
         await page.getByRole("button", { name: "Ya, Kirim Transfer" }).click();
         await expect(page.getByText(/Dikirim|Sent/i).first()).toBeVisible({ timeout: 15000 });
