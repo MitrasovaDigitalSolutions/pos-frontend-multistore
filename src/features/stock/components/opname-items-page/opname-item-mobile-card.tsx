@@ -20,6 +20,8 @@ interface OpnameItemMobileCardProps {
   categoryOptions: CommandOption[];
   brandOptions: CommandOption[];
   showClassification?: boolean;
+  onExpandClassification?: () => void;
+  isClassificationLoading?: boolean;
   onUpdateQty: (itemUid: string, qty: number) => void;
   onUpdateField: (itemUid: string, field: "alasan" | "brand_uid" | "category_uid", value: string | null) => void;
   onRemoveItem: (itemUid: string) => void;
@@ -32,6 +34,8 @@ export const OpnameItemMobileCard = memo(function OpnameItemMobileCard({
   categoryOptions,
   brandOptions,
   showClassification = false,
+  onExpandClassification,
+  isClassificationLoading = false,
   onUpdateQty,
   onUpdateField,
   onRemoveItem,
@@ -46,12 +50,20 @@ export const OpnameItemMobileCard = memo(function OpnameItemMobileCard({
   const productName = item.nama || item.product?.nama || "Produk";
   const barcode = item.barcode || item.product?.barcode || null;
 
-  const categoryLabel = item.category_uid
-    ? categoryOptions.find((opt) => opt.value === String(item.category_uid))?.label
-    : undefined;
-  const brandLabel = item.brand_uid
-    ? brandOptions.find((opt) => opt.value === String(item.brand_uid))?.label
-    : undefined;
+  const categoryLabel =
+    item.category_name ||
+    item.category?.nama ||
+    item.product?.category?.nama ||
+    (item.category_uid
+      ? categoryOptions.find((opt) => opt.value === String(item.category_uid))?.label
+      : undefined);
+  const brandLabel =
+    item.brand_name ||
+    item.brand?.nama ||
+    item.product?.brand?.nama ||
+    (item.brand_uid
+      ? brandOptions.find((opt) => opt.value === String(item.brand_uid))?.label
+      : undefined);
   const classificationPreview = [categoryLabel, brandLabel].filter(Boolean).join(" · ");
 
   return (
@@ -158,7 +170,15 @@ export const OpnameItemMobileCard = memo(function OpnameItemMobileCard({
       <div className="pt-1 border-t border-slate-50">
         <button
           type="button"
-          onClick={() => setIsLocalOpen((prev) => !prev)}
+          onClick={() => {
+            setIsLocalOpen((prev) => {
+              const next = !prev;
+              if (next) {
+                onExpandClassification?.();
+              }
+              return next;
+            });
+          }}
           aria-expanded={isExpanded}
           className="w-full min-h-[32px] flex items-center justify-between gap-2 px-1.5 rounded-lg text-[11px] text-slate-500 hover:text-slate-800 hover:bg-slate-50 transition-colors cursor-pointer"
         >
@@ -186,9 +206,10 @@ export const OpnameItemMobileCard = memo(function OpnameItemMobileCard({
                 options={categoryOptions}
                 value={item.category_uid || ""}
                 onChange={(val) => onUpdateField(item.uid, "category_uid", val || null)}
-                placeholder="Pilih Kategori"
+                placeholder={isClassificationLoading ? "Memuat..." : "Pilih Kategori"}
                 searchPlaceholder="Cari kategori..."
                 emptyMessage="Tidak ditemukan"
+                isLoading={isClassificationLoading}
                 size="sm"
                 leftIcon={<IconCategory size={11} className="text-slate-400" />}
                 className="h-8 text-[11px] bg-slate-50/50 border-slate-200"
@@ -201,9 +222,10 @@ export const OpnameItemMobileCard = memo(function OpnameItemMobileCard({
                 options={brandOptions}
                 value={item.brand_uid || ""}
                 onChange={(val) => onUpdateField(item.uid, "brand_uid", val || null)}
-                placeholder="Pilih Brand"
+                placeholder={isClassificationLoading ? "Memuat..." : "Pilih Brand"}
                 searchPlaceholder="Cari brand..."
                 emptyMessage="Tidak ditemukan"
+                isLoading={isClassificationLoading}
                 size="sm"
                 leftIcon={<IconTag size={11} className="text-slate-400" />}
                 className="h-8 text-[11px] bg-slate-50/50 border-slate-200"

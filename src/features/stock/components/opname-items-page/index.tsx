@@ -59,8 +59,27 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
   const page = useOpnameUIStore((state) => state.page);
   const perPage = useOpnameUIStore((state) => state.perPage);
   const search = useOpnameUIStore((state) => state.search);
+  const filterSelisih = useOpnameUIStore((state) => state.filterSelisih);
+  const setFilterSelisih = useOpnameUIStore((state) => state.setFilterSelisih);
   const sortBy = useOpnameUIStore((state) => state.sortBy);
   const sortOrder = useOpnameUIStore((state) => state.sortOrder);
+  const resetFilters = useOpnameUIStore((state) => state.resetFilters);
+
+  const [showClassification, setShowClassification] = useState(false);
+  const [hasRequestedClassification, setHasRequestedClassification] = useState(false);
+
+  useEffect(() => {
+    resetFilters();
+  }, [opnameId, resetFilters]);
+
+  const handleToggleClassification = useCallback(() => {
+    setHasRequestedClassification(true);
+    setShowClassification((prev) => !prev);
+  }, []);
+
+  const handleExpandClassification = useCallback(() => {
+    setHasRequestedClassification(true);
+  }, []);
 
   // ── Queries & Mutations ──
   const { data: rawOpname, isLoading: rawOpnameLoading, refetch: refetchDetail } = useOpnameDetail(isMockTutorial ? null : opnameId);
@@ -73,6 +92,7 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
     page,
     per_page: perPage,
     search: search || undefined,
+    filter_selisih: filterSelisih !== "all" ? filterSelisih : undefined,
     sort_by: sortBy,
     sort_order: sortOrder,
   });
@@ -81,8 +101,17 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
     isMockTutorial ? [...MOCK_OPNAME_ITEMS] : []
   );
 
-  const { data: categoriesData } = useCategories({ per_page: 500 });
-  const { data: brandsData } = useBrands({ per_page: 500 });
+  // Lazy-load 500-row master category & brand lists only when user opens Kategori & Brand
+  const { data: categoriesData, isLoading: isCategoriesLoading } = useCategories(
+    { per_page: 500 },
+    { enabled: hasRequestedClassification }
+  );
+  const { data: brandsData, isLoading: isBrandsLoading } = useBrands(
+    { per_page: 500 },
+    { enabled: hasRequestedClassification }
+  );
+  const isClassificationLoading =
+    hasRequestedClassification && (isCategoriesLoading || isBrandsLoading);
 
   const categories = useMemo(() => categoriesData?.data || [], [categoriesData?.data]);
   const brands = useMemo(() => brandsData?.data || [], [brandsData?.data]);
@@ -425,17 +454,28 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
 
   const itemsResponse = isMockTutorial
     ? (() => {
-        let filtered = [...mockItems];
+        const allItems = [...mockItems];
+        const total = allItems.length;
+        const match = allItems.filter((i) => (Number(i.stok_fisik) || 0) === (Number(i.stok_sistem) || 0)).length;
+        const positive = allItems.filter((i) => (Number(i.stok_fisik) || 0) > (Number(i.stok_sistem) || 0)).length;
+        const negative = allItems.filter((i) => (Number(i.stok_fisik) || 0) < (Number(i.stok_sistem) || 0)).length;
+
+        let filtered = allItems;
         if (search) {
           const lower = search.toLowerCase();
           filtered = filtered.filter(
             (i) => i.nama?.toLowerCase().includes(lower) || i.barcode?.toLowerCase().includes(lower)
           );
         }
-        const total = filtered.length;
-        const match = filtered.filter((i) => (Number(i.stok_fisik) || 0) === (Number(i.stok_sistem) || 0)).length;
-        const positive = filtered.filter((i) => (Number(i.stok_fisik) || 0) > (Number(i.stok_sistem) || 0)).length;
-        const negative = filtered.filter((i) => (Number(i.stok_fisik) || 0) < (Number(i.stok_sistem) || 0)).length;
+        if (filterSelisih === "diff") {
+          filtered = filtered.filter((i) => (Number(i.stok_fisik) || 0) !== (Number(i.stok_sistem) || 0));
+        } else if (filterSelisih === "match") {
+          filtered = filtered.filter((i) => (Number(i.stok_fisik) || 0) === (Number(i.stok_sistem) || 0));
+        } else if (filterSelisih === "plus") {
+          filtered = filtered.filter((i) => (Number(i.stok_fisik) || 0) > (Number(i.stok_sistem) || 0));
+        } else if (filterSelisih === "minus") {
+          filtered = filtered.filter((i) => (Number(i.stok_fisik) || 0) < (Number(i.stok_sistem) || 0));
+        }
 
         return {
           data: filtered,
@@ -444,8 +484,8 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
             from: 1,
             last_page: 1,
             per_page: 25,
-            to: total,
-            total,
+            to: filtered.length,
+            total: filtered.length,
           },
           summary: {
             total_count: total,
@@ -549,6 +589,8 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
         positiveCount={stats.positive}
         negativeCount={stats.negative}
         isLoading={itemsLoading || isSyncing}
+        activeFilter={filterSelisih}
+        onFilterChange={setFilterSelisih}
       />
 
       {/* ── Scanner Card with Inline Feedback ── */}
@@ -567,6 +609,10 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
         isFetching={itemsFetching}
         categoryOptions={categoryOptions}
         brandOptions={brandOptions}
+        showClassification={showClassification}
+        onToggleClassification={handleToggleClassification}
+        onExpandClassification={handleExpandClassification}
+        isClassificationLoading={isClassificationLoading}
         onUpdateQty={handleUpdateQty}
         onUpdateField={handleUpdateField}
         onRemoveItem={handleRemoveItem}
