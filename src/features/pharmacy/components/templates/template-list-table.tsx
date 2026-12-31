@@ -101,15 +101,15 @@ export function TemplateListTable() {
     const columns = useTemplateColumns();
 
     return (
-        <section className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-sm p-4 sm:p-6 space-y-3 sm:space-y-4">
+        <section className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-2xl shadow-sm p-3.5 sm:p-5 space-y-3 sm:space-y-4">
             {/* Standard Header Row */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 border-b border-slate-100 dark:border-slate-800/80 pb-3">
                 <div>
                     <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
                         Daftar Template Racikan
                     </h3>
                     <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
-                        Formula racikan apotek standar untuk mempercepat proses peracikan kasir.
+                        Formula racikan standar untuk mempercepat kasir apotek.
                     </p>
                 </div>
 

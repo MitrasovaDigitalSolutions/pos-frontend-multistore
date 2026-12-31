@@ -16,7 +16,7 @@ export function LicenseCatalogSearchBar({
     onSearchChange,
 }: LicenseCatalogSearchBarProps) {
     return (
-        <div className="relative w-full md:w-72 shrink-0">
+        <div className="relative w-full sm:w-64 shrink-0">
             <IconSearch
                 size={14}
                 className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
@@ -26,7 +26,7 @@ export function LicenseCatalogSearchBar({
                 placeholder="Cari add-on, kode, atau menu..."
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                className="h-8 pl-8 pr-7 text-xs rounded-lg border-slate-200 focus-visible:ring-emerald-500 bg-slate-50/60"
+                className="h-9 sm:h-8 pl-8 pr-7 text-xs rounded-lg border-slate-200 focus-visible:ring-emerald-500 bg-slate-50/60"
             />
             {searchQuery && (
                 <button

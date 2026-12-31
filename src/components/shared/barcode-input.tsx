@@ -39,6 +39,13 @@ interface BarcodeInputProps {
 
 const EMPTY_PRODUCTS: Product[] = [];
 
+function isExactBarcodeOrBatchMatch(product: Product, query: string): boolean {
+    const q = query.trim().toLowerCase();
+    if (!q) return false;
+    if (product.barcode?.toLowerCase() === q) return true;
+    return Boolean(product.batches?.some((b) => b.batch_number?.toLowerCase() === q));
+}
+
 export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
     function BarcodeInput({
         onProductFound,
@@ -66,7 +73,6 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
         const [value, setValue] = useState("");
         const [isSearching, setIsSearching] = useState(false);
         const [flashState, setFlashState] = useState<"success" | "error" | null>(null);
-        const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
         // Autocomplete states
         const [showDropdown, setShowDropdown] = useState(false);
@@ -233,6 +239,25 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
             setTimeout(() => inputRef.current?.focus(), 50);
         }, [inputRef]);
 
+        const matchesFilters = useCallback(
+            (p: Product): boolean => {
+                if (isRawMaterial !== undefined && Boolean(p.is_raw_material) !== isRawMaterial) {
+                    return false;
+                }
+                if (effectiveIsJasa !== undefined && Boolean(p.is_jasa) !== effectiveIsJasa) {
+                    return false;
+                }
+                if (hasBom !== undefined) {
+                    const hb = (p as { has_bom?: boolean | number }).has_bom;
+                    if (hb !== undefined && Boolean(hb) !== hasBom) {
+                        return false;
+                    }
+                }
+                return true;
+            },
+            [isRawMaterial, effectiveIsJasa, hasBom]
+        );
+
         const handleSelectProduct = (product: Product) => {
             setValue("");
             setShowDropdown(false);
@@ -243,9 +268,72 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
             }
         };
 
-        const handleSubmit = async (e?: React.FormEvent | React.SyntheticEvent) => {
-            e?.preventDefault();
-            const query = value.trim();
+        const handleExactBarcodeOrSearchFallback = async (rawQuery: string) => {
+            const query = rawQuery.trim();
+            setShowDropdown(false);
+            setFocusedIndex(-1);
+
+            if (!query) {
+                refocusInput();
+                return;
+            }
+
+            setIsSearching(true);
+            try {
+                let found: Product | null | undefined = null;
+
+                if (isLocalMode) {
+                    found = products.find(
+                        (p) => matchesFilters(p) && isExactBarcodeOrBatchMatch(p, query)
+                    );
+                } else {
+                    const local = await productLocalRepository.lookupExactBarcodeLocal(query);
+                    if (local && matchesFilters(local)) {
+                        found = local;
+                    }
+                }
+
+                if (!found && !isLocalMode) {
+                    try {
+                        const results = await lookupProductByBarcode(
+                            query,
+                            {
+                                ...(isRawParam !== undefined ? { is_raw_material: isRawParam } : {}),
+                                ...(isJasaParam !== undefined ? { is_jasa: isJasaParam } : {}),
+                                ...(hasBomParam !== undefined ? { has_bom: hasBomParam } : {}),
+                            }
+                        );
+                        if (results && results.length > 0) {
+                            if (mode === "sell") {
+                                void db.products.bulkPut(results).catch(() => {});
+                            }
+                            found = results.find(
+                                (p) => matchesFilters(p) && isExactBarcodeOrBatchMatch(p, query)
+                            );
+                        }
+                    } catch {
+                        // API lookup failed — fall back to search dialog
+                    }
+                }
+
+                if (found) {
+                    setValue("");
+                    onInputChange?.("");
+                    triggerFlash("success");
+                    onProductFound(found);
+                    if (refocusOnFound) {
+                        refocusInput();
+                    }
+                } else {
+                    onSearchSubmit?.(query);
+                }
+            } finally {
+                setIsSearching(false);
+            }
+        };
+
+        const handleSubmit = async (overrideQuery?: string) => {
+            const query = (overrideQuery ?? value).trim();
 
             setValue("");
             setShowDropdown(false);
@@ -262,13 +350,7 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
                 let found: Product | null | undefined = null;
 
                 if (isLocalMode) {
-                    let filteredProducts = products;
-                    if (isRawMaterial !== undefined) {
-                        filteredProducts = filteredProducts.filter((p) => Boolean(p.is_raw_material) === isRawMaterial);
-                    }
-                    if (effectiveIsJasa !== undefined) {
-                        filteredProducts = filteredProducts.filter((p) => Boolean(p.is_jasa) === effectiveIsJasa);
-                    }
+                    const filteredProducts = products.filter(matchesFilters);
 
                     // 1. Try match by barcode
                     found = filteredProducts.find(
@@ -299,14 +381,8 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
                 } else {
                     // Search directly from IndexedDB B-tree
                     found = await productLocalRepository.lookupBarcodeLocal(query);
-                    if (found) {
-                        if (isRawMaterial !== undefined && Boolean(found.is_raw_material) !== isRawMaterial) {
-                            found = null;
-                        } else if (effectiveIsJasa !== undefined && Boolean(found.is_jasa) !== effectiveIsJasa) {
-                            found = null;
-                        } else if (hasBom !== undefined && (found as { has_bom?: boolean | number }).has_bom !== undefined && Boolean((found as { has_bom?: boolean | number }).has_bom) !== hasBom) {
-                            found = null;
-                        }
+                    if (found && !matchesFilters(found)) {
+                        found = null;
                     }
                 }
 
@@ -379,22 +455,15 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
                 }
             }
 
-            // Debounce for rapid scanner input
-            if (debounceRef.current) {
-                clearTimeout(debounceRef.current);
-            }
-
             if (e.key === "Enter") {
                 e.preventDefault();
-                debounceRef.current = setTimeout(() => {
-                    if (onSearchSubmit) {
-                        onSearchSubmit(value.trim());
-                        setShowDropdown(false);
-                        setFocusedIndex(-1);
-                    } else {
-                        handleSubmit();
-                    }
-                }, 100);
+                if (isSearching) return;
+                const currentQuery = e.currentTarget.value;
+                if (onSearchSubmit) {
+                    void handleExactBarcodeOrSearchFallback(currentQuery);
+                } else {
+                    void handleSubmit(currentQuery);
+                }
             }
         };
 

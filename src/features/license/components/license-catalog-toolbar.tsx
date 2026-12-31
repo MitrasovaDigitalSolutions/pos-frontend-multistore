@@ -61,28 +61,28 @@ export function LicenseCatalogToolbar({
                             <span>{stats.owned} dari {stats.total} Terpasang</span>
                         </span>
                     </div>
-                    <p className="text-[11px] text-slate-400 font-medium mt-0.5 truncate">
+                    <p className="text-[11px] text-slate-400 font-medium mt-0.5 line-clamp-2 sm:truncate">
                         Perluas fungsionalitas kasir dan modul bisnis toko sesuai skala operasional Anda
                     </p>
                 </div>
             </div>
 
             {/* Right: Search Filter + Billing Period Toggle + Order CTA */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 shrink-0">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full lg:w-auto shrink-0">
                 {/* Search Bar */}
                 <LicenseCatalogSearchBar
                     searchQuery={searchQuery}
                     onSearchChange={onSearchChange}
                 />
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
                     {/* Billing Period Toggle */}
-                    <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200/70 shadow-2xs">
+                    <div className="grid grid-cols-2 sm:flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg border border-slate-200/70 shadow-2xs flex-1 sm:flex-none">
                         <button
                             type="button"
                             onClick={() => onBillingViewChange("monthly")}
                             className={cn(
-                                "px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer",
+                                "h-8 sm:h-7 px-2 sm:px-2.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center justify-center whitespace-nowrap",
                                 billingView === "monthly"
                                     ? "bg-white text-slate-900 shadow-2xs"
                                     : "text-slate-500 hover:text-slate-700",
@@ -94,7 +94,7 @@ export function LicenseCatalogToolbar({
                             type="button"
                             onClick={() => onBillingViewChange("annual")}
                             className={cn(
-                                "px-2.5 py-1 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center gap-1",
+                                "h-8 sm:h-7 px-2 sm:px-2.5 rounded-md text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap",
                                 billingView === "annual"
                                     ? "bg-white text-slate-900 shadow-2xs"
                                     : "text-slate-500 hover:text-slate-700",
@@ -110,11 +110,12 @@ export function LicenseCatalogToolbar({
                     {/* Primary Order Action */}
                     <AppButton
                         size="sm"
-                        className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold gap-1.5 h-8 rounded-lg shadow-2xs cursor-pointer"
+                        className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold gap-1.5 h-9 sm:h-8 px-3 rounded-lg shadow-2xs cursor-pointer shrink-0 whitespace-nowrap"
                         onClick={onOpenOrder}
                     >
                         <IconShoppingCart size={14} />
-                        <span>Pesan Add-on</span>
+                        <span className="sm:hidden">Pesan</span>
+                        <span className="hidden sm:inline">Pesan Add-on</span>
                     </AppButton>
                 </div>
             </div>

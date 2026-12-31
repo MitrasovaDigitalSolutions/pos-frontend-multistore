@@ -37,7 +37,7 @@ export function LicenseAddonsHeader({
                     {isOperable ? <IconShieldCheck size={15} /> : <IconShieldX size={15} />}
                 </div>
                 <div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                         <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                             {isOperable ? "Daftar Add-on Aktif" : "Daftar Add-on Terpasang"}
                         </h3>
@@ -72,7 +72,7 @@ export function LicenseAddonsHeader({
                         placeholder="Cari add-on..."
                         value={searchQuery}
                         onChange={(e) => onSearchChange(e.target.value)}
-                        className="h-8 pl-8 pr-3 text-xs rounded-xl border-slate-200 focus-visible:ring-emerald-500 bg-slate-50/50"
+                        className="h-9 sm:h-8 pl-8 pr-3 text-xs rounded-xl border-slate-200 focus-visible:ring-emerald-500 bg-slate-50/50"
                     />
                 </div>
             )}
