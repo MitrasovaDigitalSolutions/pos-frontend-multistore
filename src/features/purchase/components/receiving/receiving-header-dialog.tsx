@@ -145,7 +145,7 @@ export function ReceivingHeaderDialog({ open, onOpenChange, receiving }: Receivi
                     <span>Edit Informasi Penerimaan Barang</span>
                 </>
             }
-            className="sm:max-w-2xl flex flex-col max-h-[90vh]"
+            className="sm:max-w-2xl flex flex-col max-h-[90dvh]"
         >
             <FormProvider {...methods}>
                 <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col flex-1 overflow-hidden min-h-0 pt-4">

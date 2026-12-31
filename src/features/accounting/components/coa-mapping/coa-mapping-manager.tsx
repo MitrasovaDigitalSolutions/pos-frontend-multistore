@@ -451,7 +451,7 @@ export function CoaMappingManager() {
                                 ) : (
                                     <>
                                         <Save className="mr-1.5 h-3.5 w-3.5" />
-                                        Simpan
+                                        Simpan Perubahan
                                     </>
                                 )}
                             </Button>

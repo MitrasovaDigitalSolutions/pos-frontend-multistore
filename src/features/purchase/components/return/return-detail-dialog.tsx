@@ -64,7 +64,7 @@ export function ReturnDetailDialog({
                     <span>Detail Retur Pembelian</span>
                 </>
             }
-            className="sm:max-w-3xl flex flex-col max-h-[90vh]"
+            className="sm:max-w-3xl flex flex-col max-h-[90dvh]"
         >
             {isDetailLoading || !returnData ? (
                 <div className="space-y-5 pt-4 flex-1 flex flex-col min-h-0 overflow-hidden">

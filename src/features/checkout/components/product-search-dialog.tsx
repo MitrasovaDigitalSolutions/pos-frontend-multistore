@@ -565,7 +565,7 @@ export function ProductSearchDialog({
                     <span className="text-base font-bold text-slate-800">Cari Produk Selengkapnya</span>
                 </div>
             }
-            className="sm:max-w-5xl w-full max-h-[90vh] md:max-h-screen flex flex-col"
+            className="sm:max-w-5xl w-full max-h-[90dvh] md:max-h-[100dvh] flex flex-col"
         >
             <Scrollable className="flex-1 min-h-0 pr-1" orientation="vertical">
                 <div className="flex flex-col gap-4 mt-2 pb-2">

@@ -186,6 +186,30 @@ export function StoreProductEditDialog({
             return;
         }
 
+        const isGrosir = Boolean(data.is_grosir);
+        const targetStatus: "active" | "inactive" = data.is_active !== false ? "active" : "inactive";
+        const statusChanged = product.status !== targetStatus;
+
+        if (!canEditProductPrice && !isCentralStore) {
+            if (statusChanged && product.status !== "archived") {
+                toggleStatus.mutate(
+                    { uid: product.uid, status: targetStatus },
+                    {
+                        onSuccess: () => {
+                            toast.success(`Status "${product.nama}" berhasil diperbarui!`);
+                            onOpenChange(false);
+                        },
+                        onError: (err) => {
+                            toast.error(err.message || "Gagal memperbarui status produk.");
+                        },
+                    }
+                );
+                return;
+            }
+            onOpenChange(false);
+            return;
+        }
+
         if (!product.is_raw_material && canEditProductPrice && (!data.harga_jual || Number(data.harga_jual) <= 0)) {
             const errorMessage = "Harga jual wajib diisi dan harus lebih dari 0";
             methods.setError("harga_jual", { type: "manual", message: errorMessage });
@@ -193,9 +217,20 @@ export function StoreProductEditDialog({
             return;
         }
 
-        const isGrosir = Boolean(data.is_grosir);
-        const targetStatus: "active" | "inactive" = data.is_active !== false ? "active" : "inactive";
-        const statusChanged = product.status !== targetStatus;
+        if (canEditProductPrice && isGrosir && !product.is_raw_material && !product.is_jasa) {
+            if (!Number.isFinite(Number(data.min_qty_grosir)) || Number(data.min_qty_grosir) < 2) {
+                const errorMessage = "Minimal qty grosir harus minimal 2";
+                methods.setError("min_qty_grosir", { type: "manual", message: errorMessage });
+                toast.error(errorMessage);
+                return;
+            }
+            if (!Number.isFinite(Number(data.harga_grosir)) || Number(data.harga_grosir) <= 0) {
+                const errorMessage = "Harga grosir wajib diisi dan harus lebih dari 0";
+                methods.setError("harga_grosir", { type: "manual", message: errorMessage });
+                toast.error(errorMessage);
+                return;
+            }
+        }
 
         updateProductStore.mutate(
             {
@@ -417,19 +452,61 @@ export function StoreProductEditDialog({
                             )}
 
                             {/* Interactive Profit Live Preview */}
-                            <div className="p-3 bg-emerald-50/70 border border-emerald-200/70 rounded-xl space-y-1 text-xs">
-                                <div className="flex items-center gap-1.5 text-emerald-800 font-semibold text-[11px]">
-                                    <IconTrendingUp size={14} className="text-emerald-600 shrink-0" />
-                                    <span>Estimasi Keuntungan Bersih:</span>
+                            <div
+                                className={
+                                    profitPerUnit < 0 && (Number(watchHargaJual) || 0) > 0
+                                        ? "p-3 bg-rose-50/70 border border-rose-200/70 rounded-xl space-y-1 text-xs"
+                                        : "p-3 bg-emerald-50/70 border border-emerald-200/70 rounded-xl space-y-1 text-xs"
+                                }
+                            >
+                                <div
+                                    className={
+                                        profitPerUnit < 0 && (Number(watchHargaJual) || 0) > 0
+                                            ? "flex items-center gap-1.5 text-rose-800 font-semibold text-[11px]"
+                                            : "flex items-center gap-1.5 text-emerald-800 font-semibold text-[11px]"
+                                    }
+                                >
+                                    <IconTrendingUp
+                                        size={14}
+                                        className={
+                                            profitPerUnit < 0 && (Number(watchHargaJual) || 0) > 0
+                                                ? "text-rose-600 shrink-0"
+                                                : "text-emerald-600 shrink-0"
+                                        }
+                                    />
+                                    <span>
+                                        {profitPerUnit < 0 && (Number(watchHargaJual) || 0) > 0
+                                            ? "Peringatan Rugi:"
+                                            : "Estimasi Keuntungan Bersih:"}
+                                    </span>
                                 </div>
                                 <div className="flex items-baseline justify-between pt-0.5">
-                                    <span className="font-extrabold text-emerald-900 text-base">
-                                        {formatRupiah(profitPerUnit > 0 ? profitPerUnit : 0)}
+                                    <span
+                                        className={
+                                            profitPerUnit < 0 && (Number(watchHargaJual) || 0) > 0
+                                                ? "font-extrabold text-rose-900 text-base"
+                                                : "font-extrabold text-emerald-900 text-base"
+                                        }
+                                    >
+                                        {profitPerUnit < 0 && (Number(watchHargaJual) || 0) > 0
+                                            ? formatRupiah(profitPerUnit)
+                                            : formatRupiah(profitPerUnit > 0 ? profitPerUnit : 0)}
                                     </span>
-                                    <span className="text-[10px] text-emerald-700 font-bold bg-emerald-100/80 px-1.5 py-0.5 rounded-md">
+                                    <span
+                                        className={
+                                            profitPerUnit < 0 && (Number(watchHargaJual) || 0) > 0
+                                                ? "text-[10px] text-rose-700 font-bold bg-rose-100/80 px-1.5 py-0.5 rounded-md"
+                                                : "text-[10px] text-emerald-700 font-bold bg-emerald-100/80 px-1.5 py-0.5 rounded-md"
+                                        }
+                                    >
                                         / unit ({watchMargin || 0}%)
                                     </span>
                                 </div>
+                                {profitPerUnit < 0 && (Number(watchHargaJual) || 0) > 0 && (
+                                    <p className="text-[10px] font-semibold text-rose-700 pt-0.5">
+                                        Harga jual di bawah harga beli
+                                    </p>
+                                )}
                             </div>
                         </div>
 
@@ -564,10 +641,10 @@ export function StoreProductEditDialog({
                                 <Button
                                     id="btn-submit-store-edit"
                                     type="submit"
-                                    disabled={updateProductStore.isPending}
+                                    disabled={updateProductStore.isPending || toggleStatus.isPending}
                                     className="h-9 px-4 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white gap-1.5 cursor-pointer"
                                 >
-                                    {updateProductStore.isPending ? (
+                                    {updateProductStore.isPending || toggleStatus.isPending ? (
                                         <>
                                             <IconLoader2 size={16} className="animate-spin" />
                                             Menyimpan...

@@ -94,7 +94,9 @@ export function CentralSalesChart({
         });
     });
 
-    const perStoreChartData = Object.values(storeMapByDate);
+    const perStoreChartData = Object.values(storeMapByDate).sort((a, b) =>
+        String(a.date || "").localeCompare(String(b.date || ""))
+    );
     const activeChartData = byStore && perStoreChartData.length > 0 ? perStoreChartData : totalChartData;
 
     return (
@@ -120,7 +122,7 @@ export function CentralSalesChart({
                     id="central-report-sales-chart-toggle"
                     type="button"
                     onClick={() => onByStoreToggle(!byStore)}
-                    className={`h-7 px-2.5 text-[11px] font-bold rounded-lg border flex items-center gap-1.5 transition-all cursor-pointer ${
+                    className={`h-9 px-3 text-[11px] font-bold rounded-lg border flex items-center gap-1.5 transition-all cursor-pointer ${
                         byStore
                             ? "bg-emerald-600 text-white border-emerald-600 shadow-2xs hover:bg-emerald-700"
                             : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
@@ -156,13 +158,14 @@ export function CentralSalesChart({
                                     axisLine={false}
                                     tickLine={false}
                                     tick={{ fill: "#64748b", fontSize: 10 }}
-                                    tickFormatter={(val) =>
-                                        val >= 1_000_000
+                                    tickFormatter={(val) => {
+                                        const absVal = Math.abs(val);
+                                        return absVal >= 1_000_000
                                             ? `${(val / 1_000_000).toFixed(0)}Jt`
-                                            : val >= 1_000
+                                            : absVal >= 1_000
                                             ? `${(val / 1_000).toFixed(0)}Rb`
-                                            : val
-                                    }
+                                            : val;
+                                    }}
                                 />
                                 <Tooltip content={<CustomTooltip />} />
                                 {storesSeries.map((st, idx) => (
@@ -204,13 +207,14 @@ export function CentralSalesChart({
                                     axisLine={false}
                                     tickLine={false}
                                     tick={{ fill: "#64748b", fontSize: 10 }}
-                                    tickFormatter={(val) =>
-                                        val >= 1_000_000
+                                    tickFormatter={(val) => {
+                                        const absVal = Math.abs(val);
+                                        return absVal >= 1_000_000
                                             ? `${(val / 1_000_000).toFixed(0)}Jt`
-                                            : val >= 1_000
+                                            : absVal >= 1_000
                                             ? `${(val / 1_000).toFixed(0)}Rb`
-                                            : val
-                                    }
+                                            : val;
+                                    }}
                                 />
                                 <Tooltip content={<CustomTooltip />} />
                                 <Area

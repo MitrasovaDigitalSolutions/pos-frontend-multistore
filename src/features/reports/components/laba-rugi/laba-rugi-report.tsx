@@ -8,7 +8,8 @@ import { useLabaRugiReport } from "../../api/reports-api";
 import { LabaRugiHeaderFilters } from "./laba-rugi-header-filters";
 import { LabaRugiSummaryCard } from "./laba-rugi-summary-card";
 import { LabaRugiDetailsTable } from "./laba-rugi-details-table";
-import { formatToISO, todayStr } from "@/lib/date-utils";
+import { toast } from "sonner";
+import { formatToISO, isInvalidDateRange, todayStr } from "@/lib/date-utils";
 import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { ReportsTutorialController } from "../../tutorial/components/reports-tutorial-controller";
 import { MOCK_LABA_RUGI } from "../../tutorial/constants/reports-tutorial-constants";
@@ -21,7 +22,7 @@ interface LabaRugiFilterValues {
 }
 
 export function LabaRugiReportView() {
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
     const isTutorialRunning = useReportsTutorialStore((state) => state.isRunning);
@@ -48,11 +49,21 @@ export function LabaRugiReportView() {
         appliedFilters.fromDate,
         appliedFilters.toDate,
         appliedFilters.interval,
+        { enabled: hasViewReports }
     );
 
     // Saat tutorial berjalan, pakai data contoh agar walkthrough selalu utuh
     // (tidak bergantung pada periode yang mungkin kosong) — aman & in-memory.
     const activeData = isTutorialRunning ? MOCK_LABA_RUGI : reportData;
+
+    if (status === "loading") {
+        return (
+            <div className="space-y-4 animate-pulse">
+                <div className="h-28 rounded-2xl bg-white border border-slate-100 p-4" />
+                <div className="h-64 rounded-2xl bg-white border border-slate-100 p-4" />
+            </div>
+        );
+    }
 
     if (!hasViewReports) {
         return (
@@ -64,6 +75,10 @@ export function LabaRugiReportView() {
     }
 
     const handleFilterSubmit = (data: LabaRugiFilterValues) => {
+        if (isInvalidDateRange(data.fromDate, data.toDate)) {
+            toast.error("Tanggal awal tidak boleh lebih besar dari tanggal akhir.");
+            return;
+        }
         setAppliedFilters(data);
     };
 
@@ -78,7 +93,7 @@ export function LabaRugiReportView() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 pb-28 sm:pb-8">
             {/* Header & Filters Section */}
             <LabaRugiHeaderFilters
                 methods={methods}

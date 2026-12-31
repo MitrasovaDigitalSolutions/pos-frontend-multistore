@@ -6,10 +6,14 @@ import type { ApiResponse, PaginatedResponse, PaginationParams } from "@/types/a
 import type { Category } from "../types";
 import type { CategoryInput } from "../schemas/category-schema";
 
-export function useCategories(params?: PaginationParams & { search?: string }) {
+export function useCategories(
+    params?: PaginationParams & { search?: string },
+    options?: { enabled?: boolean }
+) {
     return useQuery<PaginatedResponse<Category>>({
         queryKey: [...queryKeys.categories.all, params],
         queryFn: () => apiGetList<Category>("/v1/categories", params),
+        enabled: options?.enabled ?? true,
     });
 }
 

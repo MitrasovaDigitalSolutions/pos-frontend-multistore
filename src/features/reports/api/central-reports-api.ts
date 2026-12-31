@@ -14,7 +14,12 @@ function buildStoreParam(storeUids?: string[]): string {
     return `&stores=${storeUids.join(",")}`;
 }
 
-export function useCentralOverview(from: string, to: string, storeUids?: string[]) {
+export function useCentralOverview(
+    from: string,
+    to: string,
+    storeUids?: string[],
+    options?: { enabled?: boolean }
+) {
     const storeParam = buildStoreParam(storeUids);
     return useQuery<CentralOverviewData>({
         queryKey: queryKeys.reports.centralOverview(from, to, storeUids),
@@ -22,11 +27,16 @@ export function useCentralOverview(from: string, to: string, storeUids?: string[
             apiGetData<CentralOverviewData>(
                 `${ENDPOINTS.REPORTS.CENTRAL.OVERVIEW}?from=${from}&to=${to}${storeParam}`
             ),
-        enabled: !!from && !!to,
+        enabled: !!from && !!to && (options?.enabled ?? true),
     });
 }
 
-export function useCentralStoresComparison(from: string, to: string, storeUids?: string[]) {
+export function useCentralStoresComparison(
+    from: string,
+    to: string,
+    storeUids?: string[],
+    options?: { enabled?: boolean }
+) {
     const storeParam = buildStoreParam(storeUids);
     return useQuery<CentralStoresComparisonData>({
         queryKey: queryKeys.reports.centralStores(from, to, storeUids),
@@ -34,7 +44,7 @@ export function useCentralStoresComparison(from: string, to: string, storeUids?:
             apiGetData<CentralStoresComparisonData>(
                 `${ENDPOINTS.REPORTS.CENTRAL.STORES}?from=${from}&to=${to}${storeParam}`
             ),
-        enabled: !!from && !!to,
+        enabled: !!from && !!to && (options?.enabled ?? true),
     });
 }
 
@@ -43,7 +53,8 @@ export function useCentralSalesTrend(
     to: string,
     interval: "daily" | "weekly" | "monthly" = "daily",
     byStore: boolean = false,
-    storeUids?: string[]
+    storeUids?: string[],
+    options?: { enabled?: boolean }
 ) {
     const storeParam = buildStoreParam(storeUids);
     return useQuery<CentralSalesTrendData>({
@@ -52,11 +63,11 @@ export function useCentralSalesTrend(
             apiGetData<CentralSalesTrendData>(
                 `${ENDPOINTS.REPORTS.CENTRAL.SALES_TREND}?from=${from}&to=${to}&interval=${interval}&by_store=${byStore}${storeParam}`
             ),
-        enabled: !!from && !!to,
+        enabled: !!from && !!to && (options?.enabled ?? true),
     });
 }
 
-export function useCentralInventory(storeUids?: string[]) {
+export function useCentralInventory(storeUids?: string[], options?: { enabled?: boolean }) {
     const storeParam = storeUids && storeUids.length > 0 ? `?stores=${storeUids.join(",")}` : "";
     return useQuery<CentralInventoryData>({
         queryKey: queryKeys.reports.centralInventory(storeUids),
@@ -64,6 +75,7 @@ export function useCentralInventory(storeUids?: string[]) {
             apiGetData<CentralInventoryData>(
                 `${ENDPOINTS.REPORTS.CENTRAL.INVENTORY}${storeParam}`
             ),
+        enabled: options?.enabled ?? true,
     });
 }
 

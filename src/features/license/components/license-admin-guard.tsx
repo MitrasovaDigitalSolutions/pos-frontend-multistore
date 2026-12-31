@@ -15,7 +15,7 @@ interface LicenseAdminGuardProps {
 /**
  * Mapping of route prefixes to their required addon module code and user-friendly label.
  */
-const ROUTE_ADDON_MAP: Array<{ prefix: string; addon: string; label: string }> = [
+export const ROUTE_ADDON_MAP: Array<{ prefix: string; addon: string; label: string }> = [
     { prefix: "/admin/accounting", addon: "accounting", label: "Akuntansi" },
     { prefix: "/admin/purchase", addon: "purchasing", label: "Pembelian & Supplier" },
     { prefix: "/admin/suppliers", addon: "purchasing", label: "Supplier" },
@@ -40,14 +40,72 @@ const ROUTE_ADDON_MAP: Array<{ prefix: string; addon: string; label: string }> =
 /**
  * Mapping of route prefixes to their allowed business presets.
  */
-const ROUTE_PRESET_MAP: Array<{
+export const ROUTE_PRESET_MAP: Array<{
     prefix: string;
     presets: BusinessPresetType[];
     label: string;
 }> = [
-    { prefix: "/admin/manufacturing", presets: ["confectionery"], label: "Manufaktur & Produksi" },
+    { prefix: "/admin/manufacturing", presets: ["confectionery", "retail"], label: "Manufaktur & Produksi" },
     { prefix: "/admin/consignment", presets: ["confectionery"], label: "Konsinyasi" },
+    { prefix: "/admin/pharmacy", presets: ["pharmacy"], label: "Apotek & Farmasi" },
+    { prefix: "/checkout/compounding", presets: ["pharmacy"], label: "Racikan Apotek" },
 ];
+
+export type LicenseRouteAccessResult =
+    | { allowed: true }
+    | { allowed: false; redirectTo: "/licenses" | "/admin"; message: string };
+
+export function evaluateLicenseRouteAccess(
+    pathname: string,
+    status: {
+        status: string;
+        can_operate: boolean;
+        is_grace_period: boolean;
+        business_type?: BusinessPresetType;
+        active_addons?: string[];
+    }
+): LicenseRouteAccessResult {
+    const isGraceAllowed = status.is_grace_period && status.can_operate;
+    const isActiveAndValid = status.status === "active" && status.can_operate;
+
+    if (!isActiveAndValid && !isGraceAllowed) {
+        return {
+            allowed: false,
+            redirectTo: "/licenses",
+            message: "Lisensi toko tidak aktif atau kedaluwarsa. Anda dialihkan ke halaman langganan.",
+        };
+    }
+
+    const currentBusinessType: BusinessPresetType = status.business_type || "retail";
+    const matchedPreset = ROUTE_PRESET_MAP.find(
+        (item) => pathname === item.prefix || pathname.startsWith(item.prefix + "/")
+    );
+
+    if (matchedPreset && !matchedPreset.presets.includes(currentBusinessType)) {
+        return {
+            allowed: false,
+            redirectTo: "/admin",
+            message: `Fitur ${matchedPreset.label} tidak tersedia untuk jenis usaha Anda.`,
+        };
+    }
+
+    const matchedAddon = ROUTE_ADDON_MAP.find(
+        (item) => pathname === item.prefix || pathname.startsWith(item.prefix + "/")
+    );
+
+    if (matchedAddon) {
+        const userAddons = (status.active_addons ?? []).map((a) => a.toLowerCase());
+        if (!userAddons.includes(matchedAddon.addon.toLowerCase())) {
+            return {
+                allowed: false,
+                redirectTo: "/admin",
+                message: `Add-on ${matchedAddon.label} belum aktif pada paket langganan Anda. Silakan aktifkan add-on di halaman Kelola Langganan.`,
+            };
+        }
+    }
+
+    return { allowed: true };
+}
 
 /**
  * Guard component for admin layout.
@@ -64,73 +122,18 @@ export function LicenseAdminGuard({ children }: LicenseAdminGuardProps) {
     useEffect(() => {
         if (isLoading || !status) return;
 
-        // 1. Base license status validation
-        const isGraceAllowed = status.is_grace_period && status.can_operate;
-        const isActiveAndValid = status.status === "active" && status.can_operate;
-
-        if (!isActiveAndValid && !isGraceAllowed) {
-            toast.error("Lisensi toko tidak aktif atau kedaluwarsa. Anda dialihkan ke halaman langganan.");
-            router.replace("/licenses");
-            return;
-        }
-
-        // 2. Business preset route access validation
-        const currentBusinessType: BusinessPresetType = status.business_type || "retail";
-        const matchedPreset = ROUTE_PRESET_MAP.find((item) =>
-            pathname === item.prefix || pathname.startsWith(item.prefix + "/")
-        );
-
-        if (matchedPreset && !matchedPreset.presets.includes(currentBusinessType)) {
-            toast.error(
-                `Fitur ${matchedPreset.label} tidak tersedia untuk jenis usaha Anda.`
-            );
-            router.replace("/admin");
-            return;
-        }
-
-        // 3. Add-on module subscription validation
-        const matchedAddon = ROUTE_ADDON_MAP.find((item) =>
-            pathname === item.prefix || pathname.startsWith(item.prefix + "/")
-        );
-
-        if (matchedAddon) {
-            const userAddons = (status.active_addons ?? []).map((a) => a.toLowerCase());
-            if (!userAddons.includes(matchedAddon.addon.toLowerCase())) {
-                toast.error(
-                    `Add-on ${matchedAddon.label} belum aktif pada paket langganan Anda. Silakan aktifkan add-on di halaman Kelola Langganan.`
-                );
-                router.replace("/admin");
-            }
+        const access = evaluateLicenseRouteAccess(pathname, status);
+        if (!access.allowed) {
+            toast.error(access.message);
+            router.replace(access.redirectTo);
         }
     }, [status, isLoading, pathname, router]);
 
     // Prevent flashing content of unpurchased addon, incompatible preset, or inactive license
     if (status) {
-        const isGraceAllowed = status.is_grace_period && status.can_operate;
-        const isActiveAndValid = status.status === "active" && status.can_operate;
-
-        if (!isActiveAndValid && !isGraceAllowed) {
+        const access = evaluateLicenseRouteAccess(pathname, status);
+        if (!access.allowed) {
             return null;
-        }
-
-        const currentBusinessType: BusinessPresetType = status.business_type || "retail";
-        const matchedPreset = ROUTE_PRESET_MAP.find((item) =>
-            pathname === item.prefix || pathname.startsWith(item.prefix + "/")
-        );
-
-        if (matchedPreset && !matchedPreset.presets.includes(currentBusinessType)) {
-            return null;
-        }
-
-        const matchedAddon = ROUTE_ADDON_MAP.find((item) =>
-            pathname === item.prefix || pathname.startsWith(item.prefix + "/")
-        );
-
-        if (matchedAddon) {
-            const userAddons = (status.active_addons ?? []).map((a) => a.toLowerCase());
-            if (!userAddons.includes(matchedAddon.addon.toLowerCase())) {
-                return null;
-            }
         }
     }
 

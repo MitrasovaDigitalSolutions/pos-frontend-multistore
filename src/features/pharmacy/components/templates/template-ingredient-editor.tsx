@@ -43,7 +43,7 @@ export function TemplateIngredientEditor({
             </div>
 
             {/* Table of selected ingredients */}
-            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden max-h-56 overflow-y-auto">
+            <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-x-auto max-h-56 overflow-y-auto">
                 <table className="w-full text-xs text-left">
                     <thead className="bg-slate-100/75 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800 sticky top-0">
                         <tr>

@@ -17,6 +17,25 @@ import {
     User,
 } from "lucide-react";
 
+export function toPlainRecord(value: unknown): Record<string, unknown> | null {
+    if (!value) return null;
+    if (typeof value === "string") {
+        try {
+            const parsed: unknown = JSON.parse(value);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                return parsed as Record<string, unknown>;
+            }
+            return null;
+        } catch {
+            return null;
+        }
+    }
+    if (typeof value === "object" && !Array.isArray(value)) {
+        return value as Record<string, unknown>;
+    }
+    return null;
+}
+
 interface LogItem {
     product?: {
         nama?: string;
@@ -160,15 +179,19 @@ export function AuditInspector({
         return String(val);
     };
 
-    const handleCopyJson = () => {
-        navigator.clipboard.writeText(JSON.stringify(log, null, 2));
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
+    const handleCopyJson = async () => {
+        try {
+            await navigator.clipboard.writeText(JSON.stringify(log, null, 2));
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setCopied(false);
+        }
     };
 
     const dialogTitle = (
         <span className="flex items-center gap-2">
-            <Info className="h-5 w-5 text-emerald-650 animate-pulse" />
+            <Info className="h-5 w-5 text-emerald-600 animate-pulse" />
             Inspeksi Detail Aktivitas
         </span>
     );
@@ -189,7 +212,7 @@ export function AuditInspector({
                 </div>
 
                 {/* Tab Headers */}
-                <div className="flex border-b border-slate-100 gap-1 shrink-0">
+                <div className="flex border-b border-slate-100 gap-1 shrink-0 overflow-x-auto">
                     <button
                         id="tab-audit-info"
                         onClick={() => handleTabSelect("info")}
@@ -248,11 +271,11 @@ export function AuditInspector({
                                 </h4>
                                 <div className="flex items-center gap-3">
                                     <div className="h-10 w-10 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 flex items-center justify-center font-black text-sm uppercase">
-                                        {log.user ? log.user.name.substring(0, 2) : "S"}
+                                        {(log.user?.name || "Sistem").substring(0, 2)}
                                     </div>
                                     <div className="flex flex-col gap-0.5">
-                                        <span className="text-xs font-bold text-slate-800">{log.user ? log.user.name : "Sistem"}</span>
-                                        {log.user && (
+                                        <span className="text-xs font-bold text-slate-800">{log.user?.name || "Sistem"}</span>
+                                        {log.user?.username && (
                                             <span className="text-[10px] text-slate-400 font-mono">@{log.user.username}</span>
                                         )}
                                     </div>
@@ -282,7 +305,7 @@ export function AuditInspector({
                             </div>
 
                             {/* Chronology Box */}
-                            <div className="bg-white border border-slate-150 rounded-2xl p-4 space-y-3 md:col-span-2">
+                            <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 md:col-span-2">
                                 <h4 className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                                     <Clock className="h-3.5 w-3.5 text-slate-400" />
                                     Kronologi Waktu
@@ -304,24 +327,25 @@ export function AuditInspector({
 
                 {/* Tab: Properties */}
                 {activeTab === "properties" && (() => {
-                    const properties = log.properties;
+                    const properties = toPlainRecord(log.properties);
                     if (!properties) {
                         return (
-                            <div className="flex flex-col items-center justify-center py-10 text-center text-slate-400 bg-slate-50/50 rounded-2xl border border-slate-150">
+                            <div className="flex flex-col items-center justify-center py-10 text-center text-slate-400 bg-slate-50/50 rounded-2xl border border-slate-200">
                                 <Info className="h-6 w-6 text-slate-300 mb-2" />
                                 <p className="text-xs font-semibold">Tidak ada properti tambahan yang dicatat untuk aktivitas ini.</p>
                             </div>
                         );
                     }
 
-                    const hasOld = "old" in properties && properties.old !== null;
-                    const hasNew = "new" in properties && properties.new !== null;
-                    const oldData = hasOld ? (properties.old as Record<string, unknown>) : null;
-                    const newData = hasNew ? (properties.new as Record<string, unknown>) : null;
+                    const oldData = toPlainRecord(properties.old);
+                    const newData = toPlainRecord(properties.new);
+                    const hasOld = oldData !== null;
+                    const hasNew = newData !== null;
                     const isFlat = !hasOld && !hasNew;
 
-                    const items = (newData?.items || oldData?.items || properties?.items) as LogItem[];
-                    const hasItems = Array.isArray(items) && items.length > 0;
+                    const rawItems = newData?.items ?? oldData?.items ?? properties?.items;
+                    const items = Array.isArray(rawItems) ? (rawItems as LogItem[]) : [];
+                    const hasItems = items.length > 0;
                     const supplier = (newData?.supplier_relationship || oldData?.supplier_relationship || properties?.supplier_relationship) as LogSupplier | undefined;
 
                     return (
@@ -329,8 +353,8 @@ export function AuditInspector({
                             {isFlat && (
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                     {Object.keys(properties)
-                                        .filter(k => k !== "items" && k !== "supplier_relationship" && typeof properties[k] !== "object")
-                                        .map(key => (
+                                        .filter((k) => k !== "items" && k !== "supplier_relationship" && (properties[k] === null || typeof properties[k] !== "object"))
+                                        .map((key) => (
                                             <div key={key} className="bg-slate-50/60 border border-slate-100 rounded-xl p-3 flex flex-col justify-between hover:bg-slate-50 transition-colors">
                                                 <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400">{translateKey(key)}</span>
                                                 <span className="text-xs font-extrabold text-slate-800 mt-1.5 tabular-nums break-all">
@@ -346,13 +370,13 @@ export function AuditInspector({
                                 const allSubKeys = Array.from(new Set([
                                     ...Object.keys(oldData || {}),
                                     ...Object.keys(newData || {})
-                                ])).filter(k => k !== "items" && k !== "supplier_relationship" && typeof (newData?.[k] || oldData?.[k]) !== "object");
+                                ])).filter((k) => k !== "items" && k !== "supplier_relationship");
 
                                 if (allSubKeys.length === 0) return null;
 
                                 return (
-                                    <div className="border border-slate-100 rounded-2xl overflow-hidden shadow-xs">
-                                        <table className="w-full text-left text-xs border-collapse">
+                                    <div className="border border-slate-100 rounded-2xl overflow-x-auto shadow-xs">
+                                        <table className="w-full min-w-[420px] text-left text-xs border-collapse">
                                             <thead>
                                                 <tr className="bg-slate-50 border-b border-slate-100 font-bold text-slate-500">
                                                     <th className="p-3">Atribut / Kolom</th>
@@ -401,7 +425,7 @@ export function AuditInspector({
                                 <div className="bg-emerald-50/40 border border-emerald-100/60 rounded-2xl p-4 flex flex-col sm:flex-row justify-between gap-3 shadow-xs">
                                     <div className="space-y-1">
                                         <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 block">Supplier</span>
-                                        <p className="text-xs font-extrabold text-emerald-955">{supplier.nama}</p>
+                                        <p className="text-xs font-extrabold text-emerald-950">{supplier.nama}</p>
                                         <p className="text-[10px] text-slate-500 font-medium leading-relaxed">{supplier.alamat || "Alamat tidak dicantumkan"}</p>
                                     </div>
                                     <div className="text-left sm:text-right self-start sm:self-center">
@@ -412,12 +436,12 @@ export function AuditInspector({
                             )}
 
                             {hasItems && (
-                                <div className="border border-slate-100 rounded-2xl overflow-hidden shadow-xs mt-3">
+                                <div className="border border-slate-100 rounded-2xl overflow-x-auto shadow-xs mt-3">
                                     <div className="bg-slate-50/80 px-4 py-2.5 border-b border-slate-100 font-bold text-xs text-slate-700 flex items-center gap-1.5">
                                         <CornerDownRight className="h-4 w-4 text-slate-400" />
                                         Daftar Item / Produk ({items.length})
                                     </div>
-                                    <table className="w-full text-left text-xs border-collapse">
+                                    <table className="w-full min-w-[480px] text-left text-xs border-collapse">
                                         <thead>
                                             <tr className="bg-slate-50/30 border-b border-slate-100 text-slate-400 font-bold">
                                                 <th className="p-3">Nama Produk</th>

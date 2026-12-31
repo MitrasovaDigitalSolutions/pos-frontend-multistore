@@ -44,6 +44,7 @@ export function BackfillSection({ borderless = false }: { borderless?: boolean }
     }, [bfState, backfillStatus.data?.message, queryClient]);
 
     const handleBackfill = () => {
+        if (backfillMutation.isPending || isBackfilling) return;
         backfillMutation.mutate(undefined, {
             onSuccess: () => {
                 toast.info("Proses backfill general ledger telah dimulai.");
@@ -205,7 +206,7 @@ export function BackfillSection({ borderless = false }: { borderless?: boolean }
                             </h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                                 Ketika Anda mengubah pemetaan akun CoA, pemetaan tersebut hanya akan berlaku untuk transaksi operasional yang dibuat dari saat ini ke depan.
-                                Untuk memperbarui data jurnal transaksi lama agar sesuai dengan konfigurasi CoA yang baru, Anda dapat menjalankan proses **Backfill**.
+                                Untuk memperbarui data jurnal transaksi lama agar sesuai dengan konfigurasi CoA yang baru, Anda dapat menjalankan proses <strong>Backfill</strong>.
                             </p>
                         </div>
                     </div>

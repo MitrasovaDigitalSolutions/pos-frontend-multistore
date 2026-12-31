@@ -251,7 +251,7 @@ export function PaymentCreatePage() {
 
     const onSubmit = (data: PaymentInput) => {
         // Validate sisa_hutang limit
-        if (activeSummary) {
+        if ((activeSummary || selectedReceiving) && sisaHutangLimit >= 0) {
             if (data.jumlah_bayar > sisaHutangLimit) {
                 toast.error(`Nominal pembayaran melebihi sisa hutang (Maksimal ${formatRupiah(sisaHutangLimit)})`);
                 return;

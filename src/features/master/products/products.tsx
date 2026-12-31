@@ -193,6 +193,7 @@ export function Products() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isStoreEditOpen, setIsStoreEditOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [prefilledProductName, setPrefilledProductName] = useState("");
 
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
@@ -258,6 +259,7 @@ export function Products() {
 
   const handleOpenManualCreate = (prefilledNama?: string) => {
     setEditingProduct(null);
+    setPrefilledProductName(prefilledNama || "");
     dialogMethods.reset({
       nama: prefilledNama || "",
       merek: "",
@@ -388,8 +390,14 @@ export function Products() {
 
         <ProductFormDialog
           open={isDialogOpen}
-          onOpenChange={setIsDialogOpen}
+          onOpenChange={(nextOpen) => {
+            setIsDialogOpen(nextOpen);
+            if (!nextOpen) {
+              setPrefilledProductName("");
+            }
+          }}
           editingProduct={editingProduct}
+          initialName={prefilledProductName}
         />
       </FormProvider>
 

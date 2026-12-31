@@ -149,10 +149,15 @@ export function calculateAdditionalCostNominal(
     cost: Pick<ProductionAdditionalCostInput, "tipe_hitung" | "tarif" | "nominal">,
     totalQtyKotor: number,
 ): number {
+    const safeQty = Number.isFinite(Number(totalQtyKotor)) ? Math.max(0, Number(totalQtyKotor)) : 0;
     if (cost.tipe_hitung === "per_unit") {
-        return Math.round((Number(cost.tarif) || 0) * Math.max(0, totalQtyKotor));
+        const rawTarif = Number(cost.tarif);
+        const safeTarif = Number.isFinite(rawTarif) ? Math.max(0, rawTarif) : 0;
+        return Math.round(safeTarif * safeQty);
     }
-    return Math.round(Number(cost.nominal) || 0);
+    const rawNominal = Number(cost.nominal);
+    const safeNominal = Number.isFinite(rawNominal) ? Math.max(0, rawNominal) : 0;
+    return Math.round(safeNominal);
 }
 
 interface CalculateProductionSummaryParams {
@@ -179,8 +184,11 @@ export function calculateProductionSummary({
 }: CalculateProductionSummaryParams): ProductionCalculationSummary {
     const materialBreakdowns: MaterialBreakdown[] = materials.map((item, index) => {
         const product = item?.product_uid ? productsMap[item.product_uid] : undefined;
-        const qty = Number(item?.kuantitas) || 0;
-        const hargaSatuan = Number(item?.harga_satuan) || resolveProductAverageCost(product);
+        const rawQty = Number(item?.kuantitas);
+        const qty = Number.isFinite(rawQty) ? Math.max(0, rawQty) : 0;
+        const rawHarga = Number(item?.harga_satuan);
+        const hargaSatuan =
+            Number.isFinite(rawHarga) && rawHarga > 0 ? rawHarga : resolveProductAverageCost(product);
         const subtotal = Math.round(qty * hargaSatuan);
         const stokTersedia = Number(product?.stok ?? 0);
         const rawSisa = stokTersedia - qty;
@@ -206,14 +214,17 @@ export function calculateProductionSummary({
 
     const outputPrep = outputs.map((o, index) => {
         const product = o?.product_uid ? productsMap[o.product_uid] : undefined;
-        const qtyGood = Number(o?.kuantitas) || 0;
-        const qtyReject = Number(o?.reject_kuantitas) || 0;
+        const rawGood = Number(o?.kuantitas);
+        const qtyGood = Number.isFinite(rawGood) ? Math.max(0, rawGood) : 0;
+        const rawReject = Number(o?.reject_kuantitas);
+        const qtyReject = Number.isFinite(rawReject) ? Math.max(0, rawReject) : 0;
         const qtyKotor = qtyGood + qtyReject;
+        const rawHargaBaru = Number(o?.harga_jual_baru);
         const hargaJualBasis =
-            o?.update_harga_jual && Number(o?.harga_jual_baru) > 0
-                ? Number(o.harga_jual_baru)
+            o?.update_harga_jual && Number.isFinite(rawHargaBaru) && rawHargaBaru > 0
+                ? rawHargaBaru
                 : resolveProductSellPrice(product);
-        const salesWeight = qtyKotor * hargaJualBasis;
+        const salesWeight = Math.max(0, qtyKotor * hargaJualBasis);
 
         return {
             index,

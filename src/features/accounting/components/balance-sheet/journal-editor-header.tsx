@@ -80,7 +80,7 @@ export function JournalEditorHeader({
                     ) : (
                         <IconDeviceFloppy className="w-3.5 h-3.5 mr-1 text-slate-500" />
                     )}
-                    Simpan Draf
+                    {isPending ? "Menyimpan..." : "Simpan Draf"}
                 </Button>
 
                 <Button
@@ -95,7 +95,7 @@ export function JournalEditorHeader({
                     ) : (
                         <IconCheck className="w-3.5 h-3.5 mr-1" />
                     )}
-                    Posting Jurnal
+                    {isPending ? "Menyimpan..." : "Posting Jurnal"}
                 </Button>
             </div>
         </div>

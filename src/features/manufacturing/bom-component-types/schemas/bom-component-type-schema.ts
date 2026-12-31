@@ -14,12 +14,18 @@ export type BomBusinessCategory = (typeof BOM_BUSINESS_CATEGORIES)[number]["valu
 export const bomComponentTypeSchema = z.object({
     kode: z
         .string()
+        .trim()
         .min(1, "Kode wajib diisi")
         .max(50, "Kode maksimal 50 karakter")
         .regex(/^[a-z0-9_]+$/, "Kode hanya boleh huruf kecil, angka, dan underscore (_)"),
-    nama: z.string().min(1, "Nama tipe komponen wajib diisi").max(100, "Nama maksimal 100 karakter"),
+    nama: z
+        .string()
+        .trim()
+        .min(1, "Nama tipe komponen wajib diisi")
+        .max(100, "Nama maksimal 100 karakter"),
     kategori_bisnis: z
         .string()
+        .trim()
         .optional()
         .or(z.literal(""))
         .transform((val) => val || "general"),
@@ -28,6 +34,8 @@ export const bomComponentTypeSchema = z.object({
         .default(false),
     deskripsi: z
         .string()
+        .trim()
+        .max(255, "Deskripsi maksimal 255 karakter")
         .optional()
         .or(z.literal(""))
         .transform((val) => val || null),

@@ -1,5 +1,7 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -36,6 +38,12 @@ import {
 
 export function RequestTransferIncomingDetailPage() {
     const router = useAppRouter();
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const canManage =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_request_transfers");
 
     const searchParams = useSearchParams();
     const summaryUid = searchParams.get("summary_uid") || "";
@@ -184,7 +192,7 @@ export function RequestTransferIncomingDetailPage() {
                 </div>
 
                 {/* Header Action Buttons */}
-                {detail && (
+                {detail && canManage && (
                     <div
                         id="req-incoming-actions-bar"
                         className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto"

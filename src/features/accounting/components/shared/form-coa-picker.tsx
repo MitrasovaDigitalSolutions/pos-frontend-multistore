@@ -14,8 +14,9 @@ export interface FormCoaPickerProps {
     dialogTitle?: string;
     allowedTypes?: ChartOfAccountType[];
     excludeUid?: string | null;
+    excludeUids?: string[];
     accounts?: ChartOfAccount[];
-    isPostable?: boolean;
+    isPostable?: boolean | null;
     disabled?: boolean;
     allowClear?: boolean;
     required?: boolean;
@@ -32,6 +33,7 @@ export function FormCoaPicker({
     dialogTitle,
     allowedTypes,
     excludeUid,
+    excludeUids,
     accounts: passedAccounts,
     isPostable = true,
     disabled = false,
@@ -43,7 +45,8 @@ export function FormCoaPicker({
 }: FormCoaPickerProps) {
     const { control } = useFormContext();
     const { data: fetchedAccounts = [], isLoading } = useFlatChartOfAccounts(
-        passedAccounts ? undefined : { is_postable: isPostable }
+        typeof isPostable === "boolean" ? { is_postable: isPostable } : undefined,
+        { enabled: !passedAccounts }
     );
 
     const accounts = passedAccounts || fetchedAccounts;
@@ -69,6 +72,7 @@ export function FormCoaPicker({
                         isPostable={isPostable}
                         allowedTypes={allowedTypes}
                         excludeUid={excludeUid}
+                        excludeUids={excludeUids}
                         placeholder={isLoading ? "Memuat akun..." : placeholder}
                         dialogTitle={dialogTitle || label || "Pilih Akun CoA"}
                         disabled={disabled || isLoading}

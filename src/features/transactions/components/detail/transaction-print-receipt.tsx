@@ -4,6 +4,7 @@ import React from "react";
 import type { Transaction } from "../../types";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { useSettingsStore } from "@/stores/settings-store";
+import { extractCompoundedItems } from "@/features/printer/utils/receipt-normalizer";
 
 interface TransactionPrintReceiptProps {
     transaction: Transaction;
@@ -77,13 +78,7 @@ export function TransactionPrintReceipt({ transaction, formattedDate }: Transact
 
             {/* Print Compounded Items */}
             {(() => {
-                const compoundedList = (transaction.compounded_items && transaction.compounded_items.length > 0)
-                    ? transaction.compounded_items
-                    : (transaction.prescriptions && transaction.prescriptions.length > 0)
-                        ? transaction.prescriptions
-                        : (transaction.prescription_histories && transaction.prescription_histories.length > 0)
-                            ? transaction.prescription_histories
-                            : [];
+                const compoundedList = extractCompoundedItems(transaction);
 
                 if (compoundedList.length === 0) return null;
 
@@ -97,13 +92,13 @@ export function TransactionPrintReceipt({ transaction, formattedDate }: Transact
                             const jenis = comp.jenis_racikan || "bungkus";
 
                             return (
-                                <div key={comp.uid || `comp-${idx}`} className="text-[8.5px] space-y-0.5">
+                                <div key={`comp-${idx}`} className="text-[8.5px] space-y-0.5">
                                     <div className="font-bold truncate">
                                         [RACIKAN] {comp.nama_racikan}
                                     </div>
                                     <div className="flex justify-between pl-1">
                                         <span>{kemasan} {jenis}</span>
-                                        <span className="font-semibold">{formatRupiah(comp.total_harga)}</span>
+                                        <span className="font-semibold">{formatRupiah(Number(comp.total_harga || 0))}</span>
                                     </div>
                                     {comp.aturan_pakai && (
                                         <div className="text-[8px] text-gray-600 pl-1">

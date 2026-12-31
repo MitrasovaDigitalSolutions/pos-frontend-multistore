@@ -36,12 +36,19 @@ export function BatchBadge({
         );
     }
 
-    const expTime = parsedDate.getTime();
-    const nowTime = new Date().getTime();
-    const diffDays = Math.ceil((expTime - nowTime) / (1000 * 60 * 60 * 24));
+    const expDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(expiredDate.trim())
+        ? new Date(
+              Number(expiredDate.trim().slice(0, 4)),
+              Number(expiredDate.trim().slice(5, 7)) - 1,
+              Number(expiredDate.trim().slice(8, 10))
+          )
+        : new Date(parsedDate.getFullYear(), parsedDate.getMonth(), parsedDate.getDate());
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((expDateOnly.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24));
 
     // Expired
-    if (diffDays <= 0) {
+    if (diffDays < 0) {
         return (
             <Badge
                 variant="destructive"
@@ -53,11 +60,14 @@ export function BatchBadge({
                 <IconX size={11} className="shrink-0" />
                 <span>Kadaluarsa ({Math.abs(diffDays)}h lalu)</span>
                 {showFullInfo && batchNumber && <span className="opacity-75">#{batchNumber}</span>}
+                {showFullInfo && stock !== undefined && (
+                    <span className="opacity-80">| Sisa: {stock}</span>
+                )}
             </Badge>
         );
     }
 
-    // Critical: < 30 days
+    // Critical: 0 - 30 days
     if (diffDays <= EXPIRATION_THRESHOLDS.DANGER_DAYS) {
         return (
             <Badge
@@ -68,13 +78,16 @@ export function BatchBadge({
                 )}
             >
                 <IconAlertTriangle size={11} className="shrink-0" />
-                <span>Exp: {diffDays} hari lagi</span>
+                <span>{diffDays === 0 ? "Exp: Hari ini" : `Exp: ${diffDays} hari lagi`}</span>
                 {showFullInfo && batchNumber && <span className="opacity-75">#{batchNumber}</span>}
+                {showFullInfo && stock !== undefined && (
+                    <span className="opacity-80">| Sisa: {stock}</span>
+                )}
             </Badge>
         );
     }
 
-    // Warning: 30 - 90 days
+    // Warning: 31 - 90 days
     if (diffDays <= EXPIRATION_THRESHOLDS.WARNING_DAYS) {
         return (
             <Badge
@@ -87,6 +100,9 @@ export function BatchBadge({
                 <IconClock size={11} className="shrink-0" />
                 <span>Exp: {diffDays} hari lagi</span>
                 {showFullInfo && batchNumber && <span className="opacity-75">#{batchNumber}</span>}
+                {showFullInfo && stock !== undefined && (
+                    <span className="opacity-80">| Sisa: {stock}</span>
+                )}
             </Badge>
         );
     }

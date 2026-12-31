@@ -29,25 +29,6 @@ interface ChartFilterValues {
   interval: "daily" | "weekly" | "monthly";
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun"];
-
-function buildData(summary: DashboardSummary | undefined) {
-  const currentYear = new Date().getFullYear();
-  const gross = summary?.gross_sales ?? 0;
-  const profit = summary?.gross_profit ?? 0;
-  const demoGross = gross === 0 ? 40000 : gross;
-  const demoProfit = profit === 0 ? 8000 : profit;
-  const grossSeeds = [0.72, 0.52, 0.8, 0.5, 0.9, 1];
-  const profitSeeds = [0.6, 0.4, 0.65, 0.35, 0.75, 0.8];
-  const expensesSeeds = [0.1, 0.15, 0.08, 0.12, 0.05, 0.1];
-  return MONTHS.map((month, i) => ({
-    month: `${month} ${currentYear}`,
-    revenue: Math.round(demoGross * grossSeeds[i]),
-    profit: Math.round(demoProfit * profitSeeds[i]),
-    expenses: Math.round(demoGross * expensesSeeds[i]),
-  }));
-}
-
 const CustomTooltip = ({
   active,
   payload,
@@ -108,7 +89,7 @@ export function RevenueChart({ summary, from, to }: RevenueChartProps) {
       profit: item.gross_profit,
       expenses: item.expenses || 0,
     }))
-    : buildData(summary);
+    : [];
   const gross = summary?.gross_sales ?? 0;
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -178,6 +159,10 @@ export function RevenueChart({ summary, from, to }: RevenueChartProps) {
         <div style={{ width: "100%", height: 185 }}>
           {isLoading ? (
             <Skeleton className="w-full h-full rounded-xl" />
+          ) : data.length === 0 ? (
+            <div className="w-full h-full rounded-xl border border-dashed border-slate-200 bg-slate-50/50 flex items-center justify-center text-xs font-medium text-slate-400 px-4 text-center">
+              Belum ada data histori penjualan pada periode ini.
+            </div>
           ) : (
             mounted && (
               <ResponsiveContainer width="100%" height="100%">
@@ -197,8 +182,9 @@ export function RevenueChart({ summary, from, to }: RevenueChartProps) {
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) => {
-                      if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}jt`;
-                      if (v >= 1_000) return `${(v / 1_000).toFixed(0)}k`;
+                      const absV = Math.abs(v);
+                      if (absV >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}jt`;
+                      if (absV >= 1_000) return `${(v / 1_000).toFixed(0)}k`;
                       return `${v}`;
                     }}
                   />

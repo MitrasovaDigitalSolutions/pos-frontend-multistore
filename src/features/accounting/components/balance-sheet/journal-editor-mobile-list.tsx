@@ -29,6 +29,7 @@ interface JournalEditorMobileListProps {
 export function JournalEditorMobileList({
     fields,
     control,
+    setValue,
     flatAccounts = [],
     watchedLines = [],
     errors,
@@ -125,7 +126,14 @@ export function JournalEditorMobileList({
                                         <NumberInput
                                             value={debitField.value ? Number(debitField.value) : null}
                                             onChange={(val) => {
-                                                debitField.onChange(val || 0);
+                                                const nextVal = val || 0;
+                                                debitField.onChange(nextVal);
+                                                if (nextVal > 0) {
+                                                    setValue(`lines.${idx}.credit`, 0, {
+                                                        shouldDirty: true,
+                                                        shouldValidate: true,
+                                                    });
+                                                }
                                             }}
                                             allowNegative={false}
                                             placeholder="0"
@@ -145,7 +153,14 @@ export function JournalEditorMobileList({
                                         <NumberInput
                                             value={creditField.value ? Number(creditField.value) : null}
                                             onChange={(val) => {
-                                                creditField.onChange(val || 0);
+                                                const nextVal = val || 0;
+                                                creditField.onChange(nextVal);
+                                                if (nextVal > 0) {
+                                                    setValue(`lines.${idx}.debit`, 0, {
+                                                        shouldDirty: true,
+                                                        shouldValidate: true,
+                                                    });
+                                                }
                                             }}
                                             allowNegative={false}
                                             placeholder="0"

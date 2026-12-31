@@ -13,7 +13,8 @@ interface BalanceSheetItemDetailTableProps {
 }
 
 function formatPortion(amount: number, parentAmount: number): string {
-    const absParent = Math.abs(parentAmount) || 1;
+    if (!parentAmount) return "0%";
+    const absParent = Math.abs(parentAmount);
     const portion = Math.min(100, Math.max(0, (Math.abs(amount) / absParent) * 100));
     if (portion > 0 && portion < 0.1) return "< 0.1%";
     return `${portion.toFixed(portion % 1 === 0 ? 0 : 1)}%`;

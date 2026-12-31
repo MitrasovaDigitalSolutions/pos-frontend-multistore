@@ -1,8 +1,7 @@
 "use client";
 
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { FormInput } from "@/components/forms/form-input";
 import { FormSelect } from "@/components/forms/form-select";
 import { Button } from "@/components/ui/button";
@@ -10,20 +9,10 @@ import { BaseDialog } from "@/components/ui/base-dialog";
 import { IconAward, IconLoader2 } from "@tabler/icons-react";
 import { toast } from "sonner";
 import { useUpdateMemberPoints } from "../api/members-api";
+import { adjustPointsSchema, type AdjustPointsInput } from "../schemas/member-schema";
 import type { Member } from "../types";
 
-const adjustPointsSchema = z.object({
-    type: z.enum(["add", "subtract"]),
-    points: z
-        .number({ error: "Jumlah poin wajib diisi" })
-        .min(1, "Jumlah poin minimal 1"),
-    note: z
-        .string()
-        .min(1, "Catatan wajib diisi")
-        .max(255, "Catatan maksimal 255 karakter"),
-});
-
-type AdjustPointsInput = z.infer<typeof adjustPointsSchema>;
+export { adjustPointsSchema, type AdjustPointsInput };
 
 interface AdjustPointsDialogProps {
     open: boolean;
@@ -35,7 +24,7 @@ export function AdjustPointsDialog({ open, onOpenChange, member }: AdjustPointsD
     const updatePoints = useUpdateMemberPoints();
 
     const methods = useForm<AdjustPointsInput>({
-        resolver: zodResolver(adjustPointsSchema),
+        resolver: zodResolver(adjustPointsSchema) as Resolver<AdjustPointsInput>,
         defaultValues: {
             type: "add",
             points: 0,
@@ -43,10 +32,18 @@ export function AdjustPointsDialog({ open, onOpenChange, member }: AdjustPointsD
         },
     });
 
-    const { handleSubmit, reset, formState: { isSubmitting } } = methods;
+    const { handleSubmit, reset, setError, formState: { isSubmitting } } = methods;
+    const isBusy = isSubmitting || updatePoints.isPending;
 
     const onSubmit = (data: AdjustPointsInput) => {
         if (!member) return;
+
+        if (data.type === "subtract" && data.points > (member.poin ?? 0)) {
+            const msg = "Pengurangan poin melebihi saldo poin saat ini";
+            setError("points", { type: "manual", message: msg });
+            toast.error(msg);
+            return;
+        }
 
         updatePoints.mutate(
             {
@@ -109,7 +106,7 @@ export function AdjustPointsDialog({ open, onOpenChange, member }: AdjustPointsD
                         label="Tipe Penyesuaian"
                         options={typeOptions}
                         placeholder="Pilih tipe..."
-                        disabled={isSubmitting}
+                        disabled={isBusy}
                     />
                     </div>
 
@@ -119,11 +116,7 @@ export function AdjustPointsDialog({ open, onOpenChange, member }: AdjustPointsD
                         label="Jumlah Poin"
                         type="number"
                         placeholder="Masukkan jumlah poin..."
-                        disabled={isSubmitting}
-                        onChange={(e) => {
-                            const val = e.target.value;
-                            return val === "" ? 0 : Number(val);
-                        }}
+                        disabled={isBusy}
                     />
                     </div>
 
@@ -132,7 +125,7 @@ export function AdjustPointsDialog({ open, onOpenChange, member }: AdjustPointsD
                         name="note"
                         label="Catatan / Keterangan"
                         placeholder="Contoh: Bonus pembelian, Refund..."
-                        disabled={isSubmitting}
+                        disabled={isBusy}
                     />
                     </div>
 
@@ -140,9 +133,9 @@ export function AdjustPointsDialog({ open, onOpenChange, member }: AdjustPointsD
                         id="btn-submit-adjust-points"
                         type="submit"
                         className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 font-bold text-xs text-white rounded-xl flex items-center justify-center gap-1.5 cursor-pointer mt-4 border-none shadow-md"
-                        disabled={isSubmitting}
+                        disabled={isBusy}
                     >
-                        {isSubmitting ? (
+                        {isBusy ? (
                             <IconLoader2 size={16} className="animate-spin" />
                         ) : (
                             <span>Simpan Penyesuaian</span>

@@ -90,21 +90,27 @@ export function CloseShiftForm({
             return;
         }
 
-        // Check for unsynced offline transactions
+        // Check for unsynced offline transactions, debt payments, and drawer actions
         try {
-            const pendingCount = await db.offlineTransactions
-                .where("status")
-                .equals("pending")
-                .count();
+            const [pendingTxCount, pendingDebtCount, pendingDrawerCount] = await Promise.all([
+                db.offlineTransactions.where("status").equals("pending").count(),
+                db.offlineDebtPayments.where("status").equals("pending").count(),
+                db.offlineDrawerActions.where("status").equals("pending").count(),
+            ]);
+            const totalPending = pendingTxCount + pendingDebtCount + pendingDrawerCount;
 
-            if (pendingCount > 0) {
+            if (totalPending > 0) {
+                const details: string[] = [];
+                if (pendingTxCount > 0) details.push(`${pendingTxCount} transaksi offline`);
+                if (pendingDebtCount > 0) details.push(`${pendingDebtCount} pembayaran hutang offline`);
+                if (pendingDrawerCount > 0) details.push(`${pendingDrawerCount} aksi laci kasir offline`);
                 toast.error(
-                    `Tidak dapat menutup shift! Masih terdapat ${pendingCount} transaksi offline yang belum disinkronisasi ke server. Silakan kirimkan transaksi tersebut terlebih dahulu.`
+                    `Tidak dapat menutup shift! Masih terdapat ${details.join(", ")} yang belum disinkronisasi ke server. Silakan sinkronisasi terlebih dahulu.`
                 );
                 return;
             }
         } catch (dbErr) {
-            console.error("Gagal memeriksa transaksi offline pending:", dbErr);
+            console.error("Gagal memeriksa data offline pending:", dbErr);
         }
 
         try {

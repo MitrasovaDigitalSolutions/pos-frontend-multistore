@@ -1,5 +1,8 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { BarcodeInput } from "@/components/shared/barcode-input";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -19,7 +22,7 @@ import {
 } from "@tabler/icons-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useEffect } from "react";
-import { FormProvider, useForm, useWatch } from "react-hook-form";
+import { FormProvider, useForm, useWatch, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import { useConsignmentTutorialStore } from "@/stores/consignment-tutorial-store";
 import {
@@ -54,6 +57,13 @@ interface ConsignmentCreatePageProps {
 
 export function ConsignmentCreatePage({ initialData }: ConsignmentCreatePageProps) {
   const router = useRouter();
+  const { data: session } = useSession();
+  const userRoles = session?.user?.roles || [];
+  const userPermissions = session?.user?.permissions || [];
+  const canManageConsignment =
+    hasRole(userRoles, "admin") ||
+    hasPermission(userRoles, userPermissions, "manage_consignment") ||
+    hasPermission(userRoles, userPermissions, "manage_purchase");
   const isEditMode = Boolean(initialData);
 
   const barcodeInputRef = useRef<HTMLInputElement>(null);
@@ -81,7 +91,7 @@ export function ConsignmentCreatePage({ initialData }: ConsignmentCreatePageProp
   const [priceAlerts, setPriceAlerts] = useState<PriceComparisonItem[]>([]);
 
   const form = useForm<ConsignmentReceivingFormValues>({
-    resolver: zodResolver(consignmentReceivingSchema),
+    resolver: zodResolver(consignmentReceivingSchema) as Resolver<ConsignmentReceivingFormValues>,
     defaultValues: {
       supplier_uid: initialData?.supplier_uid || "",
       supplier: initialData?.supplier || "",
@@ -385,6 +395,27 @@ export function ConsignmentCreatePage({ initialData }: ConsignmentCreatePageProp
     0
   );
   const uniqueProductCount = items.length;
+
+  if (!canManageConsignment) {
+    return (
+      <AccessDeniedState
+        title="Akses Ditolak"
+        description="Anda tidak memiliki izin untuk membuat atau mengubah penerimaan konsinyasi."
+        requiredPermission="manage_consignment"
+        showBackButton={true}
+      />
+    );
+  }
+
+  if (initialData && initialData.status !== "draft") {
+    return (
+      <AccessDeniedState
+        title="Status Terkunci"
+        description="Hanya Penerimaan Konsinyasi berstatus Draft yang dapat diubah."
+        showBackButton={true}
+      />
+    );
+  }
 
   return (
     <FormProvider {...form}>

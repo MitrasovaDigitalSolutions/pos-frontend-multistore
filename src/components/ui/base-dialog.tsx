@@ -51,7 +51,7 @@ export function BaseDialog({
             <DialogContent
                 id={contentId}
                 className={cn(
-                    "bg-white rounded-2xl border-slate-100 p-4 sm:p-6 shadow-2xl flex flex-col max-h-[90vh]",
+                    "bg-white rounded-2xl border-slate-100 p-4 sm:p-6 shadow-2xl flex flex-col max-h-[90dvh]",
                     className,
                 )}
                 showCloseButton={false}
@@ -80,7 +80,7 @@ export function BaseDialog({
 
                 {/* ── Content ── */}
                 {scrollable ? (
-                    <Scrollable className="flex-1 max-h-[calc(90vh-100px)] min-h-0" scrollbarClassName="z-40">
+                    <Scrollable className="flex-1 max-h-[calc(90dvh-100px)] min-h-0" scrollbarClassName="z-40">
                         {children}
                     </Scrollable>
                 ) : (

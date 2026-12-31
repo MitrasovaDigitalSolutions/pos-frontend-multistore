@@ -40,7 +40,7 @@ export function AssetCategoriesPage() {
     };
 
     return (
-        <div className="space-y-4 pb-12">
+        <div className="space-y-4 pb-28 sm:pb-8">
             {/* Header Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl shadow-xs">
                 <div className="flex items-center gap-3">

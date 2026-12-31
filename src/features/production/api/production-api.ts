@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiDelete, apiGet, apiGetList, apiPost, apiPut } from "@/shared/api/api-client";
 import { ENDPOINTS } from "@/shared/api/endpoints";
-import { invalidateFinanceQueries, invalidateStockQueries } from "@/lib/cache-invalidation";
+import {
+    invalidateFinanceQueries,
+    invalidatePricingQueries,
+    invalidateStockQueries,
+} from "@/lib/cache-invalidation";
 import { queryKeys } from "@/lib/query-keys";
 import type { ApiResponse, PaginatedResponse } from "@/types/api";
 import type {
@@ -14,7 +18,10 @@ import type {
 } from "../types";
 import type { ProductionCreateInput } from "../schemas/production-schema";
 
-export function useProductions(params?: ProductionListParams) {
+export function useProductions(
+    params?: ProductionListParams,
+    options?: { enabled?: boolean }
+) {
     return useQuery<PaginatedResponse<Production>>({
         queryKey: queryKeys.productions.list(params),
         queryFn: async () => {
@@ -34,17 +41,21 @@ export function useProductions(params?: ProductionListParams) {
 
             return apiGetList<Production>(ENDPOINTS.PRODUCTION.LIST, queryParams);
         },
+        enabled: options?.enabled ?? true,
     });
 }
 
-export function useProductionDetail(uid: string | null | undefined) {
+export function useProductionDetail(
+    uid: string | null | undefined,
+    options?: { enabled?: boolean }
+) {
     return useQuery<ApiResponse<Production> | null>({
         queryKey: queryKeys.productions.detail(uid || ""),
         queryFn: async () => {
             if (!uid) return null;
             return apiGet<ApiResponse<Production>>(ENDPOINTS.PRODUCTION.DETAIL(uid));
         },
-        enabled: Boolean(uid),
+        enabled: Boolean(uid) && (options?.enabled ?? true),
     });
 }
 
@@ -65,6 +76,7 @@ export function useCreateProduction() {
             }
             invalidateStockQueries(queryClient);
             invalidateFinanceQueries(queryClient);
+            invalidatePricingQueries(queryClient);
         },
     });
 }
@@ -84,6 +96,7 @@ export function useUpdateProduction() {
             queryClient.invalidateQueries({ queryKey: queryKeys.productions.detail(variables.uid) });
             invalidateStockQueries(queryClient);
             invalidateFinanceQueries(queryClient);
+            invalidatePricingQueries(queryClient);
         },
     });
 }
@@ -116,6 +129,7 @@ export function useFinalizeProduction() {
             queryClient.invalidateQueries({ queryKey: queryKeys.productions.detail(variables.uid) });
             invalidateStockQueries(queryClient);
             invalidateFinanceQueries(queryClient);
+            invalidatePricingQueries(queryClient);
         },
     });
 }
@@ -132,6 +146,7 @@ export function useVoidProduction() {
             queryClient.invalidateQueries({ queryKey: queryKeys.productions.detail(uid) });
             invalidateStockQueries(queryClient);
             invalidateFinanceQueries(queryClient);
+            invalidatePricingQueries(queryClient);
         },
     });
 }

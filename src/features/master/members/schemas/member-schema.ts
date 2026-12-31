@@ -37,7 +37,7 @@ export const memberSchema = z.object({
         .optional()
         .nullable()
         .or(z.literal("").transform(() => null)),
-    poin: z
+    poin: z.coerce
         .number()
         .min(0, "Poin minimal 0")
         .optional()
@@ -49,3 +49,17 @@ export const memberSchema = z.object({
 });
 
 export type MemberInput = z.infer<typeof memberSchema>;
+
+export const adjustPointsSchema = z.object({
+    type: z.enum(["add", "subtract"]),
+    points: z.coerce
+        .number({ error: "Jumlah poin wajib diisi" })
+        .min(1, "Jumlah poin minimal 1"),
+    note: z
+        .string()
+        .trim()
+        .min(1, "Catatan wajib diisi")
+        .max(255, "Catatan maksimal 255 karakter"),
+});
+
+export type AdjustPointsInput = z.infer<typeof adjustPointsSchema>;

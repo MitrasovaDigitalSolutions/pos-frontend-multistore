@@ -47,7 +47,7 @@ export function ProductPricingWorkspace({
     productUid,
 }: ProductPricingWorkspaceProps) {
     const router = useAppRouter();
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
 
@@ -72,7 +72,7 @@ export function ProductPricingWorkspace({
     const [activeTab, setActiveTab] = useState<WorkspaceTab>("simulation");
 
     const { data: productRes } = usePricingProductInfo(productUid, hasViewPermission);
-    const { data: recRes, isLoading } = useProductPriceRecommendation(
+    const { data: recRes, isLoading, isError, error, refetch } = useProductPriceRecommendation(
         productUid,
         undefined,
         hasViewPermission,
@@ -112,8 +112,22 @@ export function ProductPricingWorkspace({
             );
         } catch (err: unknown) {
             toast.error(getErrorMessage(err) || "Gagal menerapkan harga jual final.");
+            throw err;
         }
     };
+
+    if (status === "loading") {
+        return (
+            <div className="space-y-4 pb-28 sm:pb-8">
+                <Skeleton className="h-20 w-full rounded-2xl" />
+                <Skeleton className="h-24 w-full rounded-2xl" />
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                    <Skeleton className="xl:col-span-7 h-96 rounded-2xl" />
+                    <Skeleton className="xl:col-span-5 h-96 rounded-2xl" />
+                </div>
+            </div>
+        );
+    }
 
     if (!hasViewPermission) {
         return (
@@ -125,7 +139,7 @@ export function ProductPricingWorkspace({
         );
     }
 
-    if (isLoading || !recommendation) {
+    if (isLoading) {
         return (
             <div className="space-y-4 pb-28 sm:pb-8">
                 <Skeleton className="h-20 w-full rounded-2xl" />
@@ -133,6 +147,36 @@ export function ProductPricingWorkspace({
                 <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
                     <Skeleton className="xl:col-span-7 h-96 rounded-2xl" />
                     <Skeleton className="xl:col-span-5 h-96 rounded-2xl" />
+                </div>
+            </div>
+        );
+    }
+
+    if (isError || !recommendation) {
+        return (
+            <div className="bg-white border border-rose-200 rounded-2xl p-6 text-center space-y-3 pb-28 sm:pb-8">
+                <h2 className="text-base font-bold text-slate-900">
+                    Gagal Memuat Rekomendasi Harga Produk
+                </h2>
+                <p className="text-xs text-slate-500">
+                    {getErrorMessage(error) || "Data rekomendasi harga untuk produk ini tidak ditemukan."}
+                </p>
+                <div className="flex items-center justify-center gap-2 pt-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => router.push(ROUTES.ADMIN_PRICE_RECOMMENDATIONS)}
+                        className="h-9 text-xs font-bold rounded-xl"
+                    >
+                        Kembali ke Radar
+                    </Button>
+                    <Button
+                        type="button"
+                        onClick={() => void refetch()}
+                        className="h-9 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"
+                    >
+                        Coba Lagi
+                    </Button>
                 </div>
             </div>
         );

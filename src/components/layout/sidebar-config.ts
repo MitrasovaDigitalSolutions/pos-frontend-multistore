@@ -306,8 +306,6 @@ export const NAVIGATION_CONFIG: SidebarSectionConfig[] = [
                     hasRole(roles, "admin") ||
                     hasPermission(roles, permissions, "view_production") ||
                     hasPermission(roles, permissions, "manage_production") ||
-                    hasPermission(roles, permissions, "view_inventory") ||
-                    hasPermission(roles, permissions, "manage_inventory") ||
                     hasPermission(roles, permissions, "view_products") ||
                     hasPermission(roles, permissions, "manage_products"),
                 children: [
@@ -895,6 +893,13 @@ export function getNavTitle(
     searchParams?: URLSearchParams | null
 ): string {
     const fromParam = searchParams?.get("from");
+
+    if (pathname.startsWith("/admin/manufacturing/product-bom")) {
+        return "Produk BOM";
+    }
+    if (pathname.startsWith("/admin/manufacturing/bom-component-types")) {
+        return "Tipe Komponen BOM";
+    }
 
     if (pathname.startsWith(ROUTES.ADMIN_STOCK_TRANSFERS)) {
         if (pathname === ROUTES.ADMIN_STOCK_TRANSFERS_INCOMING || fromParam === "incoming") {

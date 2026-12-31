@@ -27,6 +27,7 @@ interface ProductFormDialogProps {
     onOpenChange: (open: boolean) => void;
     editingProduct: Product | null;
     duplicateProduct?: Product | null;
+    initialName?: string;
     onSuccess?: (product: Product) => void;
     infoMessage?: string;
     disablePointerDismissal?: boolean;
@@ -37,6 +38,7 @@ export function ProductFormDialog({
     onOpenChange,
     editingProduct,
     duplicateProduct,
+    initialName,
     onSuccess,
     infoMessage,
     disablePointerDismissal,
@@ -68,6 +70,7 @@ export function ProductFormDialog({
         onOpenChange,
         editingProduct,
         duplicateProduct,
+        initialName,
         onSuccess,
     });
 

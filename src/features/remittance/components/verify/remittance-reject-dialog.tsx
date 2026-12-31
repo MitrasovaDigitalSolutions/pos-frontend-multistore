@@ -73,8 +73,15 @@ export function RemittanceRejectDialog({
     );
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      reset({ alasan: "" });
+    }
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-md bg-white rounded-2xl p-5 border-slate-100 shadow-xl overflow-hidden">
         <DialogHeader className="pb-2.5 border-b border-slate-100">
           <div className="flex items-center gap-2">
@@ -139,7 +146,7 @@ export function RemittanceRejectDialog({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => onOpenChange(false)}
+                onClick={() => handleOpenChange(false)}
                 disabled={rejectMutation.isPending}
                 className="h-8 px-3.5 text-xs font-semibold rounded-lg"
               >

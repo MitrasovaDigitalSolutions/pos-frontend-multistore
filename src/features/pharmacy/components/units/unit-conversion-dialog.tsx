@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { BaseDialog } from "@/components/ui/base-dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DataTable } from "@/components/ui/data-table";
 import { FormInput } from "@/components/forms/form-input";
 import { FormNominalInput } from "@/components/forms/form-nominal-input";
@@ -39,9 +40,10 @@ export function UnitConversionDialog({
     productName,
     baseUnit = "Satuan Dasar",
 }: UnitConversionDialogProps) {
-    const { data: unitsData, isLoading, refetch } = useProductUnits(productUid);
+    const { data: unitsData, isLoading } = useProductUnits(productUid, { enabled: open });
     const createUnit = useCreateProductUnit(productUid);
     const deleteUnit = useDeleteProductUnit(productUid);
+    const [unitToDelete, setUnitToDelete] = useState<UnitConversion | null>(null);
 
     const units = Array.isArray(unitsData?.data) ? unitsData.data : [];
 
@@ -61,11 +63,15 @@ export function UnitConversionDialog({
     } = methods;
 
     const onSubmit = async (values: UnitConversionFormValues) => {
+        if (createUnit.isPending) return;
         try {
             await createUnit.mutateAsync({
                 unit_name: values.unit_name.trim(),
                 multiplier: Number(values.multiplier),
-                selling_price: values.selling_price ? Number(values.selling_price) : null,
+                selling_price:
+                    values.selling_price === null || values.selling_price === undefined
+                        ? null
+                        : Number(values.selling_price),
             });
             toast.success("Konversi satuan bertingkat berhasil ditambahkan");
             reset({
@@ -73,19 +79,18 @@ export function UnitConversionDialog({
                 multiplier: 1,
                 selling_price: null,
             });
-            refetch();
         } catch (error: unknown) {
             const err = error as { message?: string };
             toast.error(err.message || "Gagal menambahkan konversi satuan");
         }
     };
 
-    const handleDelete = async (conversionUid: string, unitName: string) => {
-        if (!confirm(`Hapus aturan konversi satuan "${unitName}"?`)) return;
+    const handleConfirmDelete = async () => {
+        if (!unitToDelete || deleteUnit.isPending) return;
         try {
-            await deleteUnit.mutateAsync(conversionUid);
+            await deleteUnit.mutateAsync(unitToDelete.uid);
             toast.success("Satuan konversi berhasil dihapus");
-            refetch();
+            setUnitToDelete(null);
         } catch (error: unknown) {
             const err = error as { message?: string };
             toast.error(err.message || "Gagal menghapus satuan konversi");
@@ -200,7 +205,7 @@ export function UnitConversionDialog({
                                 disabled={isSubmitting || createUnit.isPending}
                                 className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
                             >
-                                {createUnit.isPending ? "Menyimpan..." : "Tambah Satuan"}
+                                {createUnit.isPending ? "Menyimpan..." : "Simpan Satuan"}
                             </Button>
                         </div>
                     </form>
@@ -219,11 +224,27 @@ export function UnitConversionDialog({
                             emptyMessage="Belum ada multi-satuan bertingkat yang dikonfigurasi."
                             virtualize={false}
                             showViewToggle={false}
-                            onDelete={(unit) => handleDelete(unit.uid, unit.unit_name)}
+                            onDelete={(unit) => setUnitToDelete(unit)}
                         />
                     </div>
                 </div>
             </div>
+
+            <ConfirmDialog
+                open={Boolean(unitToDelete)}
+                onOpenChange={(isOpen) => !isOpen && setUnitToDelete(null)}
+                title="Hapus Konversi Satuan"
+                description={
+                    unitToDelete
+                        ? `Hapus aturan konversi satuan "${unitToDelete.unit_name}"?`
+                        : "Hapus aturan konversi satuan ini?"
+                }
+                confirmText="Hapus Satuan"
+                cancelText="Batal"
+                variant="danger"
+                isLoading={deleteUnit.isPending}
+                onConfirm={handleConfirmDelete}
+            />
         </BaseDialog>
     );
 }

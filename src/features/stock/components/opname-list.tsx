@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { hasPermission, hasRole } from "@/constants/roles";
 import { OPNAME_STATUS, OPNAME_STATUS_LABELS } from "@/constants/stock";
 import { useAppRouter } from "@/hooks/use-app-router";
+import { useBranchPolicy } from "@/hooks/use-branch-policy";
 import { formatToReadableDateTime } from "@/lib/date-utils";
 import { queryKeys } from "@/lib/query-keys";
 import { useQueryClient } from "@tanstack/react-query";
@@ -56,7 +57,9 @@ export function OpnameList({
     const hasManageInventory =
         hasRole(userRoles, "admin") ||
         hasPermission(userRoles, userPermissions, "manage_inventory");
-    const canDeleteDraft = hasManageInventory;
+    const canStockOpname = useBranchPolicy("branch_can_stock_opname");
+    const canMutateOpname = hasManageInventory && canStockOpname;
+    const canDeleteDraft = canMutateOpname;
 
     const [confirmDialog, setConfirmDialog] = useState<{
         open: boolean;
@@ -197,9 +200,9 @@ export function OpnameList({
                 onView={(op) => onViewDetail(op.uid)}
                 hideView={(op) => op.status === OPNAME_STATUS.DRAFT}
                 onEdit={(op) => router.push(`/admin/inventory/stock-opname/${op.uid}/items`)}
-                hideEdit={(op) => !(op.status === OPNAME_STATUS.DRAFT && hasManageInventory)}
+                hideEdit={(op) => !(op.status === OPNAME_STATUS.DRAFT && canMutateOpname)}
                 onCheck={handleFinalize}
-                hideCheck={(op) => !(op.status === OPNAME_STATUS.DRAFT && hasManageInventory)}
+                hideCheck={(op) => !(op.status === OPNAME_STATUS.DRAFT && canMutateOpname)}
                 onDelete={(op) => handleDelete(op.uid)}
                 hideDelete={(op) => !(op.status === OPNAME_STATUS.DRAFT && canDeleteDraft)}
             />

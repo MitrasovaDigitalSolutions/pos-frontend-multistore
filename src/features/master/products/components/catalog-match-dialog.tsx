@@ -9,8 +9,7 @@ import { Input } from "@/components/ui/input";
 import { useStores } from "@/features/stores/api/stores-api";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { useActiveStoreStore } from "@/stores/active-store-store";
-import { useSession } from "next-auth/react";
-import { useSettingsStore } from "@/stores/settings-store";
+import { useBranchPolicy } from "@/hooks/use-branch-policy";
 import { Show } from "@/components/ui/show";
 import {
     IconAlertCircle,
@@ -52,17 +51,10 @@ export function CatalogMatchDialog({
     onSelectNewProduct,
 }: CatalogMatchDialogProps) {
     const activeStoreUid = useActiveStoreStore((s) => s.activeStoreUid);
-    const { data: session } = useSession();
     const { data: storesRes } = useStores({ per_page: 1000 });
     const stores = useMemo(() => storesRes?.data ?? [], [storesRes?.data]);
 
-    const branchCanCreateSetting = useSettingsStore((s) => s.getSetting("branch_can_create_product", "true"));
-    const canBranchCreateProduct = branchCanCreateSetting === "true";
-
-    const userStores = session?.user?.stores || [];
-    const activeStore = userStores.find((s) => s.uid === activeStoreUid) || userStores[0];
-    const isCentralStore = activeStore?.is_central ?? false;
-    const canCreateProduct = isCentralStore || canBranchCreateProduct;
+    const canCreateProduct = useBranchPolicy("branch_can_create_product");
 
     const assignMutation = useAssignProductStore();
 

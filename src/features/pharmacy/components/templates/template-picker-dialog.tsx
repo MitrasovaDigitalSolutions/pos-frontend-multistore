@@ -20,10 +20,13 @@ export function TemplatePickerDialog({
     onSelectTemplate,
 }: TemplatePickerDialogProps) {
     const [search, setSearch] = useState("");
-    const { data: response, isLoading } = usePrescriptionTemplates({
-        search,
-        per_page: 50,
-    });
+    const { data: response, isLoading } = usePrescriptionTemplates(
+        {
+            search,
+            per_page: 50,
+        },
+        { enabled: open }
+    );
 
     const rawData = response?.data;
     const templates: PrescriptionTemplate[] = Array.isArray(rawData)

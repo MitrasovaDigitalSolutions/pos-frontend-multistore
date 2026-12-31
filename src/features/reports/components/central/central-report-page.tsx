@@ -1,8 +1,14 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useSyncExternalStore } from "react";
+import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
-import { startOfMonthStr, todayStr } from "@/lib/date-utils";
+import { toast } from "sonner";
+import { IconBuildingStore, IconBox, IconChartLine, IconShieldCheck } from "@tabler/icons-react";
+import { hasRole } from "@/constants/roles";
+import { useActiveStore } from "@/hooks/use-active-store";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
+import { isInvalidDateRange, startOfMonthStr, todayStr } from "@/lib/date-utils";
 import { cn } from "@/lib/utils";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
@@ -14,8 +20,9 @@ import {
 } from "../../api/central-reports-api";
 import dynamic from "next/dynamic";
 import { CentralHeaderFilters, CentralFilterValues } from "./central-header-filters";
-import { IconChartLine, IconBuildingStore, IconBox } from "@tabler/icons-react";
 import { useCentralReportTutorialStore } from "@/stores/central-report-tutorial-store";
+
+const emptySubscribe = () => () => {};
 
 const TabContentSkeleton = () => (
     <div className="space-y-4">
@@ -56,6 +63,13 @@ import {
 } from "../../tutorial/central/constants/central-report-tutorial-constants";
 
 export function CentralReportPage() {
+    const { data: session, status } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const isAdmin = hasRole(userRoles, "admin");
+    const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+    const { activeStore, isCentralStore } = useActiveStore();
+    const canAccessCentral = isAdmin && (!isHydrated || !activeStore || isCentralStore);
+
     const isTutorialActive = useCentralReportTutorialStore((s) => s.isRunning);
     const stepIndex = useCentralReportTutorialStore((s) => s.stepIndex);
 
@@ -88,6 +102,10 @@ export function CentralReportPage() {
     });
 
     const onSubmitFilter = (data: CentralFilterValues) => {
+        if (isInvalidDateRange(data.from, data.to)) {
+            toast.error("Tanggal awal tidak boleh lebih besar dari tanggal akhir.");
+            return;
+        }
         setAppliedFilters(data);
     };
 
@@ -108,13 +126,17 @@ export function CentralReportPage() {
         isLoading: isLoadingOverview,
         isFetching: isFetchingOverview,
         refetch: refetchOverview,
-    } = useCentralOverview(appliedFilters.from, appliedFilters.to, appliedFilters.storeUids);
+    } = useCentralOverview(appliedFilters.from, appliedFilters.to, appliedFilters.storeUids, {
+        enabled: canAccessCentral,
+    });
 
     const {
         data: storesData,
         isLoading: isLoadingStores,
         refetch: refetchStores,
-    } = useCentralStoresComparison(appliedFilters.from, appliedFilters.to, appliedFilters.storeUids);
+    } = useCentralStoresComparison(appliedFilters.from, appliedFilters.to, appliedFilters.storeUids, {
+        enabled: canAccessCentral,
+    });
 
     const {
         data: trendData,
@@ -125,14 +147,44 @@ export function CentralReportPage() {
         appliedFilters.to,
         appliedFilters.interval,
         byStore,
-        appliedFilters.storeUids
+        appliedFilters.storeUids,
+        { enabled: canAccessCentral }
     );
 
     const {
         data: inventoryData,
         isLoading: isLoadingInventory,
         refetch: refetchInventory,
-    } = useCentralInventory(appliedFilters.storeUids);
+    } = useCentralInventory(appliedFilters.storeUids, { enabled: canAccessCentral });
+
+    if (status === "loading") {
+        return <TabContentSkeleton />;
+    }
+
+    if (!isAdmin) {
+        return (
+            <AccessDeniedState
+                description="Laporan konsolidasi pusat hanya dapat diakses oleh Administrator."
+                requiredPermission="admin"
+            />
+        );
+    }
+
+    if (isHydrated && activeStore && !isCentralStore) {
+        return (
+            <div className="bg-white border border-slate-100 rounded-2xl p-8 max-w-lg mx-auto text-center space-y-4 my-10 shadow-2xs">
+                <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                    <IconShieldCheck size={24} />
+                </div>
+                <div className="space-y-1">
+                    <h2 className="text-sm font-bold text-slate-900">Khusus Toko Pusat (HQ)</h2>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                        Laporan konsolidasi seluruh cabang hanya dapat diakses melalui konteks Gudang Pusat (HQ). Silakan beralih ke Toko Pusat melalui pengalih toko.
+                    </p>
+                </div>
+            </div>
+        );
+    }
 
     const handleRefetchAll = () => {
         refetchOverview();
@@ -152,7 +204,7 @@ export function CentralReportPage() {
     const displayLoadingInventory = isTutorialActive ? false : isLoadingInventory;
 
     return (
-        <div className="space-y-4 sm:space-y-6 font-sans">
+        <div className="space-y-4 sm:space-y-6 font-sans pb-28 sm:pb-8">
             {/* 1. Header Filter Bar (Compact & Responsive) */}
             <CentralHeaderFilters
                 methods={methods}

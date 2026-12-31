@@ -11,7 +11,7 @@ export const manualJournalLineSchema = z.object({
 export const manualJournalSchema = z
     .object({
         transaction_date: z.string().min(1, "Tanggal transaksi wajib diisi"),
-        description: z.string().min(1, "Keterangan jurnal wajib diisi"),
+        description: z.string().trim().min(1, "Keterangan jurnal wajib diisi"),
         status: z.enum(["draft", "posted"]),
         lines: z
             .array(manualJournalLineSchema)
@@ -22,11 +22,11 @@ export const manualJournalSchema = z
             const hasDebit = (line.debit || 0) > 0;
             const hasCredit = (line.credit || 0) > 0;
 
-            if (!line.chart_of_account_uid) {
+            if (hasDebit && hasCredit) {
                 ctx.addIssue({
                     code: z.ZodIssueCode.custom,
-                    message: "Pilih akun terlebih dahulu",
-                    path: ["lines", index, "chart_of_account_uid"],
+                    message: "Satu baris tidak boleh mengisi Debit dan Kredit bersamaan",
+                    path: ["lines", index, "credit"],
                 });
             }
 

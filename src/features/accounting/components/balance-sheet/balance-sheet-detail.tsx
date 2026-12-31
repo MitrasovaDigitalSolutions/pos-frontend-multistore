@@ -35,9 +35,14 @@ interface BalanceSheetDetailItem {
 interface BalanceSheetDetailProps {
     journal: ManualJournal;
     flatAccounts: ChartOfAccount[];
+    canManageJournals?: boolean;
 }
 
-export function BalanceSheetDetail({ journal, flatAccounts }: BalanceSheetDetailProps) {
+export function BalanceSheetDetail({
+    journal,
+    flatAccounts,
+    canManageJournals = true,
+}: BalanceSheetDetailProps) {
     const router = useRouter();
     const [showDebitCredit, setShowDebitCredit] = useState<boolean>(true);
 
@@ -175,7 +180,7 @@ export function BalanceSheetDetail({ journal, flatAccounts }: BalanceSheetDetail
     }, [totalAssets, totalLiabilities, finalEquityTotal]);
 
     return (
-        <div className="space-y-2.5">
+        <div className="space-y-2.5 pb-28 sm:pb-8">
             {/* Header */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2 min-w-0">
@@ -193,11 +198,15 @@ export function BalanceSheetDetail({ journal, flatAccounts }: BalanceSheetDetail
                                     "text-[9px] px-2 py-0.5 rounded-md font-extrabold uppercase tracking-wider border",
                                     journal.status === "draft"
                                         ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/20 dark:text-amber-400 dark:border-amber-900/30"
-                                        : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/20 dark:text-emerald-450 dark:border-emerald-900/30"
+                                        : journal.status === "voided"
+                                        ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/20 dark:text-rose-400 dark:border-rose-900/30"
+                                        : "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/30"
                                 )}
                             >
                                 {journal.status === "draft"
                                     ? `Draft: ${journal.reference_number || "-"}`
+                                    : journal.status === "voided"
+                                    ? `Voided: ${journal.reference_number || "-"}`
                                     : `Posted: ${journal.reference_number || "-"}`}
                             </span>
                         </div>
@@ -214,7 +223,7 @@ export function BalanceSheetDetail({ journal, flatAccounts }: BalanceSheetDetail
                         <IconArrowLeft className="w-3.5 h-3.5 text-slate-400" />
                         Kembali
                     </Button>
-                    {journal.status === "draft" && (
+                    {journal.status === "draft" && canManageJournals && (
                         <Button
                             size="sm"
                             onClick={() =>

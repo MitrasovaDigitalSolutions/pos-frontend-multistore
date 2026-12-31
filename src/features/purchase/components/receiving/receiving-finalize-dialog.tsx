@@ -24,7 +24,7 @@ import type { PurchaseItemLocal, Receiving } from "../../types";
 import { useCashAccounts } from "@/features/cash/api/cash-api";
 import { FormSelect } from "@/components/forms/form-select";
 
-const receivingFinalizeSchema = z.object({
+export const receivingFinalizeSchema = z.object({
     nomor_faktur: z.string().nullable().optional().transform((val) => val || null),
     nilai_faktur: z.coerce.number().min(0, "Nilai faktur minimal 0").default(0),
     metode_transaksi: z.enum(["cash", "credit"]).default("cash"),
@@ -42,6 +42,13 @@ const receivingFinalizeSchema = z.object({
             code: z.ZodIssueCode.custom,
             message: "Akun kas wajib dipilih untuk pembayaran ini",
             path: ["cash_account_uid"],
+        });
+    }
+    if (data.metode_transaksi === "credit" && (data.nominal_bayar ?? 0) > data.nilai_faktur) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Nominal DP tidak boleh melebihi nilai faktur",
+            path: ["nominal_bayar"],
         });
     }
 });
@@ -158,7 +165,7 @@ export function ReceivingFinalizeDialog({
                 </div>
             }
             scrollable={false}
-            className="sm:max-w-4xl lg:max-w-5xl flex flex-col max-h-[92vh] font-sans"
+            className="sm:max-w-4xl lg:max-w-5xl flex flex-col max-h-[92dvh] font-sans"
         >
             <FormProvider {...methods}>
                 <form

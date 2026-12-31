@@ -1,5 +1,8 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
@@ -37,6 +40,15 @@ import { RemittanceVerifyCard } from "./remittance-verify-card";
 const emptySubscribe = () => () => {};
 
 export function RemittanceVerifyDashboard() {
+  const { data: session } = useSession();
+  const userRoles = session?.user?.roles || [];
+  const userPermissions = session?.user?.permissions || [];
+  const canVerifyRemittance =
+    hasRole(userRoles, "admin") ||
+    hasRole(userRoles, "manajer_toko") ||
+    hasPermission(userRoles, userPermissions, "verify_remittances") ||
+    hasPermission(userRoles, userPermissions, "manage_remittances");
+
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -93,6 +105,16 @@ export function RemittanceVerifyDashboard() {
   };
 
   const columns = useRemittanceVerifyColumns();
+
+  if (!canVerifyRemittance) {
+    return (
+      <AccessDeniedState
+        title="Akses Ditolak"
+        description="Anda tidak memiliki izin untuk memverifikasi setoran cabang."
+        requiredPermission="verify_remittances"
+      />
+    );
+  }
 
   if (isHydrated && activeStore && !isCentralStore) {
     return (

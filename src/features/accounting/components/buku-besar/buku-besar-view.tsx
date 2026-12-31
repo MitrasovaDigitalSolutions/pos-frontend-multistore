@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useForm, FormProvider, useWatch } from "react-hook-form";
+import { useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { id as localeId } from "date-fns/locale";
 import { IconBook } from "@tabler/icons-react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { FormDatePicker } from "@/components/forms/form-date-picker";
 import { DataTable } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +55,13 @@ function formatLedgerTime(transactionDate?: string | null): string | null {
 }
 
 export function BukuBesarView() {
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const hasViewReports =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "view_reports");
+
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(50);
 
@@ -73,20 +83,25 @@ export function BukuBesarView() {
         name: ["from", "to", "coaUid"],
     });
 
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setPage(1);
-    }, [from, to, coaUid]);
+    const filterKey = `${from || ""}|${to || ""}|${coaUid || ""}`;
+    const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+    if (filterKey !== prevFilterKey) {
+        setPrevFilterKey(filterKey);
+        if (page !== 1) setPage(1);
+    }
 
-    const { data, isLoading, isFetching } = useGeneralLedger({
-        from: from || undefined,
-        to: to || undefined,
-        chart_of_account_uid: coaUid || undefined,
-        page,
-        per_page: perPage,
-        sort_by: sortBy,
-        sort_order: sortOrder,
-    });
+    const { data, isLoading, isFetching } = useGeneralLedger(
+        {
+            from: from || undefined,
+            to: to || undefined,
+            chart_of_account_uid: coaUid || undefined,
+            page,
+            per_page: perPage,
+            sort_by: sortBy,
+            sort_order: sortOrder,
+        },
+        { enabled: hasViewReports }
+    );
 
     const columns = useMemo<ColumnDef<GeneralLedgerEntry>[]>(
         () => [
@@ -234,8 +249,17 @@ export function BukuBesarView() {
     const entries = data?.data ?? [];
     const meta = data?.meta;
 
+    if (!hasViewReports) {
+        return (
+            <AccessDeniedState
+                description="Anda tidak memiliki izin untuk melihat laporan buku besar."
+                requiredPermission="view_reports"
+            />
+        );
+    }
+
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 pb-28 sm:pb-8">
             {/* Header Hero Section */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-2">
                 <div className="flex items-center gap-4">

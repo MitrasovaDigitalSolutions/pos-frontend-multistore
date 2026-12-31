@@ -34,6 +34,15 @@ export interface ProductBarcodeDialogProps {
 
 type BarcodeFormat = "CODE128" | "EAN13" | "UPC" | "CODE39";
 
+export function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 export function ProductBarcodeDialog({
     open,
     onOpenChange,
@@ -111,11 +120,15 @@ export function ProductBarcodeDialog({
             return;
         }
 
+        const safeProductName = escapeHtml(productName);
+        const safeBarcode = escapeHtml(cleanBarcode);
+        const safePriceFormatted = escapeHtml(priceFormatted);
+
         printWindow.document.write(`
             <!DOCTYPE html>
             <html>
             <head>
-                <title>Print Barcode - ${productName || cleanBarcode}</title>
+                <title>Print Barcode - ${safeProductName || safeBarcode}</title>
                 <style>
                     @page { size: auto; margin: 4mm; }
                     body {
@@ -156,9 +169,9 @@ export function ProductBarcodeDialog({
             </head>
             <body>
                 <div class="label-card">
-                    ${showName && productName ? `<div class="title">${productName}</div>` : ""}
-                    <img src="${previewResult.dataUrl}" alt="${cleanBarcode}" />
-                    ${showPrice && price ? `<div class="price">${priceFormatted}</div>` : ""}
+                    ${showName && productName ? `<div class="title">${safeProductName}</div>` : ""}
+                    <img src="${previewResult.dataUrl}" alt="${safeBarcode}" />
+                    ${showPrice && price ? `<div class="price">${safePriceFormatted}</div>` : ""}
                 </div>
                 <script>
                     window.onload = function() {

@@ -21,22 +21,24 @@ export default defineConfig({
     ],
     webServer: [
         {
-            command: "bun run e2e/mock-api-server.mjs",
+            command: "node e2e/mock-api-server.mjs",
             url: "http://127.0.0.1:18085/health",
             reuseExistingServer: false,
             timeout: 30000,
         },
         {
-            command: "bun x next dev --webpack --port 3100",
+            command: "node ./node_modules/next/dist/bin/next dev --webpack --port 3100",
             url: "http://localhost:3100/login",
             reuseExistingServer: false,
             timeout: 240000,
             env: {
                 NEXT_DIST_DIR: ".next-e2e",
+                API_URL: "http://127.0.0.1:18085",
                 NEXT_PUBLIC_API_URL: "http://127.0.0.1:18085",
                 NEXTAUTH_URL: "http://localhost:3100",
                 NEXTAUTH_SECRET: "e2e-playwright-secret-key-32-chars",
                 AUTH_SECRET: "e2e-playwright-secret-key-32-chars",
+                LICENSE_PROXY_CACHE_TTL_MS: "0",
             },
         },
     ],

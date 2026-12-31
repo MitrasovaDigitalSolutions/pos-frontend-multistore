@@ -131,7 +131,7 @@ export function PriceAlertDialog({
                 </span>
             }
             scrollable={false}
-            className="sm:max-w-4xl flex flex-col max-h-[90vh] font-sans"
+            className="sm:max-w-4xl flex flex-col max-h-[90dvh] font-sans"
         >
             <FormProvider {...alertFormMethods}>
                 <div id="price-alert-dialog-content" className="space-y-4 my-4">

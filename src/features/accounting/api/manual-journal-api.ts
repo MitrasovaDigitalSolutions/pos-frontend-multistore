@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiGet, apiPost, apiPut, apiDelete, apiGetList } from "@/shared/api/api-client";
+import { apiGetData, apiPost, apiPut, apiDelete, apiGetList } from "@/shared/api/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { ENDPOINTS } from "@/shared/api/endpoints";
 import type { ApiResponse, PaginatedResponse } from "@/types/api";
@@ -14,11 +14,11 @@ export function useManualJournals(params?: Record<string, unknown>) {
 }
 
 // 2. Get Manual Journal Detail
-export function useManualJournalDetail(uid: string | null) {
+export function useManualJournalDetail(uid: string | null, options?: { enabled?: boolean }) {
     return useQuery<ManualJournal>({
         queryKey: queryKeys.manualJournals.detail(uid || ""),
-        queryFn: () => apiGet<ManualJournal>(ENDPOINTS.MANUAL_JOURNALS.DETAIL(uid || "")),
-        enabled: !!uid,
+        queryFn: () => apiGetData<ManualJournal>(ENDPOINTS.MANUAL_JOURNALS.DETAIL(uid || "")),
+        enabled: !!uid && (options?.enabled ?? true),
     });
 }
 

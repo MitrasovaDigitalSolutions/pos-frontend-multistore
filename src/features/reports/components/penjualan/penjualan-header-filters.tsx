@@ -48,8 +48,16 @@ export function PenjualanHeaderFilters({
     const [isPrintDialogOpen, setIsPrintDialogOpen] = useState<boolean>(false);
 
     const handlePrintConfirm = (data: PenjualanPrintFilterValues) => {
-        const url = `/api/proxy/v1/reports/print/penjualan?from=${data.fromDate}&to=${data.toDate}&include_items=${data.includeItems}&include_payments=false&paper_size=${data.paperSize}&orientation=${data.orientation}`;
-        window.open(url, "_blank");
+        const params = new URLSearchParams({
+            from: data.fromDate,
+            to: data.toDate,
+            include_items: String(data.includeItems),
+            include_payments: "false",
+            paper_size: data.paperSize,
+            orientation: data.orientation,
+        });
+        const url = `/api/proxy/v1/reports/print/penjualan?${params.toString()}`;
+        window.open(url, "_blank", "noopener,noreferrer");
     };
 
     return (

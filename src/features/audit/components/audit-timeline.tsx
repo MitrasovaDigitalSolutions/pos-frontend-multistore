@@ -33,14 +33,13 @@ interface AuditTimelineProps {
 export function AuditTimeline({
     logs,
     isLoading,
-    isFetching,
     page,
     setPage,
     meta,
     onViewDetail,
 }: AuditTimelineProps) {
-    const getActionBadgeClass = (action: string) => {
-        const act = action.toLowerCase();
+    const getActionBadgeClass = (action?: string | null) => {
+        const act = (action || "").toLowerCase();
         if (act.includes("login") || act.includes("logout")) {
             return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-800";
         }
@@ -59,8 +58,8 @@ export function AuditTimeline({
         return "bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-800";
     };
 
-    const getActionIcon = (action: string) => {
-        const act = action.toLowerCase();
+    const getActionIcon = (action?: string | null) => {
+        const act = (action || "").toLowerCase();
         if (act.includes("login")) return <LogIn className="h-4.5 w-4.5 text-slate-500" />;
         if (act.includes("logout")) return <LogOut className="h-4.5 w-4.5 text-slate-500" />;
         if (act.includes("delete") || act.includes("remove") || act.includes("cancel")) {
@@ -75,7 +74,7 @@ export function AuditTimeline({
         return <Activity className="h-4.5 w-4.5 text-indigo-500" />;
     };
 
-    if (isLoading || isFetching) {
+    if (isLoading) {
         return (
             <div className="relative pl-8 space-y-6 before:absolute before:left-4 before:top-2 before:bottom-2 before:w-[2px] before:bg-slate-100 animate-pulse">
                 {[1, 2, 3].map((n) => (
@@ -119,19 +118,19 @@ export function AuditTimeline({
                         <div className="flex flex-wrap justify-between items-center gap-2">
                             <div className="flex items-center gap-2">
                                 <span className="font-bold text-slate-800 text-xs">
-                                    {log.user ? log.user.name : "Sistem"}
+                                    {log.user?.name || "Sistem"}
                                 </span>
                                 <span className="text-[10px] text-slate-400 font-medium">
                                     {formatRelative(log.created_at)}
                                 </span>
                             </div>
                             
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1 flex-wrap">
                                 <span className={`px-2 py-0.5 rounded-md border text-[9px] font-bold uppercase tracking-wider ${getActionBadgeClass(log.action)}`}>
-                                    {log.action.replace(/_/g, " ")}
+                                    {(log.action || "").replace(/_/g, " ") || "-"}
                                 </span>
-                                {log.module && log.module.length > 0 && (
-                                    <span className="px-2 py-0.5 rounded-md border bg-slate-50 text-slate-600 border-slate-150 text-[9px] font-bold uppercase tracking-wider">
+                                {Array.isArray(log.module) && log.module.length > 0 && (
+                                    <span className="px-2 py-0.5 rounded-md border bg-slate-50 text-slate-600 border-slate-200 text-[9px] font-bold uppercase tracking-wider">
                                         {moduleLabel(log.module[0])}
                                     </span>
                                 )}

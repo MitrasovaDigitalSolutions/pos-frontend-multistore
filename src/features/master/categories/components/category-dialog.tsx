@@ -104,7 +104,7 @@ export function CategoryDialog({
                     className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 font-bold text-xs text-white rounded-xl flex items-center justify-center gap-1.5 cursor-pointer mt-4"
                     disabled={isPending}
                 >
-                    {isPending ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Buat Kategori"}
+                    {isPending ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Kategori"}
                 </Button>
             </form>
         </BaseDialog>

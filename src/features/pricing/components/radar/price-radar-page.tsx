@@ -51,7 +51,7 @@ import { PriceRadarTable } from "./price-radar-table";
 export function PriceRadarPage() {
     const router = useAppRouter();
     const queryClient = useQueryClient();
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
 
@@ -129,6 +129,7 @@ export function PriceRadarPage() {
     };
 
     const handleBulkCalculate = async (payload: BulkCalculatePayload) => {
+        if (bulkMutation.isPending) return;
         setBulkProgressText(null);
         try {
             const res = await bulkMutation.mutateAsync(payload);
@@ -158,7 +159,7 @@ export function PriceRadarPage() {
     };
 
     const handleConfirmQuickApply = async () => {
-        if (!quickApplyTarget || !quickApplyTarget.recommended_selling_price) return;
+        if (isQuickApplying || !quickApplyTarget || !quickApplyTarget.recommended_selling_price) return;
         setIsQuickApplying(true);
         try {
             await apiPost<ApiResponse<ApplyProductPriceResponseData>, ApplyProductPricePayload>(
@@ -181,6 +182,15 @@ export function PriceRadarPage() {
             setIsQuickApplying(false);
         }
     };
+
+    if (status === "loading") {
+        return (
+            <div className="space-y-4 animate-pulse pb-28 sm:pb-8">
+                <div className="h-24 rounded-2xl bg-white border border-slate-100 p-4" />
+                <div className="h-64 rounded-2xl bg-white border border-slate-100 p-4" />
+            </div>
+        );
+    }
 
     if (!hasViewPermission) {
         return (

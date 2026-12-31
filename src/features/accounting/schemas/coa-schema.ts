@@ -3,10 +3,12 @@ import { z } from "zod";
 export const coaSchema = z.object({
     kode: z
         .string()
+        .trim()
         .min(1, "Kode akun wajib diisi")
         .max(20, "Kode akun maksimal 20 karakter"),
     nama: z
         .string()
+        .trim()
         .min(1, "Nama akun wajib diisi")
         .max(200, "Nama akun maksimal 200 karakter"),
     tipe: z.enum(["asset", "liability", "equity", "revenue", "expense"], {
@@ -30,7 +32,7 @@ export const coaSchema = z.object({
         .nullable()
         .optional()
         .or(z.literal(""))
-        .transform((val) => val || null),
+        .transform((val) => val?.trim() || null),
 });
 
 export type CoaSchemaInput = z.input<typeof coaSchema>;

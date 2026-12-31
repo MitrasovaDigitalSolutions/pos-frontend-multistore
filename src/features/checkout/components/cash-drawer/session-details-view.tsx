@@ -97,8 +97,13 @@ export function SessionDetailsView({
         return timeB - timeA;
     });
 
-    const totalInflow = activeSession.opening_balance + activeSession.cash_sales_total + activeSession.cash_in_total;
-    const totalOutflow = activeSession.cash_out_total + activeSession.cash_refunds_total;
+    const totalInflow =
+        (activeSession.opening_balance || 0) +
+        (activeSession.cash_sales_total || 0) +
+        (activeSession.cash_in_total || 0);
+    const totalOutflow =
+        (activeSession.cash_out_total || 0) +
+        (activeSession.cash_refunds_total || 0);
 
     return (
         <div className="space-y-3.5 sm:space-y-4">

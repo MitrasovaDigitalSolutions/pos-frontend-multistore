@@ -35,7 +35,8 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
     const [isSavingToMaster, setIsSavingToMaster] = useState(false);
     const [appliedTemplate, setAppliedTemplate] = useState<PrescriptionTemplate | null>(null);
     const [isLockedToTemplate, setIsLockedToTemplate] = useState<boolean>(false);
-    const hasLoadedTemplateRef = useRef(false);
+    const hasLoadedTemplateRef = useRef<string | null>(null);
+    const hasHydratedDraftRef = useRef<string | null>(null);
 
     const createTemplateMutation = useCreatePrescriptionTemplate();
     const { data: templateDetailResponse } = usePrescriptionTemplateDetail(templateId);
@@ -55,18 +56,58 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
         },
     });
 
-    const { control, setValue, handleSubmit } = methods;
+    const { control, setValue, handleSubmit, reset } = methods;
+
+    // Hydrate direct load/reload of /checkout/compounding/[draftId]
+    useEffect(() => {
+        if (!draftId) return;
+        const hydrate = () => {
+            const match = usePharmacyCheckoutStore
+                .getState()
+                .compoundedItems.find((item) => item.uid === draftId);
+            if (match && hasHydratedDraftRef.current !== draftId) {
+                hasHydratedDraftRef.current = draftId;
+                reset({
+                    nama_racikan: match.nama_racikan || "",
+                    jenis_racikan: match.jenis_racikan || "puyer",
+                    jumlah_kemasan: match.jumlah_kemasan || 10,
+                    aturan_pakai: match.aturan_pakai || "",
+                    notes: match.notes || "",
+                    tuslah_fee: match.tuslah_fee ?? PHARMACY_DEFAULTS.DEFAULT_TUSLAH_FEE,
+                    embalase_fee: match.embalase_fee ?? PHARMACY_DEFAULTS.DEFAULT_EMBALASE_FEE,
+                    total_harga: match.total_harga || 0,
+                    ingredients: match.ingredients || [],
+                });
+            } else if (!match && hasHydratedDraftRef.current !== draftId) {
+                hasHydratedDraftRef.current = draftId;
+                toast.error("Draft racikan tidak ditemukan atau sudah dihapus.");
+                router.replace(ROUTES.CHECKOUT_COMPOUNDING);
+            }
+        };
+
+        if (usePharmacyCheckoutStore.persist.hasHydrated()) {
+            hydrate();
+            return;
+        }
+        const unsub = usePharmacyCheckoutStore.persist.onFinishHydration(hydrate);
+        return () => {
+            unsub();
+        };
+    }, [draftId, reset, router]);
 
     const ingredients = useWatch({ control, name: "ingredients" }) || [];
-    const jumlahKemasan = useWatch({ control, name: "jumlah_kemasan" }) || 10;
-    const tuslahFee = useWatch({ control, name: "tuslah_fee" }) || 0;
-    const embalaseFee = useWatch({ control, name: "embalase_fee" }) || 0;
+    const jumlahKemasan = Number(useWatch({ control, name: "jumlah_kemasan" })) || 10;
+    const tuslahFee = Number(useWatch({ control, name: "tuslah_fee" })) || 0;
+    const embalaseFee = Number(useWatch({ control, name: "embalase_fee" })) || 0;
     const namaRacikan = useWatch({ control, name: "nama_racikan" }) || "";
     const aturanPakai = useWatch({ control, name: "aturan_pakai" }) || "";
 
     // Calculation logic
-    const subtotalIngredients = ingredients.reduce((acc, curr) => acc + curr.subtotal, 0);
-    const totalHarga = subtotalIngredients + tuslahFee + embalaseFee;
+    const subtotalIngredients = ingredients.reduce(
+        (acc, curr) => acc + (Number(curr.subtotal) || 0),
+        0
+    );
+    const totalHarga = Math.round(subtotalIngredients + tuslahFee + embalaseFee);
 
     const isSaveDisabled =
         !namaRacikan.trim() ||
@@ -112,8 +153,9 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
         const currentKemasan = Number(methods.getValues("jumlah_kemasan")) || 10;
 
         const mappedIngredients: CompoundedIngredient[] = (template.ingredients || []).map((ing) => {
-            const price = ing.product?.harga || 0;
-            const baseQty = Number(ing.kuantitas) || 1; // Formula per 1 kemasan
+            const price = Number(ing.product?.harga_jual ?? ing.product?.harga ?? 0);
+            const rawBaseQty = Number(ing.kuantitas);
+            const baseQty = Number.isFinite(rawBaseQty) && rawBaseQty > 0 ? rawBaseQty : 1; // Formula per 1 kemasan
             const totalQty = Number((baseQty * currentKemasan).toFixed(4));
             return {
                 product_uid: ing.product_uid,
@@ -122,7 +164,7 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
                 kuantitas: totalQty,
                 dosis_per_kemasan: ing.dosis || formatDosisKalkulasi(totalQty, currentKemasan, ing.product?.satuan),
                 harga_satuan: price,
-                subtotal: price * totalQty,
+                subtotal: Math.round(price * totalQty),
                 stok_tersedia: ing.product?.stok ?? 0,
                 satuan: ing.product?.satuan,
                 batches: ing.product?.batches,
@@ -136,29 +178,43 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
         toast.success(`Template "${template.nama_racikan}" dimuat untuk ${currentKemasan} kemasan (terkunci standar)!`);
     }, [methods, setValue, enrichIngredientsWithLocalBatches]);
 
-    // Handle updating jumlah kemasan: automatically scales template ingredients when locked
+    // Handle updating jumlah kemasan:
+    // - locked: automatically scales total ingredient qty from base_kuantitas
+    // - unlocked: keeps total qty fixed and recalculates base_kuantitas & dosis_per_kemasan (clinical safety W7-B4)
     const handleUpdateJumlahKemasan = useCallback((newKemasan: number) => {
-        const safeKemasan = Math.max(1, Math.round(newKemasan));
+        const rawKemasan = Number(newKemasan);
+        const safeKemasan = Number.isFinite(rawKemasan) ? Math.max(1, Math.round(rawKemasan)) : 1;
         setValue("jumlah_kemasan", safeKemasan, { shouldValidate: true });
 
+        const currentIngs = methods.getValues("ingredients") || [];
+        if (currentIngs.length === 0) return;
+
         if (isLockedToTemplate && appliedTemplate) {
-            const currentIngs = methods.getValues("ingredients") || [];
-            if (currentIngs.length > 0) {
-                const scaled = currentIngs.map((item) => {
-                    const baseQty = item.base_kuantitas ?? 1;
-                    const newTotalQty = Number((baseQty * safeKemasan).toFixed(4));
-                    const subtotal = newTotalQty * item.harga_satuan;
-                    const dosis = formatDosisKalkulasi(newTotalQty, safeKemasan, item.satuan);
-                    return {
-                        ...item,
-                        base_kuantitas: baseQty,
-                        kuantitas: newTotalQty,
-                        subtotal,
-                        dosis_per_kemasan: dosis,
-                    };
-                });
-                setValue("ingredients", scaled, { shouldValidate: true });
-            }
+            const scaled = currentIngs.map((item) => {
+                const rawBase = Number(item.base_kuantitas);
+                const baseQty = Number.isFinite(rawBase) && rawBase > 0 ? rawBase : 1;
+                const newTotalQty = Number((baseQty * safeKemasan).toFixed(4));
+                const subtotal = Math.round(newTotalQty * (Number(item.harga_satuan) || 0));
+                const dosis = formatDosisKalkulasi(newTotalQty, safeKemasan, item.satuan);
+                return {
+                    ...item,
+                    base_kuantitas: baseQty,
+                    kuantitas: newTotalQty,
+                    subtotal,
+                    dosis_per_kemasan: dosis,
+                };
+            });
+            setValue("ingredients", scaled, { shouldValidate: true });
+        } else {
+            const recalculated = currentIngs.map((item) => {
+                const qty = Number.isFinite(Number(item.kuantitas)) ? Math.max(0, Number(item.kuantitas)) : 0;
+                return {
+                    ...item,
+                    base_kuantitas: Number((qty / safeKemasan).toFixed(4)),
+                    dosis_per_kemasan: formatDosisKalkulasi(qty, safeKemasan, item.satuan),
+                };
+            });
+            setValue("ingredients", recalculated, { shouldValidate: true });
         }
     }, [isLockedToTemplate, appliedTemplate, methods, setValue]);
 
@@ -173,8 +229,9 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
         if (!appliedTemplate) return;
         const currentKemasan = Number(methods.getValues("jumlah_kemasan")) || 10;
         const mappedIngredients: CompoundedIngredient[] = (appliedTemplate.ingredients || []).map((ing) => {
-            const price = ing.product?.harga || 0;
-            const baseQty = Number(ing.kuantitas) || 1;
+            const price = Number(ing.product?.harga_jual ?? ing.product?.harga ?? 0);
+            const rawBaseQty = Number(ing.kuantitas);
+            const baseQty = Number.isFinite(rawBaseQty) && rawBaseQty > 0 ? rawBaseQty : 1;
             const totalQty = Number((baseQty * currentKemasan).toFixed(4));
             return {
                 product_uid: ing.product_uid,
@@ -183,7 +240,7 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
                 kuantitas: totalQty,
                 dosis_per_kemasan: ing.dosis || formatDosisKalkulasi(totalQty, currentKemasan, ing.product?.satuan),
                 harga_satuan: price,
-                subtotal: price * totalQty,
+                subtotal: Math.round(price * totalQty),
                 stok_tersedia: ing.product?.stok ?? 0,
                 satuan: ing.product?.satuan,
                 batches: ing.product?.batches,
@@ -197,8 +254,13 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
 
     // Auto load template when templateId is passed in URL
     useEffect(() => {
-        if (!existingDraft && templateId && templateDetailResponse?.data && !hasLoadedTemplateRef.current) {
-            hasLoadedTemplateRef.current = true;
+        if (
+            !existingDraft &&
+            templateId &&
+            templateDetailResponse?.data &&
+            hasLoadedTemplateRef.current !== templateId
+        ) {
+            hasLoadedTemplateRef.current = templateId;
             handleSelectTemplate(templateDetailResponse.data);
         }
     }, [templateDetailResponse, existingDraft, templateId, handleSelectTemplate]);
@@ -210,6 +272,21 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
             return;
         }
 
+        if (product.status && product.status !== "active") {
+            toast.error(`Produk "${product.nama}" tidak aktif dan tidak dapat digunakan untuk racikan.`);
+            return;
+        }
+
+        if (product.is_raw_material) {
+            toast.error(`"${product.nama}" adalah bahan baku produksi dan tidak dapat langsung diracik.`);
+            return;
+        }
+
+        if (!product.is_jasa && Number(product.stok ?? 0) <= 0) {
+            toast.error(`Stok "${product.nama}" habis!`);
+            return;
+        }
+
         const isAlreadyAdded = ingredients.some((i) => i.product_uid === product.uid);
         if (isAlreadyAdded) {
             toast.info(`"${product.nama}" sudah ada di racikan. Anda dapat mengubah kuantitas pada tabel.`);
@@ -217,7 +294,7 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
         }
 
         const defaultQty = 1;
-        const price = product.harga_jual || product.harga || 0;
+        const price = Number(product.harga_jual ?? product.harga ?? 0);
 
         const newIngredient: CompoundedIngredient = {
             product_uid: product.uid,
@@ -226,7 +303,7 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
             base_kuantitas: Number((defaultQty / jumlahKemasan).toFixed(4)),
             dosis_per_kemasan: formatDosisKalkulasi(defaultQty, jumlahKemasan, product.satuan || undefined),
             harga_satuan: price,
-            subtotal: price * defaultQty,
+            subtotal: Math.round(price * defaultQty),
             stok_tersedia: product.stok ?? 0,
             satuan: product.satuan || undefined,
             batches: product.batches,
@@ -242,10 +319,22 @@ export function useCompoundingForm(draftId?: string, templateId?: string) {
             return;
         }
 
-        const safeQty = Math.max(0.01, kuantitas);
+        const rawQty = Number(kuantitas);
+        const safeQty = Number.isFinite(rawQty) ? Math.max(0.01, rawQty) : 0.01;
+        const targetItem = ingredients[index];
+        if (
+            targetItem &&
+            targetItem.stok_tersedia !== undefined &&
+            targetItem.stok_tersedia > 0 &&
+            safeQty > targetItem.stok_tersedia
+        ) {
+            toast.warning(
+                `Kuantitas "${targetItem.nama_produk}" (${safeQty}) melebihi stok tersedia (${targetItem.stok_tersedia}).`
+            );
+        }
         const updated = ingredients.map((item, idx) => {
             if (idx !== index) return item;
-            const subtotal = safeQty * item.harga_satuan;
+            const subtotal = Math.round(safeQty * (Number(item.harga_satuan) || 0));
             const dosis = formatDosisKalkulasi(safeQty, jumlahKemasan, item.satuan);
             return {
                 ...item,

@@ -51,6 +51,7 @@ export function useBulkCheckout() {
             queryClient.invalidateQueries({ queryKey: ["cash-drawer"] });
             queryClient.invalidateQueries({ queryKey: queryKeys.members.all });
             queryClient.invalidateQueries({ queryKey: queryKeys.transactions.all });
+            queryClient.invalidateQueries({ queryKey: ["pharmacy"] });
         },
     });
 }

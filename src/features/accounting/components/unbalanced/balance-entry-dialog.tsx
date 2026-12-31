@@ -8,8 +8,7 @@ import {
     IconScale,
     IconTrash
 } from "@tabler/icons-react";
-import { format } from "date-fns";
-import { id as localeId } from "date-fns/locale";
+import { formatDate } from "@/lib/date-utils";
 import { useMemo } from "react";
 import { FormProvider, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -93,7 +92,7 @@ export function BalanceEntryDialog({ selectedEntry, onClose, onSuccess }: Balanc
     };
 
     const onSubmitBalanceEntry = dialogMethods.handleSubmit((values) => {
-        if (!selectedEntry || !isValidForm) return;
+        if (!selectedEntry || !isValidForm || balanceMutation.isPending) return;
 
         const allocationsPayload = values.allocations.map((item) => ({
             chart_of_account_uid: item.chartOfAccountUid,
@@ -135,9 +134,9 @@ export function BalanceEntryDialog({ selectedEntry, onClose, onSuccess }: Balanc
         >
             {selectedEntry && (
                 <FormProvider {...dialogMethods}>
-                    <form onSubmit={onSubmitBalanceEntry} className="flex flex-col max-h-[75vh] pt-2">
+                    <form onSubmit={onSubmitBalanceEntry} className="flex flex-col max-h-[75dvh] pt-2">
                         {/* Scrollable Modal Content Body */}
-                        <Scrollable className="flex-1 max-h-[calc(75vh-50px)] min-h-0 pb-4" scrollbarClassName="z-40">
+                        <Scrollable className="flex-1 max-h-[calc(75dvh-50px)] min-h-0 pb-4" scrollbarClassName="z-40">
                             <div className="pr-2 space-y-6">
                                 {/* 2-Column Grid: Left (Summary Info) vs Right (Multi-CoA List) */}
                                 <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
@@ -151,7 +150,7 @@ export function BalanceEntryDialog({ selectedEntry, onClose, onSuccess }: Balanc
                                                 </span>
                                                 {selectedEntry.transaction_date && (
                                                     <span className="text-slate-500 dark:text-slate-400 font-mono text-[11px] bg-slate-200/50 dark:bg-slate-700/50 px-2 py-0.5 rounded-md">
-                                                        {format(new Date(selectedEntry.transaction_date), "dd MMM yyyy", { locale: localeId })}
+                                                        {formatDate(selectedEntry.transaction_date, "dd MMM yyyy") || "-"}
                                                     </span>
                                                 )}
                                             </div>
@@ -290,6 +289,14 @@ export function BalanceEntryDialog({ selectedEntry, onClose, onSuccess }: Balanc
                                                                     label="Akun CoA"
                                                                     placeholder="Pilih akun CoA..."
                                                                     dialogTitle="Pilih Akun CoA Penyeimbang"
+                                                                    excludeUids={[
+                                                                        ...(selectedEntry.chart_of_account_uid
+                                                                            ? [selectedEntry.chart_of_account_uid]
+                                                                            : []),
+                                                                        ...(watchedAllocations || [])
+                                                                            .map((a, i) => (i !== index ? a?.chartOfAccountUid : null))
+                                                                            .filter((v): v is string => Boolean(v)),
+                                                                    ]}
                                                                     size="md"
                                                                 />
                                                             </div>

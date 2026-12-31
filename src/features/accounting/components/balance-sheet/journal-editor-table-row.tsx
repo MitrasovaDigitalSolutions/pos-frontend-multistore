@@ -25,6 +25,7 @@ interface JournalEditorTableRowProps {
 export function JournalEditorTableRow({
     index,
     control,
+    setValue,
     flatAccounts = [],
     errors,
     canDelete,
@@ -97,7 +98,14 @@ export function JournalEditorTableRow({
                                 <NumberInput
                                     value={numVal || null}
                                     onChange={(val) => {
-                                        debitField.onChange(val || 0);
+                                        const nextVal = val || 0;
+                                        debitField.onChange(nextVal);
+                                        if (nextVal > 0) {
+                                            setValue(`lines.${index}.credit`, 0, {
+                                                shouldDirty: true,
+                                                shouldValidate: true,
+                                            });
+                                        }
                                     }}
                                     allowNegative={false}
                                     placeholder="0"
@@ -125,7 +133,14 @@ export function JournalEditorTableRow({
                                 <NumberInput
                                     value={numVal || null}
                                     onChange={(val) => {
-                                        creditField.onChange(val || 0);
+                                        const nextVal = val || 0;
+                                        creditField.onChange(nextVal);
+                                        if (nextVal > 0) {
+                                            setValue(`lines.${index}.debit`, 0, {
+                                                shouldDirty: true,
+                                                shouldValidate: true,
+                                            });
+                                        }
                                     }}
                                     allowNegative={false}
                                     placeholder="0"

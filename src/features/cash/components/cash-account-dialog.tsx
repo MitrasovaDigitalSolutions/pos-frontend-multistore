@@ -309,7 +309,7 @@ export function CashAccountDialog({
                                         <span>Menyimpan...</span>
                                     </>
                                 ) : (
-                                    <span>{isEdit ? "Simpan Perubahan" : "Buat Akun Kas"}</span>
+                                    <span>{isEdit ? "Simpan Perubahan" : "Simpan Akun Kas"}</span>
                                 )}
                             </Button>
                         )}

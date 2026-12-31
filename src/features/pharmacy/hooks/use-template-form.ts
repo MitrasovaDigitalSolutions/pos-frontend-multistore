@@ -1,11 +1,13 @@
 "use client";
 
-import { useForm, useWatch } from "react-hook-form";
+import { useForm, useWatch, type Resolver } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { ROUTES } from "@/constants/routes";
 import { useCreatePrescriptionTemplate } from "../api/pharmacy-api";
 import { PHARMACY_DEFAULTS } from "../constants/pharmacy-constants";
+import { templateFormSchema } from "../schemas/compounded-item-schema";
 import type { Product } from "@/features/master/products/types";
 
 export interface TemplateIngredientFormItem {
@@ -32,6 +34,7 @@ export function useTemplateForm(onSuccess?: () => void, onClose?: () => void) {
     const createMutation = useCreatePrescriptionTemplate();
 
     const methods = useForm<TemplateFormValues>({
+        resolver: zodResolver(templateFormSchema) as Resolver<TemplateFormValues>,
         defaultValues: {
             nama_racikan: "",
             jenis_racikan: "puyer",
@@ -64,7 +67,7 @@ export function useTemplateForm(onSuccess?: () => void, onClose?: () => void) {
             return;
         }
 
-        const price = product.harga || 0;
+        const price = Number(product.harga_jual ?? product.harga ?? 0);
         const newItem: TemplateIngredientFormItem = {
             product_uid: product.uid,
             nama_produk: product.nama,
@@ -72,7 +75,7 @@ export function useTemplateForm(onSuccess?: () => void, onClose?: () => void) {
             dosis: "",
             satuan: product.satuan || "satuan",
             harga: price,
-            subtotal: price,
+            subtotal: Math.round(price),
         };
 
         setValue("ingredients", [...ingredients, newItem], { shouldValidate: true });
@@ -80,13 +83,14 @@ export function useTemplateForm(onSuccess?: () => void, onClose?: () => void) {
     };
 
     const handleUpdateQty = (index: number, kuantitas: number) => {
-        const safeQty = Math.max(0.01, kuantitas);
+        const rawQty = Number(kuantitas);
+        const safeQty = Number.isFinite(rawQty) ? Math.max(0.01, rawQty) : 0.01;
         const updated = ingredients.map((item, idx) =>
             idx === index
                 ? {
                       ...item,
                       kuantitas: safeQty,
-                      subtotal: (item.harga || 0) * safeQty,
+                      subtotal: Math.round((Number(item.harga) || 0) * safeQty),
                   }
                 : item
         );
@@ -117,6 +121,7 @@ export function useTemplateForm(onSuccess?: () => void, onClose?: () => void) {
     };
 
     const onSubmit = (values: TemplateFormValues) => {
+        if (createMutation.isPending) return;
         if (!values.nama_racikan.trim()) {
             toast.error("Nama racikan wajib diisi");
             return;

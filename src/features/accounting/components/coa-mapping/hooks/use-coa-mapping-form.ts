@@ -44,15 +44,16 @@ export function useCoaMappingForm() {
     }, [mappings, defaultValues, reset]);
 
     const handleSave = handleSubmit((values) => {
-        if (!mappings) return;
+        if (!mappings || updateMutation.isPending) return;
 
-        // Construct update payload only matching mappings
+        // Construct update payload preserving explicit clears (empty string -> empty string)
         const payload: CoaMappingUpdate[] = mappings.map((m) => {
             const key = `${m.transaction_type}:${m.slot}`;
+            const hasKey = Object.prototype.hasOwnProperty.call(values, key);
             return {
                 transaction_type: m.transaction_type,
                 slot: m.slot,
-                chart_of_account_uid: values[key] ?? m.chart_of_account_uid,
+                chart_of_account_uid: hasKey ? values[key] : m.chart_of_account_uid,
             };
         });
 

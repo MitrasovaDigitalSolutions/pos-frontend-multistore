@@ -74,6 +74,12 @@ export function AuditLogs() {
     });
 
     const selectedModules = useWatch({ control: filterMethods.control, name: "modules" }) || [];
+    const moduleKey = selectedModules.join(",");
+    const [prevModuleKey, setPrevModuleKey] = useState(moduleKey);
+    if (moduleKey !== prevModuleKey) {
+        setPrevModuleKey(moduleKey);
+        if (page !== 1) setPage(1);
+    }
 
     const handleFilterSubmit = (data: AuditFilterValues) => {
         setDebouncedSearch(data.search);
@@ -86,14 +92,17 @@ export function AuditLogs() {
         setPage(1);
     };
 
-    const { data: logsData, isLoading, isFetching } = useActivityLogs({
-        page,
-        per_page: perPage,
-        sort_by: sortBy,
-        sort_order: sortOrder,
-        search: debouncedSearch || undefined,
-        module: selectedModules.length ? selectedModules.join(',') : undefined,
-    });
+    const { data: logsData, isLoading, isFetching } = useActivityLogs(
+        {
+            page,
+            per_page: perPage,
+            sort_by: sortBy,
+            sort_order: sortOrder,
+            search: debouncedSearch || undefined,
+            module: selectedModules.length ? selectedModules.join(",") : undefined,
+        },
+        { enabled: hasViewAuditLogs }
+    );
 
     const effectiveLogs = useMemo(() => {
         if (isTutorialRunning && (!logsData?.data || logsData.data.length === 0)) {
@@ -116,8 +125,8 @@ export function AuditLogs() {
         return MOCK_AUDIT_LOGS[1];
     }, [effectiveLogs]);
 
-    const getActionBadgeClass = (action: string) => {
-        const act = action.toLowerCase();
+    const getActionBadgeClass = (action?: string | null) => {
+        const act = (action || "").toLowerCase();
         if (act.includes("login") || act.includes("logout")) {
             return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-800";
         }
@@ -170,14 +179,14 @@ export function AuditLogs() {
                 enableSorting: false,
                 cell: ({ row }) => {
                     const user = row.original.user;
-                    const name = user ? user.name : "Sistem";
-                    const username = user ? `@${user.username}` : "";
+                    const name = user?.name || "Sistem";
+                    const username = user?.username ? `@${user.username}` : "";
                     return (
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <div className="flex items-center gap-2 min-w-0 cursor-default">
                                     <div className="h-7 w-7 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 font-bold text-xs uppercase shrink-0 shadow-xs">
-                                        {user ? user.name.substring(0, 2) : "S"}
+                                        {name.substring(0, 2)}
                                     </div>
                                     <div className="flex flex-col min-w-0">
                                         <span className="font-bold text-slate-800 text-xs truncate">
@@ -203,8 +212,8 @@ export function AuditLogs() {
                 accessorKey: "action",
                 header: "Aksi",
                 cell: ({ row }) => {
-                    const action = row.original.action;
-                    const label = ACTION_LABELS[action] || action.replace(/_/g, " ");
+                    const action = row.original.action || "";
+                    const label = ACTION_LABELS[action] || action.replace(/_/g, " ") || "-";
                     return (
                         <Tooltip>
                             <TooltipTrigger asChild>
@@ -228,7 +237,11 @@ export function AuditLogs() {
                 accessorKey: "module",
                 header: "Modul",
                 cell: ({ row }) => {
-                    const modules = row.original.module ?? [];
+                    const modules = Array.isArray(row.original.module)
+                        ? row.original.module
+                        : row.original.module
+                        ? [String(row.original.module)]
+                        : [];
                     if (!modules.length) return <span className="text-slate-400 text-xs">-</span>;
                     return (
                         <div className="flex flex-wrap gap-1 min-w-0 max-w-full">

@@ -14,7 +14,7 @@ export function PlaceholderPage({ title, description }: PlaceholderPageProps) {
     const router = useAppRouter();
 
     return (
-        <div className="min-h-[70vh] flex items-center justify-center p-6">
+        <div className="min-h-[70dvh] flex items-center justify-center p-6">
             <div className="relative max-w-md w-full bg-white/60 backdrop-blur-lg border border-slate-100 rounded-3xl p-8 text-center shadow-xl space-y-6 overflow-hidden">
                 {/* Background decorative glow */}
                 <div className="absolute -top-20 -right-20 w-48 h-48 bg-emerald-100 rounded-full blur-3xl opacity-50 pointer-events-none" />

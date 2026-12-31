@@ -1,5 +1,8 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { ROUTES } from "@/constants/routes";
 import type { Product } from "@/features/master/products/types";
 import { useAllSuppliers } from "@/features/master/suppliers/api/suppliers-api";
@@ -27,6 +30,12 @@ import { RequestTransferSummaryCard } from "./create/request-transfer-summary-ca
 export function RequestTransferCreatePage() {
     const router = useAppRouter();
     const searchParams = useSearchParams();
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const canManage =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_request_transfers");
 
     const paramRequestTo = searchParams.get("request_to") || searchParams.get("toko_tujuan") || "";
     const paramSupplier = searchParams.get("supplier_uid") || searchParams.get("supplier") || "";
@@ -305,6 +314,17 @@ export function RequestTransferCreatePage() {
             },
         );
     };
+
+    if (!canManage) {
+        return (
+            <AccessDeniedState
+                title="Akses Ditolak"
+                description="Anda tidak memiliki izin untuk membuat permintaan transfer stok."
+                requiredPermission="manage_request_transfers"
+                showBackButton={true}
+            />
+        );
+    }
 
     return (
         <div className="space-y-4 sm:space-y-6">

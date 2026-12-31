@@ -8,7 +8,8 @@ import { usePenjualanReport } from "../../api/reports-api";
 import { PenjualanHeaderFilters } from "./penjualan-header-filters";
 import { PenjualanSummaryCard } from "./penjualan-summary-card";
 import { PenjualanDetailsTable } from "./penjualan-details-table";
-import { todayStr } from "@/lib/date-utils";
+import { toast } from "sonner";
+import { isInvalidDateRange, todayStr } from "@/lib/date-utils";
 import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { ReportsTutorialController } from "../../tutorial/components/reports-tutorial-controller";
 import { MOCK_PENJUALAN } from "../../tutorial/constants/reports-tutorial-constants";
@@ -21,7 +22,7 @@ interface PenjualanFilterValues {
 }
 
 export function PenjualanReportView() {
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
     const isTutorialRunning = useReportsTutorialStore((state) => state.isRunning);
@@ -54,11 +55,21 @@ export function PenjualanReportView() {
         false,
         page,
         perPage,
-        sortOrder
+        sortOrder,
+        { enabled: hasViewReports }
     );
 
     // Saat tutorial berjalan, pakai data contoh agar walkthrough selalu utuh.
     const activeData = isTutorialRunning ? MOCK_PENJUALAN : reportData;
+
+    if (status === "loading") {
+        return (
+            <div className="space-y-4 animate-pulse">
+                <div className="h-28 rounded-2xl bg-white border border-slate-100 p-4" />
+                <div className="h-64 rounded-2xl bg-white border border-slate-100 p-4" />
+            </div>
+        );
+    }
 
     if (!hasViewReports) {
         return (
@@ -70,6 +81,10 @@ export function PenjualanReportView() {
     }
 
     const handleFilterSubmit = (data: PenjualanFilterValues) => {
+        if (isInvalidDateRange(data.fromDate, data.toDate)) {
+            toast.error("Tanggal awal tidak boleh lebih besar dari tanggal akhir.");
+            return;
+        }
         setPage(1);
         setAppliedFilters(data);
     };
@@ -88,7 +103,7 @@ export function PenjualanReportView() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 pb-28 sm:pb-8">
             {/* Header & Filters Section */}
             <PenjualanHeaderFilters
                 methods={methods}
@@ -113,11 +128,17 @@ export function PenjualanReportView() {
                 isLoading={isLoading && !isTutorialRunning}
                 appliedFilters={appliedFilters}
                 page={page}
-                onPageChange={setPage}
                 perPage={perPage}
-                onPerPageChange={setPerPage}
+                onPageChange={setPage}
+                onPerPageChange={(nextPerPage) => {
+                    setPerPage(nextPerPage);
+                    setPage(1);
+                }}
                 sortOrder={sortOrder}
-                onSortOrderChange={setSortOrder}
+                onSortOrderChange={(nextSortOrder) => {
+                    setSortOrder(nextSortOrder);
+                    setPage(1);
+                }}
             />
 
             <ReportsTutorialController />

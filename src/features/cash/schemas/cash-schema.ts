@@ -73,6 +73,7 @@ export type TransferSchemaInput = z.infer<typeof transferSchema>;
 export const cashAccountSchema = z.object({
     nama: z
         .string()
+        .trim()
         .min(1, "Nama akun kas wajib diisi")
         .max(100, "Nama akun kas maksimal 100 karakter"),
     tipe: z.enum(["cash", "bank", "register"], {

@@ -20,7 +20,7 @@ export interface CoaPickerDialogProps {
     onOpenChange: (open: boolean) => void;
     onSelect: (account: ChartOfAccount) => void;
     accounts?: ChartOfAccount[];
-    isPostable?: boolean;
+    isPostable?: boolean | null;
     selectedUid?: string | null;
     excludeUid?: string | null;
     excludeUids?: string[];
@@ -57,7 +57,7 @@ export function CoaPickerDialog({
     const activeAccounts = useMemo(() => {
         return accounts
             .filter((a) => a.is_active)
-            .filter((a) => isPostable === undefined || (isPostable ? a.is_postable !== false : a.is_postable === false))
+            .filter((a) => typeof isPostable !== "boolean" || (isPostable ? a.is_postable !== false : a.is_postable === false))
             .filter((a) => !allowedTypes || allowedTypes.includes(a.tipe as ChartOfAccountType))
             .sort((a, b) => (a.kode || "").localeCompare(b.kode || ""));
     }, [accounts, allowedTypes, isPostable]);
@@ -93,10 +93,18 @@ export function CoaPickerDialog({
         );
     }, [allowedTypes]);
 
+    const handleOpenChange = (nextOpen: boolean) => {
+        if (!nextOpen) {
+            setSearchQuery("");
+            setActiveTab("all");
+        }
+        onOpenChange(nextOpen);
+    };
+
     const handlePick = (acc: ChartOfAccount) => {
         if (excludedUidSet.has(acc.uid)) return;
         onSelect(acc);
-        onOpenChange(false);
+        handleOpenChange(false);
     };
 
     const columns = useMemo<ColumnDef<ChartOfAccount>[]>(() => {
@@ -195,10 +203,10 @@ export function CoaPickerDialog({
     return (
         <BaseDialog
             open={open}
-            onOpenChange={onOpenChange}
+            onOpenChange={handleOpenChange}
             scrollable={false}
             contentId="coa-picker-dialog-content"
-            className="w-[95vw] sm:max-w-2xl md:max-w-3xl max-h-[85vh] h-[85vh] flex flex-col p-4 sm:p-6 overflow-hidden"
+            className="w-[95vw] sm:max-w-2xl md:max-w-3xl max-h-[85dvh] h-[85dvh] flex flex-col p-4 sm:p-6 overflow-hidden"
             title={
                 <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/60 flex items-center justify-center shrink-0">

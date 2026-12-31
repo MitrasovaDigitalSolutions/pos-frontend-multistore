@@ -1,6 +1,11 @@
 "use client";
 
 import type { CommandOption } from "@/components/ui/command-select";
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { useBranchPolicy } from "@/hooks/use-branch-policy";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
+import { OPNAME_STATUS } from "@/constants/stock";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ROUTES } from "@/constants/routes";
 import { useBrands } from "@/features/master/brands/api/brands-api";
@@ -42,6 +47,13 @@ interface OpnameItemsPageProps {
 export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
   const router = useRouter();
   const isMockTutorial = opnameId === MOCK_OPNAME_UID;
+  const { data: session } = useSession();
+  const userRoles = session?.user?.roles || [];
+  const userPermissions = session?.user?.permissions || [];
+  const hasManageInventory =
+    hasRole(userRoles, "admin") ||
+    hasPermission(userRoles, userPermissions, "manage_inventory");
+  const canStockOpname = useBranchPolicy("branch_can_stock_opname");
 
   // ── UI Filter Store ──
   const page = useOpnameUIStore((state) => state.page);
@@ -439,6 +451,27 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
   const itemsLoading = isMockTutorial ? false : rawItemsLoading;
   const itemsFetching = isMockTutorial ? false : rawItemsFetching;
 
+  if (!isMockTutorial && !hasManageInventory) {
+    return (
+      <AccessDeniedState
+        title="Akses Ditolak"
+        description="Anda tidak memiliki izin untuk mengelola sesi stock opname."
+        requiredPermission="manage_inventory"
+        showBackButton={true}
+      />
+    );
+  }
+
+  if (!isMockTutorial && !canStockOpname) {
+    return (
+      <AccessDeniedState
+        title="Stock Opname Dinonaktifkan"
+        description="Sesi stock opname mandiri di toko cabang dinonaktifkan oleh kebijakan Toko Pusat."
+        showBackButton={true}
+      />
+    );
+  }
+
   if (opnameLoading || !opname) {
     return (
       <div className="space-y-4 animate-pulse p-4">
@@ -451,6 +484,16 @@ export function OpnameItemsPage({ opnameId }: OpnameItemsPageProps) {
         <div className="h-16 bg-slate-100 rounded-xl" />
         <div className="h-64 bg-slate-100 rounded-xl" />
       </div>
+    );
+  }
+
+  if (!isMockTutorial && opname.status !== OPNAME_STATUS.DRAFT) {
+    return (
+      <AccessDeniedState
+        title="Status Terkunci"
+        description="Hanya Stock Opname berstatus Draft yang dapat diubah."
+        showBackButton={true}
+      />
     );
   }
 

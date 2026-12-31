@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { useSession } from "next-auth/react";
 import { hasPermission, hasRole } from "@/constants/roles";
+import { todayStr } from "@/lib/date-utils";
 import { ROUTES } from "@/constants/routes";
 import { useAppRouter } from "@/hooks/use-app-router";
 import type { Product } from "@/features/master/products/types";
@@ -40,7 +41,7 @@ interface UseProductionCreateProps {
 
 export function useProductionCreate({ productionUid, copyFromUid }: UseProductionCreateProps = {}) {
     const router = useAppRouter();
-    const { data: session } = useSession();
+    const { data: session, status: sessionStatus } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
 
@@ -55,7 +56,9 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
 
     const isEdit = Boolean(productionUid);
     const activeSourceUid = productionUid || (!isEdit ? copyFromUid || undefined : undefined);
-    const { data: detailRes, isLoading: isDetailLoading } = useProductionDetail(activeSourceUid);
+    const { data: detailRes, isLoading: isDetailLoading } = useProductionDetail(activeSourceUid, {
+        enabled: hasManagePermission,
+    });
     const sourceProduction = detailRes?.data;
 
     const createMutation = useCreateProduction();
@@ -92,7 +95,7 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
     const [lastScannedMaterialUid, setLastScannedMaterialUid] = useState<string | null>(null);
     const [lastScannedOutputUid, setLastScannedOutputUid] = useState<string | null>(null);
 
-    const todayDate = useMemo(() => new Date().toISOString().split("T")[0], []);
+    const todayDate = useMemo(() => todayStr(), []);
 
     const methods = useForm<ProductionCreateInput>({
         resolver: zodResolver(productionCreateSchema) as Resolver<ProductionCreateInput>,
@@ -204,7 +207,7 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
             calculateProductionSummary({
                 materials: watchedMaterials,
                 outputs: watchedOutputs,
-                additionalCosts: canManageBatchExpenses ? watchedAdditionalCosts : [],
+                additionalCosts: watchedAdditionalCosts,
                 productsMap,
                 manualHppOverrides,
                 metodeAlokasi: effectiveMetode,
@@ -213,7 +216,6 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
             watchedMaterials,
             watchedOutputs,
             watchedAdditionalCosts,
-            canManageBatchExpenses,
             productsMap,
             manualHppOverrides,
             effectiveMetode,
@@ -366,25 +368,44 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
         data: ProductionCreateInput,
         targetStatus: "draft" | "completed",
     ): ProductionCreateInput => {
-        const sanitizedAdditionalCosts = canManageBatchExpenses
-            ? (data.additional_costs || []).map((c) => ({
-                  expense_category_uid: c.expense_category_uid,
-                  nama_biaya: c.nama_biaya?.trim() || null,
-                  tipe_hitung: c.tipe_hitung || "total",
-                  tarif: c.tipe_hitung === "per_unit" ? Number(c.tarif) || 0 : null,
-                  nominal: c.tipe_hitung === "total" ? Number(c.nominal) || 0 : null,
-              }))
-            : [];
+        const preservedSourceCosts =
+            isEdit &&
+            !canManageBatchExpenses &&
+            sourceProduction?.additional_costs &&
+            sourceProduction.additional_costs.length > 0
+                ? sourceProduction.additional_costs
+                      .filter((c) => Boolean(c.expense_category_uid))
+                      .map((c) => ({
+                          expense_category_uid: c.expense_category_uid || "",
+                          nama_biaya: c.nama_biaya?.trim() || null,
+                          tipe_hitung: c.tipe_hitung || "total",
+                          tarif: c.tipe_hitung === "per_unit" ? Number(c.tarif) || 0 : null,
+                          nominal: c.tipe_hitung === "total" ? Number(c.nominal) || 0 : null,
+                      }))
+                : null;
+
+        const sanitizedAdditionalCosts = preservedSourceCosts
+            ? preservedSourceCosts
+            : canManageBatchExpenses
+              ? (data.additional_costs || []).map((c) => ({
+                    expense_category_uid: c.expense_category_uid,
+                    nama_biaya: c.nama_biaya?.trim() || null,
+                    tipe_hitung: c.tipe_hitung || "total",
+                    tarif: c.tipe_hitung === "per_unit" ? Number(c.tarif) || 0 : null,
+                    nominal: c.tipe_hitung === "total" ? Number(c.nominal) || 0 : null,
+                }))
+              : [];
 
         return {
             tanggal_mulai: data.tanggal_mulai,
             tanggal_selesai:
                 data.tanggal_selesai || (targetStatus === "completed" ? data.tanggal_mulai : null),
             tanggal: data.tanggal_mulai,
-            cash_account_uid:
-                canManageBatchExpenses && sanitizedAdditionalCosts.length > 0
-                    ? data.cash_account_uid || null
-                    : null,
+            cash_account_uid: preservedSourceCosts
+                ? sourceProduction?.cash_account_uid || null
+                : canManageBatchExpenses && sanitizedAdditionalCosts.length > 0
+                  ? data.cash_account_uid || null
+                  : null,
             status: targetStatus,
             metode_alokasi: data.metode_alokasi || PRODUCTION_DEFAULT_ALLOCATION_METHOD,
             catatan: data.catatan?.trim() || null,
@@ -466,6 +487,7 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
     };
 
     const handleSaveDraft = () => {
+        if (isPending) return;
         setValue("status", "draft");
         handleSubmit(
             (data) => submitProduction(data, "draft"),
@@ -476,6 +498,7 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
     };
 
     const handleComplete = () => {
+        if (isPending) return;
         setValue("status", "completed");
         handleSubmit(
             (data) => submitProduction(data, "completed"),
@@ -490,6 +513,7 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
     };
 
     const handleSaveDraftAndRedirectReceiving = async () => {
+        if (isPending) return;
         const currentValues = getValues();
         const hasMinimumDraftData =
             (currentValues.materials?.length || 0) > 0 &&
@@ -579,6 +603,7 @@ export function useProductionCreate({ productionUid, copyFromUid }: UseProductio
         isLegacyHybridDraft,
         copiedFromLabel,
         hasManagePermission,
+        sessionStatus,
         sourceProduction,
         router,
     };

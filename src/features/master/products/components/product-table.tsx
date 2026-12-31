@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import { DataTable } from "@/components/ui/data-table";
@@ -12,7 +12,6 @@ import { useActiveStoreStore } from "@/stores/active-store-store";
 import { useLicenseStore } from "@/stores/license-store";
 import { useAppPreset } from "@/features/license/hooks/use-app-preset";
 import { useDetachProductStore } from "../api/product-store-api";
-import { useToggleProductStatus } from "../api/products-api";
 import { useProductColumns } from "../hooks/use-product-columns";
 import type { Product } from "../types";
 import { ProductTableHeader } from "./product-table-header";
@@ -102,7 +101,6 @@ export function ProductTable(props: ProductTableProps) {
     const [unitDialogProduct, setUnitDialogProduct] = useState<Product | null>(null);
 
     const detachStoreProduct = useDetachProductStore();
-    const toggleStatus = useToggleProductStatus();
 
     const [localConfirmOpen, setLocalConfirmOpen] = useState(false);
     const [localProductToDelete, setLocalProductToDelete] = useState<Product | null>(null);
@@ -118,30 +116,6 @@ export function ProductTable(props: ProductTableProps) {
     const setIsUnarchiveOpen = props.onUnarchiveOpenChange || setLocalUnarchiveOpen;
     const productToUnarchive = props.productToUnarchive !== undefined ? props.productToUnarchive : localProductToUnarchive;
     const setProductToUnarchive = props.onProductToUnarchiveChange || setLocalProductToUnarchive;
-
-    const handleToggleStatus = useCallback(
-        (p: Product) => {
-            if (p.status === "archived") {
-                setProductToUnarchive(p);
-                setIsUnarchiveOpen(true);
-                return;
-            }
-
-            const nextStatus = p.status === "active" ? "inactive" : "active";
-            toggleStatus.mutate(
-                { uid: p.uid, status: nextStatus },
-                {
-                    onSuccess: () => {
-                        toast.success(`Status ${p.nama} diperbarui menjadi ${nextStatus}.`);
-                    },
-                    onError: () => {
-                        toast.error("Gagal memperbarui status produk.");
-                    },
-                }
-            );
-        },
-        [setProductToUnarchive, setIsUnarchiveOpen, toggleStatus]
-    );
 
     const handleRemoveProduct = (p: Product) => {
         setProductToDelete(p);
@@ -170,12 +144,7 @@ export function ProductTable(props: ProductTableProps) {
         );
     };
 
-    const columns = useProductColumns({
-        hasManageProducts,
-        isCentralStore,
-        canEditMasterData,
-        onToggleStatus: handleToggleStatus,
-    });
+    const columns = useProductColumns();
 
     return (
         <section className="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-2">

@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { UseFormReturn } from "react-hook-form";
+import { hasRole } from "@/constants/roles";
+import { Button } from "@/components/ui/button";
 import { FilterForm } from "@/components/forms/filter-form";
 import { FormDatePicker } from "@/components/forms/form-date-picker";
 import { FormSelect } from "@/components/forms/form-select";
 import { FormMultiSelect } from "@/components/forms/form-multi-select";
-import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
+import { isInvalidDateRange } from "@/lib/date-utils";
 import { Card } from "@/components/ui/card";
 import {
     DropdownMenu,
@@ -64,9 +68,11 @@ export function CentralHeaderFilters({
     isFetching,
     appliedFilters,
 }: CentralHeaderFiltersProps) {
+    const { data: session } = useSession();
+    const isAdmin = hasRole(session?.user?.roles || [], "admin");
     const [isPrintOpen, setIsPrintOpen] = useState(false);
     const [selectedReportType, setSelectedReportType] = useState<"stores" | "products">("stores");
-    const { data: storesResponse } = useStores({ per_page: 100 });
+    const { data: storesResponse } = useStores({ per_page: 100 }, { enabled: isAdmin });
     const storesList = storesResponse?.data || [];
 
     const handleOpenPrint = (type: "stores" | "products") => {
@@ -75,6 +81,10 @@ export function CentralHeaderFilters({
     };
 
     const handlePrintConfirm = (data: CentralPrintFilterValues) => {
+        if (isInvalidDateRange(data.from, data.to)) {
+            toast.error("Tanggal awal tidak boleh lebih besar dari tanggal akhir.");
+            return;
+        }
         let url = "";
         if (data.reportType === "products") {
             url = getCentralPrintProductsUrl(
@@ -93,7 +103,7 @@ export function CentralHeaderFilters({
                 data.orientation
             );
         }
-        window.open(url, "_blank");
+        window.open(url, "_blank", "noopener,noreferrer");
     };
 
     const intervalOptions = [

@@ -103,7 +103,7 @@ export function CounterpartMappingPage() {
     };
 
     const handleConfirmDelete = async () => {
-        if (!mappingToDelete) return;
+        if (!mappingToDelete || deleteMutation.isPending) return;
         try {
             const deletePromises = [deleteMutation.mutateAsync(mappingToDelete.uid)];
 

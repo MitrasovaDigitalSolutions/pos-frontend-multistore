@@ -14,7 +14,7 @@ import { IconCoin } from "@tabler/icons-react";
 import { useFormContext } from "react-hook-form";
 import { toast } from "sonner";
 import { useCreateExpense, useExpenseCategories, useUpdateExpense } from "../api/expenses-api";
-import { useTutorialStore } from "@/stores/tutorial-store";
+import { useExpensesTutorialStore } from "@/stores/expenses-tutorial-store";
 import type { ExpenseInput } from "../schemas/expense-schema";
 import type { Expense } from "../types";
 
@@ -41,7 +41,7 @@ export function ExpenseDialog({
 
     const onSubmit = (data: ExpenseInput) => {
         // Demo-safety: saat tutorial berjalan, jangan hit API sungguhan.
-        if (useTutorialStore.getState().isRunning) {
+        if (useExpensesTutorialStore.getState().isRunning) {
             toast.info("Mode panduan aktif — penyimpanan pengeluaran tidak difinalkan.");
             return;
         }
@@ -104,7 +104,7 @@ export function ExpenseDialog({
         >
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-4">
                 <div id="expense-dialog-body" className="space-y-4">
-                    <div id="expense-dialog-fields-a" className="grid grid-cols-2 gap-4">
+                    <div id="expense-dialog-fields-a" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {/* Kategori Pengeluaran */}
                     <FormSelect<ExpenseInput>
                         name="expense_category_uid"
@@ -126,7 +126,7 @@ export function ExpenseDialog({
                     />
                     </div>
 
-                    <div id="expense-dialog-fields-b" className="grid grid-cols-2 gap-4">
+                    <div id="expense-dialog-fields-b" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {/* Nominal Jumlah */}
                         <FormNominalInput<ExpenseInput>
                             name="amount"
@@ -167,7 +167,7 @@ export function ExpenseDialog({
                     className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 font-bold text-xs text-white rounded-xl flex items-center justify-center gap-1.5 cursor-pointer mt-4 border-none"
                     disabled={isPending}
                 >
-                    {isPending ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Catatan Pengeluaran"}
+                    {isPending ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Pengeluaran"}
                 </Button>
             </form>
         </BaseDialog>

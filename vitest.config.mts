@@ -10,6 +10,8 @@ export default defineConfig({
     test: {
         environment: "jsdom",
         globals: true,
+        pool: "threads",
+        setupFiles: ["./src/test/setup.ts"],
         include: ["src/**/*.test.{ts,tsx}"],
         exclude: ["node_modules", ".next", "e2e"],
     },

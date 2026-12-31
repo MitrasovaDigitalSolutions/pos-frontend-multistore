@@ -90,6 +90,11 @@ function AssetCategoryFormContent({
     const isPending = createCategory.isPending || updateCategory.isPending;
 
     const onSubmit = (data: AssetCategorySchemaInput) => {
+        if (isPending) return;
+        if (isCustomCoa && data.coa_asset_uid && data.coa_asset_uid === data.coa_akumulasi_penyusutan_uid) {
+            toast.error("Akun CoA Aset dan Akun Akumulasi Penyusutan tidak boleh sama.");
+            return;
+        }
         if (isEdit && editingCategory) {
             updateCategory.mutate(
                 {
@@ -207,6 +212,11 @@ function AssetCategoryFormContent({
                                     disabled={isPending}
                                     className="h-9 text-xs rounded-xl font-mono uppercase bg-white dark:bg-slate-900"
                                 />
+                                {errors.kode && (
+                                    <p className="text-[10px] text-rose-500 font-medium">
+                                        {errors.kode.message}
+                                    </p>
+                                )}
                             </div>
                         )}
 
@@ -390,7 +400,7 @@ function AssetCategoryFormContent({
                         ? "Menyimpan..."
                         : isEdit
                             ? "Simpan Perubahan"
-                            : "Buat Kategori Aset"}
+                            : "Simpan Kategori Aset"}
                 </Button>
             </div>
         </form>

@@ -101,7 +101,7 @@ export function POHeaderDialog({ open, onOpenChange, order }: POHeaderDialogProp
                     <span>Edit Informasi Purchase Order</span>
                 </>
             }
-            className="max-w-md flex flex-col max-h-[90vh]"
+            className="max-w-md flex flex-col max-h-[90dvh]"
         >
             <FormProvider {...methods}>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-4">

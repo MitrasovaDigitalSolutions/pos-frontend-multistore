@@ -180,8 +180,8 @@ export function useSyncEngine() {
                     await db.offlineDrawerActions.update(action.id!, { status: "syncing" });
 
                     const endpoint = action.type === "cash_in"
-                        ? `/v1/cash-drawer-sessions/${action.session_uid}/cash-in`
-                        : `/v1/cash-drawer-sessions/${action.session_uid}/cash-out`;
+                        ? `/v1/cash-drawer/sessions/${action.session_uid}/cash-in`
+                        : `/v1/cash-drawer/sessions/${action.session_uid}/cash-out`;
 
                     await apiPost(endpoint, action.payload);
 

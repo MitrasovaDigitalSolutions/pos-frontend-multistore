@@ -1,8 +1,7 @@
 "use client";
 
 import { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
-import { id as localeId } from "date-fns/locale";
+import { formatDate } from "@/lib/date-utils";
 
 import { Badge } from "@/components/ui/badge";
 import type { GeneralLedgerEntry } from "@/features/accounting/types";
@@ -15,9 +14,7 @@ export function getUnbalancedTableColumns(): ColumnDef<GeneralLedgerEntry>[] {
             header: "Tanggal",
             cell: ({ row }) => (
                 <span className="text-slate-600 dark:text-slate-400 text-xs whitespace-nowrap">
-                    {row.original.transaction_date
-                        ? format(new Date(row.original.transaction_date), "dd MMM yyyy", { locale: localeId })
-                        : "-"}
+                    {formatDate(row.original.transaction_date, "dd MMM yyyy") || "-"}
                 </span>
             ),
             size: 110,

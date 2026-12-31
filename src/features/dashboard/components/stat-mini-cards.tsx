@@ -25,8 +25,9 @@ export function StatMiniCards({ summary, isLoading }: StatMiniCardsProps) {
   const netProfitMargin = netSales > 0 ? (netProfit / netSales) * 100 : 0;
 
   const formatCompact = (val: number) => {
-    if (val >= 1_000_000) return `${(val / 1_000_000).toFixed(2)}jt`;
-    if (val >= 1_000) return `${(val / 1_000).toFixed(0)}k`;
+    const absVal = Math.abs(val);
+    if (absVal >= 1_000_000) return `${(val / 1_000_000).toFixed(2)}jt`;
+    if (absVal >= 1_000) return `${(val / 1_000).toFixed(0)}k`;
     return val === 0 ? "0" : formatRupiah(val);
   };
 
@@ -114,7 +115,13 @@ export function StatMiniCards({ summary, isLoading }: StatMiniCardsProps) {
                 <span className="text-lg font-extrabold text-slate-800 tabular-nums leading-none tracking-tight">
                   {formatCompact(netProfit)}
                 </span>
-                <span className="inline-flex items-center gap-0.5 text-[8px] font-extrabold text-emerald-600 bg-emerald-50 border border-emerald-100/50 px-1 py-0.2 rounded-full select-none">
+                <span
+                  className={`inline-flex items-center gap-0.5 text-[8px] font-extrabold border px-1 py-0.2 rounded-full select-none ${
+                    netProfitMargin >= 0
+                      ? "text-emerald-600 bg-emerald-50 border-emerald-100/50"
+                      : "text-rose-600 bg-rose-50 border-rose-100/50"
+                  }`}
+                >
                   {netProfitMargin.toFixed(1)}%
                 </span>
               </>

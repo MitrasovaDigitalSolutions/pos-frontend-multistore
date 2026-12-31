@@ -45,8 +45,14 @@ export function PengeluaranHeaderFilters({
     const [isPrintDialogOpen, setIsPrintDialogOpen] = useState<boolean>(false);
 
     const handlePrintConfirm = (data: PengeluaranPrintFilterValues) => {
-        const url = `/api/proxy/v1/reports/print/pengeluaran?from=${data.fromDate}&to=${data.toDate}&paper_size=${data.paperSize}&orientation=${data.orientation}`;
-        window.open(url, "_blank");
+        const params = new URLSearchParams({
+            from: data.fromDate,
+            to: data.toDate,
+            paper_size: data.paperSize,
+            orientation: data.orientation,
+        });
+        const url = `/api/proxy/v1/reports/print/pengeluaran?${params.toString()}`;
+        window.open(url, "_blank", "noopener,noreferrer");
     };
 
     return (

@@ -1,5 +1,5 @@
 ﻿import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiGet, apiPost, apiPut, apiDelete } from "@/shared/api/api-client";
+import { apiGetData, apiPost, apiPut, apiDelete } from "@/shared/api/api-client";
 import { ENDPOINTS } from "@/shared/api/endpoints";
 import { queryKeys } from "@/lib/query-keys";
 import type { ApiResponse } from "@/types/api";
@@ -34,25 +34,20 @@ export interface AssignCategoriesInput {
 export function useParentCategories(params?: ParentCategoryParams) {
     return useQuery<ParentCategory[]>({
         queryKey: [...queryKeys.parentCategories.all, params],
-        queryFn: async () => {
-            const res = await apiGet<ApiResponse<ParentCategory[]>>(ENDPOINTS.PARENT_CATEGORIES.LIST, {
+        queryFn: () =>
+            apiGetData<ParentCategory[]>(ENDPOINTS.PARENT_CATEGORIES.LIST, {
                 params: {
                     all: true,
                     ...params,
                 },
-            });
-            return res.data;
-        },
+            }),
     });
 }
 
 export function useParentCategoryDetail(uid?: string) {
     return useQuery<ParentCategory>({
         queryKey: queryKeys.parentCategories.detail(uid ?? ""),
-        queryFn: async () => {
-            const res = await apiGet<ApiResponse<ParentCategory>>(ENDPOINTS.PARENT_CATEGORIES.DETAIL(uid!));
-            return res.data;
-        },
+        queryFn: () => apiGetData<ParentCategory>(ENDPOINTS.PARENT_CATEGORIES.DETAIL(uid!)),
         enabled: !!uid,
     });
 }

@@ -111,6 +111,11 @@ export function AssetFormEditView({
                             />
                         )}
                     />
+                    {errors.nilai_residu && (
+                        <p className="text-[10px] text-rose-500 font-medium">
+                            {errors.nilai_residu.message}
+                        </p>
+                    )}
                 </div>
 
                 <div className="space-y-1 sm:col-span-2">

@@ -7,7 +7,11 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useSalesByCategory } from "@/features/reports/api/reports-api";
 import { useCategories } from "@/features/master/categories/api/categories-api";
-import { getDefaultDateRange, formatDate } from "@/lib/date-utils";
+import { useSession } from "next-auth/react";
+import { toast } from "sonner";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
+import { getDefaultDateRange, formatDate, isInvalidDateRange } from "@/lib/date-utils";
 import { IconChartBar, IconRefresh, IconX } from "@tabler/icons-react";
 import { useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -24,6 +28,13 @@ interface FilterValues {
 }
 
 export function SalesByCategoryView() {
+  const { data: session, status } = useSession();
+  const userRoles = session?.user?.roles || [];
+  const userPermissions = session?.user?.permissions || [];
+  const hasViewReports =
+    hasRole(userRoles, "admin") ||
+    hasPermission(userRoles, userPermissions, "view_reports");
+
   const { from: defaultFrom, to: defaultTo } = getDefaultDateRange();
   const isTutorialRunning = useReportsTutorialStore((state) => state.isRunning);
 
@@ -37,7 +48,10 @@ export function SalesByCategoryView() {
     defaultValues: appliedFilters,
   });
 
-  const { data: categoriesRes, isLoading: isLoadingCategories } = useCategories({ per_page: 1000 });
+  const { data: categoriesRes, isLoading: isLoadingCategories } = useCategories(
+    { per_page: 1000 },
+    { enabled: hasViewReports }
+  );
   const categories = useMemo(() => categoriesRes?.data ?? [], [categoriesRes]);
   const categoryOptions = useMemo(() => categories.map((c) => ({
     value: c.uid,
@@ -47,7 +61,8 @@ export function SalesByCategoryView() {
   const { data, isLoading, isFetching, refetch } = useSalesByCategory(
     appliedFilters.fromDate,
     appliedFilters.toDate,
-    appliedFilters.categoryIds
+    appliedFilters.categoryIds,
+    { enabled: hasViewReports }
   );
 
   // Saat tutorial berjalan, pakai data contoh agar narasi & grafik selalu utuh.
@@ -107,16 +122,39 @@ export function SalesByCategoryView() {
     }
 
     // Recalculate percentage of contribution based on total sales in this set
-    const totalSalesSum = result.reduce((sum, item) => sum + item.total_sales, 0);
+    const totalSalesSum = result.reduce((sum, item) => sum + (Number(item.total_sales) || 0), 0);
     return result
       .map((item) => ({
         ...item,
-        percentage_sales: totalSalesSum > 0 ? (item.total_sales / totalSalesSum) * 100 : 0,
+        total_sales: Number(item.total_sales) || 0,
+        percentage_sales: totalSalesSum > 0 ? ((Number(item.total_sales) || 0) / totalSalesSum) * 100 : 0,
       }))
       .sort((a, b) => b.total_sales - a.total_sales);
   }, [activeData, categories, appliedFilters.categoryIds, isTutorialRunning]);
 
+  if (status === "loading") {
+    return (
+      <div className="space-y-4 animate-pulse">
+        <div className="h-28 rounded-2xl bg-white border border-slate-100 p-4" />
+        <div className="h-64 rounded-2xl bg-white border border-slate-100 p-4" />
+      </div>
+    );
+  }
+
+  if (!hasViewReports) {
+    return (
+      <AccessDeniedState
+        description="Anda tidak memiliki izin untuk melihat laporan penjualan per kategori."
+        requiredPermission="view_reports"
+      />
+    );
+  }
+
   const handleSubmit = (values: FilterValues) => {
+    if (isInvalidDateRange(values.fromDate, values.toDate)) {
+      toast.error("Tanggal awal tidak boleh lebih besar dari tanggal akhir.");
+      return;
+    }
     setAppliedFilters(values);
   };
 
@@ -140,7 +178,7 @@ export function SalesByCategoryView() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-28 sm:pb-8">
       {/* Header Card */}
       <Card id="kategori-header" className="bg-white border-slate-100 rounded-2xl shadow-sm p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100/60">

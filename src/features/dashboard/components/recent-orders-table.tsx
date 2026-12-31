@@ -4,7 +4,7 @@ import { useTransactions } from "../api/dashboard-api";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { IconArrowUpRight, IconPackage, IconReceipt } from "@tabler/icons-react";
 import Link from "next/link";
-import { formatDate, formatToTime } from "@/lib/date-utils";
+import { formatDate, formatToTime, parseToDate } from "@/lib/date-utils";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { Scrollable } from "@/components/ui/scrollable";
 
@@ -48,7 +48,7 @@ export function RecentOrdersTable({ from, to, paymentMethod }: RecentOrdersTable
   // Sort by created_at DESC in frontend as a robust fallback, and slice to latest 3 items
   const recentTransactions = Array.isArray(transactions)
     ? [...transactions]
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .sort((a, b) => (parseToDate(b.created_at)?.getTime() ?? 0) - (parseToDate(a.created_at)?.getTime() ?? 0))
         .slice(0, 3)
     : [];
 
@@ -118,7 +118,8 @@ export function RecentOrdersTable({ from, to, paymentMethod }: RecentOrdersTable
                 const statusLabel = (STATUS_LABELS[statusValue] || trx.status || "Selesai").toUpperCase();
                 const badgeClass = STATUS_BADGES[statusValue] || "bg-emerald-50 text-emerald-700 border-emerald-100/50";
 
-                const productNames = trx.items.map(item => item.nama_produk).join(", ");
+                const safeItems = Array.isArray(trx.items) ? trx.items : [];
+                const productNames = safeItems.map((item) => item?.nama_produk || "").filter(Boolean).join(", ");
                 const truncatedProductNames = productNames.length > 25 ? productNames.slice(0, 25) + "…" : productNames;
                 const circleColor = trx.status === "canceled" ? "bg-rose-50 text-rose-500" : "bg-indigo-50 text-indigo-600";
 
@@ -148,7 +149,7 @@ export function RecentOrdersTable({ from, to, paymentMethod }: RecentOrdersTable
                           <IconPackage size={12} className="stroke-[2.5]" />
                         </div>
                         <span className="text-[11px] font-semibold text-slate-700 whitespace-nowrap" title={productNames}>
-                          {truncatedProductNames || `${trx.items.length} Item`}
+                          {truncatedProductNames || `${safeItems.length} Item`}
                         </span>
                       </div>
                     </td>

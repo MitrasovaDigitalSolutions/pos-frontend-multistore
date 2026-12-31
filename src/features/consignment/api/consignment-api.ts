@@ -1,4 +1,5 @@
 import { apiDelete, apiGetData, apiGetList, apiPost, apiPostData, apiPutData } from "@/shared/api/api-client";
+import { queryKeys } from "@/lib/query-keys";
 import type { PaginatedResponse } from "@/types/api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
@@ -126,6 +127,7 @@ export function useCreateConsignmentPaymentMutation() {
     onSuccess: (_, { uid }) => {
       queryClient.invalidateQueries({ queryKey: CONSIGNMENT_QUERY_KEYS.all });
       queryClient.invalidateQueries({ queryKey: CONSIGNMENT_QUERY_KEYS.receivingDetail(uid) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cashAccounts.all });
     },
   });
 }

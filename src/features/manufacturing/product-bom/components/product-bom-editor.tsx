@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSession } from "next-auth/react";
 import { FormProvider, useFieldArray, useForm, useWatch, type FieldPath, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { hasPermission, hasRole } from "@/constants/roles";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -45,6 +47,13 @@ interface ProductBomEditorProps {
 }
 
 export function ProductBomEditor({ product, onBack }: ProductBomEditorProps) {
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const canManage =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_production");
+
     const [isCopyDialogOpen, setIsCopyDialogOpen] = useState(false);
     const [isExitConfirmOpen, setIsExitConfirmOpen] = useState(false);
     const [scannedMaterialsMap, setScannedMaterialsMap] = useState<Record<string, Product>>({});
@@ -278,7 +287,7 @@ export function ProductBomEditor({ product, onBack }: ProductBomEditorProps) {
 
     return (
         <FormProvider {...methods}>
-            <section className="bg-white border border-slate-100 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
+            <section className="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 sm:p-6 pb-28 sm:pb-8 space-y-4">
                 {/* Header Terpadu */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
                     <div className="flex items-center gap-3 min-w-0">
@@ -335,32 +344,36 @@ export function ProductBomEditor({ product, onBack }: ProductBomEditorProps) {
                     </div>
 
                     {/* Header Actions: Hanya Tombol Salin dari Produk Lain */}
-                    <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 justify-end">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setIsCopyDialogOpen(true)}
-                            className="h-9 px-3.5 text-xs font-semibold text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
-                            title="Salin resep BoM dari produk barang jadi lain"
-                        >
-                            <IconCopy size={15} className="text-emerald-600 dark:text-emerald-400" />
-                            <span>Salin dari Produk Lain</span>
-                        </Button>
-                    </div>
+                    {canManage && (
+                        <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 justify-end">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setIsCopyDialogOpen(true)}
+                                className="h-9 px-3.5 text-xs font-semibold text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-xl flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
+                                title="Salin resep BoM dari produk barang jadi lain"
+                            >
+                                <IconCopy size={15} className="text-emerald-600 dark:text-emerald-400" />
+                                <span>Salin dari Produk Lain</span>
+                            </Button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Input Barcode Bahan Baku - Full Width */}
-                <div className="w-full">
-                    <BarcodeInput
-                        ref={barcodeInputRef}
-                        refocusOnFound={false}
-                        isRawMaterial={true}
-                        isJasa={false}
-                        onProductFound={handleRawMaterialFound}
-                        placeholder="Scan barcode SKU atau cari nama bahan baku untuk ditambahkan ke resep..."
-                    />
-                </div>
+                {canManage && (
+                    <div className="w-full">
+                        <BarcodeInput
+                            ref={barcodeInputRef}
+                            refocusOnFound={false}
+                            isRawMaterial={true}
+                            isJasa={false}
+                            onProductFound={handleRawMaterialFound}
+                            placeholder="Scan barcode SKU atau cari nama bahan baku untuk ditambahkan ke resep..."
+                        />
+                    </div>
+                )}
 
                 {/* Info Bar Komposisi Bahan Baku */}
                 <div className="flex flex-col xs:flex-row items-start xs:items-center justify-between gap-2 px-0.5 pt-0.5">
@@ -455,7 +468,7 @@ export function ProductBomEditor({ product, onBack }: ProductBomEditorProps) {
                                                         wrapperClassName="w-full space-y-0"
                                                         onChange={(val) => {
                                                             const chosen = componentTypes.find((c) => c.uid === val);
-                                                            setValue(`boms.${idx}.tipe_komponen`, chosen?.kode || "kain_utama", { shouldValidate: true });
+                                                            setValue(`boms.${idx}.tipe_komponen`, chosen?.kode || "", { shouldValidate: true });
                                                         }}
                                                     />
                                                 </td>
@@ -501,16 +514,18 @@ export function ProductBomEditor({ product, onBack }: ProductBomEditorProps) {
 
                                                 {/* Delete Button */}
                                                 <td className="py-1.5 px-3 text-center">
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => bomsArray.remove(idx)}
-                                                        className="h-7 w-7 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer mx-auto"
-                                                        title="Hapus baris bahan"
-                                                    >
-                                                        <IconTrash size={14} />
-                                                    </Button>
+                                                    {canManage && (
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            onClick={() => bomsArray.remove(idx)}
+                                                            className="h-9 w-9 sm:h-7 sm:w-7 p-0 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer mx-auto"
+                                                            title="Hapus baris bahan"
+                                                        >
+                                                            <IconTrash size={14} />
+                                                        </Button>
+                                                    )}
                                                 </td>
                                             </tr>
                                         );
@@ -522,16 +537,18 @@ export function ProductBomEditor({ product, onBack }: ProductBomEditorProps) {
                 </div>
 
                 {/* Floating Bulk-Style Action Bar (Satu-Satunya Tombol Simpan & Navigasi) */}
-                <BomEditorFloatingBar
-                    itemCount={bomsArray.fields.length}
-                    utamaCount={utamaCount}
-                    pendukungCount={pendukungCount}
-                    hasUnsavedChanges={hasUnsavedChanges}
-                    isSubmitting={saveMutation.isPending}
-                    disabled={isBomLoading}
-                    onSubmit={handleSubmit(onSubmit)}
-                    onCancel={handleResetToLastSaved}
-                />
+                {canManage && (
+                    <BomEditorFloatingBar
+                        itemCount={bomsArray.fields.length}
+                        utamaCount={utamaCount}
+                        pendukungCount={pendukungCount}
+                        hasUnsavedChanges={hasUnsavedChanges}
+                        isSubmitting={saveMutation.isPending}
+                        disabled={isBomLoading}
+                        onSubmit={handleSubmit(onSubmit)}
+                        onCancel={handleResetToLastSaved}
+                    />
+                )}
 
                 {/* Copy BoM Dialog */}
                 <CopyBomDialog

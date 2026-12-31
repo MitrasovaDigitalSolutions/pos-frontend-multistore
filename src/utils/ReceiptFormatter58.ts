@@ -19,6 +19,15 @@ export interface ReceiptProcessedItem extends NormalizedReceiptItem {
 
 export type ReceiptData = NormalizedReceiptData;
 
+export function escapeHtml(value: unknown): string {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
 const money = (value: number | string) =>
     new Intl.NumberFormat("id-ID", {
         style: "currency",
@@ -196,17 +205,17 @@ hr{
 
 <div class="header">
     <div style="height:12px;"></div>
-    <div class="title">${app.app_name ?? "MSDS POS"}</div>
+    <div class="title">${escapeHtml(app.app_name ?? "MSDS POS")}</div>
 
     ${
         app.app_address
-            ? `<div>${app.app_address}</div>`
+            ? `<div>${escapeHtml(app.app_address)}</div>`
             : ""
     }
 
     ${
         app.app_phone
-            ? `<div style="font-weight:bold">TELP: ${app.app_phone}</div>`
+            ? `<div style="font-weight:bold">TELP: ${escapeHtml(app.app_phone)}</div>`
             : ""
     }
 </div>
@@ -224,13 +233,13 @@ ${
 }
 
 <div class="row">
-    <span>Kasir: ${sale.user?.name || sale.user?.nama || "-"}</span>
+    <span>Kasir: ${escapeHtml(sale.user?.name || sale.user?.nama || "-")}</span>
     <span>POS-01</span>
 </div>
 
 <div class="row">
-    <span class="trx">${sale.nomor_transaksi ?? sale.uid ?? "-"}</span>
-    <span class="date">${formatDate(sale.tanggal_transaksi || sale.created_at)}</span>
+    <span class="trx">${escapeHtml(sale.nomor_transaksi ?? sale.uid ?? "-")}</span>
+    <span class="date">${escapeHtml(formatDate(sale.tanggal_transaksi || sale.created_at))}</span>
 </div>
 
 ${
@@ -238,7 +247,7 @@ ${
         ? `
 <div class="row" style="font-weight:bold">
     <span>Member:</span>
-    <span>${sale.member.nama} (${sale.member.kode ?? ""})</span>
+    <span>${escapeHtml(sale.member.nama)} (${escapeHtml(sale.member.kode ?? "")})</span>
 </div>`
         : ""
 }
@@ -247,7 +256,7 @@ ${
 ${items.map((item: ReceiptProcessedItem) => `
 <div class="item">
     <div class="product-name">
-        ${item.nama_produk}
+        ${escapeHtml(item.nama_produk)}
     </div>
 
     <div class="item-detail">
@@ -281,13 +290,13 @@ ${
             return `
 <div class="item">
     <div class="product-name" style="font-weight:bold;">
-        [RACIKAN] ${comp.nama_racikan}
+        [RACIKAN] ${escapeHtml(comp.nama_racikan)}
     </div>
     <div class="item-detail">
-        <span style="padding-left:20px"><b>${kemasan} ${jenisRacikan}</b></span>
+        <span style="padding-left:20px"><b>${escapeHtml(kemasan)} ${escapeHtml(jenisRacikan)}</b></span>
         <span>${money(totalRacikan)}</span>
     </div>
-    ${comp.aturan_pakai ? `<div style="font-size:8px; color:#333; padding-left:6px;">Signa: ${comp.aturan_pakai}</div>` : ""}
+    ${comp.aturan_pakai ? `<div style="font-size:8px; color:#333; padding-left:6px;">Signa: ${escapeHtml(comp.aturan_pakai)}</div>` : ""}
 </div>
             `;
         }).join("");
@@ -356,12 +365,12 @@ hasCardDp
 
 <div class="card-note">
     <span>Kartu:</span>
-    <span style="text-transform:uppercase">${sale.jenis_kartu ?? "Debit"}</span>
+    <span style="text-transform:uppercase">${escapeHtml(sale.jenis_kartu ?? "Debit")}</span>
 </div>
 
 <div class="card-note">
     <span>No Kartu:</span>
-    <span>**** ${sale.nomor_kartu_akhir ?? "0000"}</span>
+    <span>**** ${escapeHtml(sale.nomor_kartu_akhir ?? "0000")}</span>
 </div>
 `
 : ""
@@ -386,8 +395,8 @@ hasCardDp
 `
 : `
 <div class="total-row" style="font-weight:bold; text-transform:capitalize">
-    <span>Kartu ${sale.jenis_kartu ?? ""}:</span>
-    <span>**** ${sale.nomor_kartu_akhir ?? ""}</span>
+    <span>Kartu ${escapeHtml(sale.jenis_kartu ?? "")}:</span>
+    <span>**** ${escapeHtml(sale.nomor_kartu_akhir ?? "")}</span>
 </div>
 `
 }

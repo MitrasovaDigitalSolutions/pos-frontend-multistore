@@ -10,7 +10,7 @@ export const coaCounterpartMappingSchema = z
             .nullable()
             .optional()
             .or(z.literal(""))
-            .transform((val) => val || null),
+            .transform((val) => val?.trim() || null),
     })
     .refine((data) => data.coa_uid !== data.counterpart_coa_uid, {
         message: "Akun lawan tidak boleh sama dengan akun utama",

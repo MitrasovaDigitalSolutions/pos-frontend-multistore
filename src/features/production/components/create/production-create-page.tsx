@@ -68,9 +68,19 @@ export function ProductionCreatePage({
         isLegacyHybridDraft,
         copiedFromLabel,
         hasManagePermission,
+        sessionStatus,
         sourceProduction,
         router,
     } = useProductionCreate({ productionUid, copyFromUid });
+
+    if (sessionStatus === "loading") {
+        return (
+            <div className="space-y-4 animate-pulse pb-28 sm:pb-8">
+                <div className="h-20 rounded-2xl bg-white border border-slate-100 p-4" />
+                <div className="h-64 rounded-2xl bg-white border border-slate-100 p-4" />
+            </div>
+        );
+    }
 
     if (!hasManagePermission) {
         return (

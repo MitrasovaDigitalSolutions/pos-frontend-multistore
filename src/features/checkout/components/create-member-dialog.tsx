@@ -143,7 +143,7 @@ export function CreateMemberDialog({
                             className="flex-1 h-11 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold border-none"
                             disabled={isPending}
                         >
-                            {isPending ? "Menyimpan..." : "Buat Member"}
+                            {isPending ? "Menyimpan..." : "Simpan Member"}
                         </Button>
                     </div>
                 </form>

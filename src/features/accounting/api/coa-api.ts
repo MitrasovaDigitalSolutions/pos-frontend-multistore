@@ -25,9 +25,13 @@ export interface FlatChartOfAccountsParams {
 }
 
 // 2. Get Flat List of Accounts
-export function useFlatChartOfAccounts(params?: FlatChartOfAccountsParams) {
+export function useFlatChartOfAccounts(
+    params?: FlatChartOfAccountsParams,
+    options?: { enabled?: boolean }
+) {
     return useQuery<ChartOfAccount[]>({
         queryKey: queryKeys.chartOfAccounts.flat(params),
+        enabled: options?.enabled,
         queryFn: async () => {
             try {
                 const queryParams: Record<string, unknown> = {};

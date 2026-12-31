@@ -12,19 +12,7 @@ import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { useHasManufacturingLicense } from "@/stores/license-store";
 import type { Product } from "../types";
 
-export interface UseProductColumnsOptions {
-    hasManageProducts: boolean;
-    isCentralStore: boolean;
-    canEditMasterData: boolean;
-    onToggleStatus: (product: Product) => void;
-}
-
-export function useProductColumns({
-    hasManageProducts,
-    isCentralStore,
-    canEditMasterData,
-    onToggleStatus,
-}: UseProductColumnsOptions): ColumnDef<Product>[] {
+export function useProductColumns(): ColumnDef<Product>[] {
     const hasManufacturingLicense = useHasManufacturingLicense();
 
     return useMemo<ColumnDef<Product>[]>(
@@ -219,41 +207,9 @@ export function useProductColumns({
                     cellClassName: "text-center",
                 },
                 size: 80,
-                cell: ({ row }) => {
-                    const p = row.original;
-                    const canToggleStatus =
-                        hasManageProducts && (isCentralStore || canEditMasterData);
-                    if (!canToggleStatus) {
-                        return (
-                            <TooltipProvider delayDuration={200}>
-                                <Tooltip>
-                                    <TooltipTrigger asChild>
-                                        <span className="inline-block cursor-not-allowed opacity-90">
-                                            <StatusBadge status={p.status} />
-                                        </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="top">
-                                        <p className="text-xs">
-                                            Pengubahan status produk dinonaktifkan oleh kebijakan Toko Pusat
-                                        </p>
-                                    </TooltipContent>
-                                </Tooltip>
-                            </TooltipProvider>
-                        );
-                    }
-                    return (
-                        <button
-                            type="button"
-                            onClick={() => onToggleStatus(p)}
-                            className="bg-transparent border-none p-0 cursor-pointer focus:outline-none"
-                            title="Klik untuk mengubah status produk"
-                        >
-                            <StatusBadge status={p.status} />
-                        </button>
-                    );
-                },
+                cell: ({ row }) => <StatusBadge status={row.original.status} />,
             },
         ],
-        [hasManageProducts, isCentralStore, canEditMasterData, hasManufacturingLicense, onToggleStatus]
+        [hasManufacturingLicense]
     );
 }

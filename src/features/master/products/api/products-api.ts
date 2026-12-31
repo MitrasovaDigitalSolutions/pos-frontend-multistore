@@ -47,18 +47,22 @@ export function useCatalogMatch(nama: string, options?: { threshold?: number; li
     });
 }
 
-export function useProducts(params?: PaginationParams & {
-    status?: string;
-    category_uid?: string;
-    brand_uid?: string;
-    is_jasa?: string;
-    is_raw_material?: string;
-    include_archived?: boolean | number | string;
-    has_bom?: boolean | number | string;
-}) {
+export function useProducts(
+    params?: PaginationParams & {
+        status?: string;
+        category_uid?: string;
+        brand_uid?: string;
+        is_jasa?: string;
+        is_raw_material?: string;
+        include_archived?: boolean | number | string;
+        has_bom?: boolean | number | string;
+    },
+    options?: { enabled?: boolean }
+) {
     return useQuery<PaginatedResponse<Product>>({
         queryKey: [...queryKeys.products.list(), params],
         queryFn: () => apiGetList<Product>("/v1/products", params),
+        enabled: options?.enabled ?? true,
     });
 }
 

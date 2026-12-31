@@ -159,6 +159,11 @@ export function AssetFundingFields({
                                 disabled={isPending || isLoadingCash}
                                 className="h-8 text-xs rounded-lg"
                             />
+                            {errors.cash_account_uid && (
+                                <p className="text-[10px] text-rose-500 font-medium">
+                                    {errors.cash_account_uid.message}
+                                </p>
+                            )}
 
                             {isCashInsufficient && (
                                 <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/60 text-[10px] text-amber-700 dark:text-amber-400">

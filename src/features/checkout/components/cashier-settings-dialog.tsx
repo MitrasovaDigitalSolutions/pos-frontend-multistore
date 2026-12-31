@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import PrinterService, { type PrinterDevice } from "@/services/printer.service";
 import { useActiveStoreStore } from "@/stores/active-store-store";
+import { usePharmacyCheckoutStore } from "@/features/pharmacy/hooks/use-pharmacy-checkout-store";
 import { usePrinterStore } from "@/stores/printer-store";
 import { IconBuildingStore, IconPrinter, IconSettings } from "@tabler/icons-react";
 import { STORE_BADGE_HQ, STORE_LABEL_HQ, STORE_LABEL_BRANCH } from "@/constants/store";
@@ -140,6 +141,7 @@ export function CashierSettingsDialog({ open, onOpenChange }: CashierSettingsDia
                 if (targetStore) {
                     const toastId = toast.loading(`Sedang berpindah ke ${targetStore.nama}...`);
                     setActiveStore(data.activeStore);
+                    usePharmacyCheckoutStore.getState().clearPharmacyCheckout();
                     await queryClient.invalidateQueries();
                     toast.success(`Berhasil berpindah ke ${targetStore.nama}`, { id: toastId });
                     hasChanges = true;

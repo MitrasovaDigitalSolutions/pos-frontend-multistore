@@ -35,7 +35,11 @@ export function TemplateCreatePageView() {
                 if (!isSaveDisabled) {
                     onSave();
                 }
-            } else if (e.key === "Escape") {
+            } else if (e.key === "Escape" && !e.defaultPrevented) {
+                const target = e.target as HTMLElement | null;
+                if (target?.closest('[role="dialog"], [role="listbox"], [data-radix-popper-content-wrapper]')) {
+                    return;
+                }
                 e.preventDefault();
                 onCancel();
             }
@@ -153,7 +157,7 @@ export function TemplateCreatePageView() {
                                 className="h-9 px-4 sm:px-5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white shadow-md shadow-emerald-600/20 cursor-pointer flex items-center justify-center gap-1.5 flex-2 sm:flex-initial"
                             >
                                 <IconDeviceFloppy size={16} />
-                                <span>{isPending ? "Menyimpan..." : "Simpan Template Racikan"}</span>
+                                <span>{isPending ? "Menyimpan..." : "Simpan Template"}</span>
                                 <kbd className="hidden sm:inline-block text-[9px] bg-emerald-700/80 px-1 py-0.5 rounded font-mono">
                                     Ctrl+Enter
                                 </kbd>

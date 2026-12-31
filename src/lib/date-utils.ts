@@ -263,6 +263,13 @@ export function isYesterday(dateInput?: Date | string | number | null): boolean 
 }
 
 /**
+ * Mengecek apakah rentang tanggal tidak valid (tanggal awal melebihi tanggal akhir).
+ */
+export function isInvalidDateRange(from?: string | null, to?: string | null): boolean {
+  return Boolean(from && to && from > to);
+}
+
+/**
  * Mengubah jam tanggal ke awal hari (00:00:00.000).
  */
 export function startOfDay(dateInput?: Date | string | number | null): Date {

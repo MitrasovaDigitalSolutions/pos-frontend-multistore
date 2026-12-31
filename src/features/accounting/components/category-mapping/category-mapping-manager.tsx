@@ -264,6 +264,12 @@ export function CategoryMappingManager() {
                     parentCategoryUid: targetParentUid,
                     categoryUids: newCategoryUids,
                 });
+                setSelectedUnassignedUids((prev) => prev.filter((id) => id !== catUid));
+                setOverrides((prev) => {
+                    const next = { ...prev };
+                    delete next[catUid];
+                    return next;
+                });
 
                 const targetParentName = parentCategories?.find((p) => p.uid === targetParentUid)?.nama;
                 toast.success(`Kategori di-assign ke '${targetParentName ?? "Kategori Induk"}'`);
@@ -275,6 +281,11 @@ export function CategoryMappingManager() {
                 await assignMutation.mutateAsync({
                     parentCategoryUid: currentParentUid,
                     categoryUids: remainingInOld,
+                });
+                setOverrides((prev) => {
+                    const next = { ...prev };
+                    delete next[catUid];
+                    return next;
                 });
 
                 toast.info("Kategori dipindahkan ke Belum Ter-assign");
@@ -308,6 +319,11 @@ export function CategoryMappingManager() {
                 parentCategoryUid: currentParentUid,
                 categoryUids: remainingInOld,
             });
+            setOverrides((prev) => {
+                const next = { ...prev };
+                delete next[categoryUid];
+                return next;
+            });
             toast.info("Kategori dilepas dari kategori induk");
         } catch (err: unknown) {
             setOverrides((prev) => {
@@ -322,7 +338,7 @@ export function CategoryMappingManager() {
 
     // Delete Parent Category Handler
     const confirmDelete = async () => {
-        if (!deletingParent) return;
+        if (!deletingParent || deleteMutation.isPending) return;
         try {
             const targetUid = deletingParent.uid;
             const targetNama = deletingParent.nama;

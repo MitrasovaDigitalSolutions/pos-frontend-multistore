@@ -24,7 +24,9 @@ import {
   useStockTransferDetail,
   useUpdateStockTransfer,
 } from "../api/stock-transfer-api";
-import { TRANSFER_TYPE, type TransferType } from "../constants";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
+import { TRANSFER_STATUS, TRANSFER_TYPE, type TransferType } from "../constants";
 import {
   useConsignmentCommissionMode,
   type CommissionType,
@@ -257,10 +259,11 @@ export function TransferCreatePage({ editUid }: TransferCreatePageProps) {
   };
 
   const updateKomisi = (uid: string, tipe: CommissionType, nilai: number) => {
+    const safeNilai = tipe === "percentage" ? Math.min(100, Math.max(0, nilai)) : Math.max(0, nilai);
     setItems((prev) =>
       prev.map((i) =>
         i.product_uid === uid
-          ? { ...i, tipe_komisi: tipe, nilai_komisi: Math.max(0, nilai) }
+          ? { ...i, tipe_komisi: tipe, nilai_komisi: safeNilai }
           : i
       )
     );
@@ -308,8 +311,14 @@ export function TransferCreatePage({ editUid }: TransferCreatePageProps) {
 
   const handleSubmit = () => {
     if (!destinationUid) return toast.error("Pilih toko tujuan pengiriman!");
+    if (destinationUid === activeStoreUid) {
+      return toast.error("Toko tujuan tidak boleh sama dengan toko asal");
+    }
     if (items.length === 0) return toast.error("Minimal tambahkan 1 barang ke dalam daftar transfer");
     if (items.some((i) => i.kuantitas <= 0)) return toast.error("Kuantitas pengiriman harus lebih dari 0");
+    if (isKonsinyasi && items.some((i) => i.tipe_komisi === "percentage" && (i.nilai_komisi ?? 0) > 100)) {
+      return toast.error("Persentase komisi maksimal 100%");
+    }
 
     if (isTutorialRunning || destinationUid.startsWith("mock-")) {
       toast.success("Simulasi: Draft transfer stok berhasil disimpan (Mode Panduan)!");
@@ -353,6 +362,12 @@ export function TransferCreatePage({ editUid }: TransferCreatePageProps) {
     }
   };
 
+  const userRoles = session?.user?.roles || [];
+  const userPermissions = session?.user?.permissions || [];
+  const canManage =
+    hasRole(userRoles, "admin") ||
+    hasPermission(userRoles, userPermissions, "manage_stock_transfers");
+
   if (!mounted || status === "loading" || (editUid && detailLoading)) {
     return (
       <div className="space-y-6 max-w-5xl mx-auto animate-pulse">
@@ -395,6 +410,27 @@ export function TransferCreatePage({ editUid }: TransferCreatePageProps) {
           </div>
         </div>
       </div>
+    );
+  }
+
+  if (!canManage) {
+    return (
+      <AccessDeniedState
+        title="Akses Ditolak"
+        description="Anda tidak memiliki izin untuk membuat atau mengubah Transfer Stok."
+        requiredPermission="manage_stock_transfers"
+        showBackButton={true}
+      />
+    );
+  }
+
+  if (editUid && detailData && detailData.status !== TRANSFER_STATUS.DRAFT) {
+    return (
+      <AccessDeniedState
+        title="Status Terkunci"
+        description="Hanya Transfer Stok berstatus Draft yang dapat diubah."
+        showBackButton={true}
+      />
     );
   }
 

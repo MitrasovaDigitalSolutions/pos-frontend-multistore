@@ -44,7 +44,7 @@ interface ProductionFilterValues {
 
 export function ProductionPage() {
     const router = useAppRouter();
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
 
@@ -115,13 +115,16 @@ export function ProductionPage() {
         setPage(1);
     };
 
-    const { data: res, isLoading, isFetching } = useProductions({
-        page,
-        per_page: perPage,
-        sort_by: sortBy,
-        sort_order: sortOrder,
-        ...filters,
-    });
+    const { data: res, isLoading, isFetching } = useProductions(
+        {
+            page,
+            per_page: perPage,
+            sort_by: sortBy,
+            sort_order: sortOrder,
+            ...filters,
+        },
+        { enabled: status !== "loading" && hasViewPermission }
+    );
 
     const productions = res?.data || [];
     const meta = res?.meta;
@@ -184,6 +187,15 @@ export function ProductionPage() {
     };
 
     const columns = useProductionColumns();
+
+    if (status === "loading") {
+        return (
+            <div className="space-y-4 animate-pulse pb-28 sm:pb-8">
+                <div className="h-24 rounded-2xl bg-white border border-slate-100 p-4" />
+                <div className="h-64 rounded-2xl bg-white border border-slate-100 p-4" />
+            </div>
+        );
+    }
 
     if (!hasViewPermission) {
         return (
@@ -261,7 +273,10 @@ export function ProductionPage() {
                     page={page}
                     perPage={perPage}
                     onPageChange={setPage}
-                    onPerPageChange={setPerPage}
+                    onPerPageChange={(nextPerPage) => {
+                        setPerPage(nextPerPage);
+                        setPage(1);
+                    }}
                     meta={meta}
                     entityName="produksi"
                     sortBy={sortBy}
@@ -316,9 +331,12 @@ export function ProductionPage() {
 
             {/* Detail Dialog */}
             <ProductionDetailDialog
-                productionUid={selectedProductionUid}
+                productionUid={isDetailOpen ? selectedProductionUid : null}
                 open={isDetailOpen}
-                onOpenChange={setIsDetailOpen}
+                onOpenChange={(open) => {
+                    setIsDetailOpen(open);
+                    if (!open) setSelectedProductionUid(null);
+                }}
             />
 
             {/* Confirm Delete Draft */}

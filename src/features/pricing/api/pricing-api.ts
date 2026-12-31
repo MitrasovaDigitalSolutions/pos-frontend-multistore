@@ -214,7 +214,11 @@ export function useCalculateBulkPriceRecommendations(options?: {
             let lastRes: ApiResponse<BulkCalculateResponseData> | null = null;
             let hasMore = true;
 
-            while (hasMore) {
+            const MAX_BULK_PAGES = 100;
+            let iterations = 0;
+
+            while (hasMore && iterations < MAX_BULK_PAGES) {
+                iterations += 1;
                 const res = await apiPost<
                     ApiResponse<BulkCalculateResponseData>,
                     BulkCalculatePayload

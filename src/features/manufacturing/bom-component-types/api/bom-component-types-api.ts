@@ -12,11 +12,13 @@ export function useBomComponentTypes(
         kategori_bisnis?: string;
         is_main_driver?: boolean;
         all?: boolean;
-    }
+    },
+    options?: { enabled?: boolean }
 ) {
     return useQuery<PaginatedResponse<BomComponentType>>({
         queryKey: queryKeys.bomComponentTypes.list(params),
         queryFn: () => apiGetList<BomComponentType>(ENDPOINTS.BOM_COMPONENT_TYPES.LIST, params),
+        enabled: options?.enabled ?? true,
     });
 }
 

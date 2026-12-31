@@ -45,7 +45,7 @@ interface ProductionReviewPageProps {
 
 export function ProductionReviewPage({ productionUid }: ProductionReviewPageProps) {
     const router = useAppRouter();
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
 
@@ -72,7 +72,9 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
 
     const hppMethod = useSettingsStore((s) => s.getSetting("hpp_adjustment_method", "average"));
 
-    const { data: res, isLoading } = useProductionDetail(productionUid);
+    const { data: res, isLoading } = useProductionDetail(productionUid, {
+        enabled: hasViewPermission,
+    });
     const production = res?.data;
 
     const liveStoreProducts = useSyncProductionStoreProducts(production);
@@ -86,6 +88,15 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
 
     const voidMutation = useVoidProduction();
     const [isVoidConfirmOpen, setIsVoidConfirmOpen] = useState(false);
+
+    if (status === "loading") {
+        return (
+            <div className="space-y-4 animate-pulse pb-28 sm:pb-8">
+                <div className="h-24 rounded-2xl bg-white border border-slate-100 p-4" />
+                <div className="h-64 rounded-2xl bg-white border border-slate-100 p-4" />
+            </div>
+        );
+    }
 
     if (!hasViewPermission) {
         return (
@@ -629,17 +640,19 @@ export function ProductionReviewPage({ productionUid }: ProductionReviewPageProp
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                            router.push(`/admin/manufacturing/production/new?copyFrom=${production.uid}`)
-                        }
-                        className="h-9.5 px-4 rounded-xl border-emerald-300 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 font-bold text-xs gap-1.5 cursor-pointer"
-                    >
-                        <IconCopy size={15} />
-                        <span>Salin untuk Batch Berikutnya</span>
-                    </Button>
+                    {hasManagePermission && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() =>
+                                router.push(`/admin/manufacturing/production/new?copyFrom=${production.uid}`)
+                            }
+                            className="h-9.5 px-4 rounded-xl border-emerald-300 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 font-bold text-xs gap-1.5 cursor-pointer"
+                        >
+                            <IconCopy size={15} />
+                            <span>Salin untuk Batch Berikutnya</span>
+                        </Button>
+                    )}
                     <Button
                         type="button"
                         onClick={() => router.push(ROUTES.ADMIN_PRODUCTION)}
