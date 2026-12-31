@@ -7,17 +7,25 @@ import type { ApiResponse, PaginatedResponse, PaginationParams } from "@/types/a
 import type { RequestTransfer, RequestTransferDetail, RequestTransferSummary } from "../types";
 import type { RequestTransferInput } from "../schemas/request-transfer-schema";
 
-export function useIncomingRequestTransfers(params?: PaginationParams & { supplier_uid?: string }) {
+export function useIncomingRequestTransfers(
+    params?: PaginationParams & { supplier_uid?: string },
+    options?: { enabled?: boolean },
+) {
     return useQuery<PaginatedResponse<RequestTransferSummary>>({
         queryKey: queryKeys.requestTransfers.incoming(params),
         queryFn: () => apiGetList<RequestTransferSummary>(ENDPOINTS.REQUEST_TRANSFER.INCOMING, params),
+        enabled: options?.enabled ?? true,
     });
 }
 
-export function useOutgoingRequestTransfers(params?: PaginationParams & { supplier_uid?: string }) {
+export function useOutgoingRequestTransfers(
+    params?: PaginationParams & { supplier_uid?: string },
+    options?: { enabled?: boolean },
+) {
     return useQuery<PaginatedResponse<RequestTransferSummary>>({
         queryKey: queryKeys.requestTransfers.outgoing(params),
         queryFn: () => apiGetList<RequestTransferSummary>(ENDPOINTS.REQUEST_TRANSFER.OUTGOING, params),
+        enabled: options?.enabled ?? true,
     });
 }
 

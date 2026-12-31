@@ -22,28 +22,14 @@ import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { Show } from "@/components/ui/show";
 import { useTutorialStore } from "@/stores/tutorial-store";
 import { PrinterPermissionGate } from "@/features/printer/components/printer-permission-gate";
+import { PaymentDialog } from "@/features/checkout/components/payment/payment-dialog";
+import { HoldListDialog } from "@/features/checkout/components/hold-list-dialog";
+import { ReceiptDialog } from "@/features/checkout/components/receipt-dialog";
+import { OfflineTransactionsDialog } from "@/features/checkout/components/offline-transactions-dialog";
+import { BukaShiftModal, InfoSesiAktifModal } from "@/features/checkout/components/cash-drawer";
+import { PrintReceiptLayout } from "@/features/checkout/components/print-receipt-layout";
 
 // ─── Dynamic Modal Dialogs & Non-Critical Controllers ─────────────────────────
-const PaymentDialog = dynamic(
-    () => import("@/features/checkout/components/payment/payment-dialog").then((m) => m.PaymentDialog),
-    { ssr: false }
-);
-
-const HoldListDialog = dynamic(
-    () => import("@/features/checkout/components/hold-list-dialog").then((m) => m.HoldListDialog),
-    { ssr: false }
-);
-
-const ReceiptDialog = dynamic(
-    () => import("@/features/checkout/components/receipt-dialog").then((m) => m.ReceiptDialog),
-    { ssr: false }
-);
-
-const OfflineTransactionsDialog = dynamic(
-    () => import("@/features/checkout/components/offline-transactions-dialog").then((m) => m.OfflineTransactionsDialog),
-    { ssr: false }
-);
-
 const PastTransactionsDialog = dynamic(
     () => import("@/features/checkout/components/past-transactions-dialog").then((m) => m.PastTransactionsDialog),
     { ssr: false }
@@ -51,21 +37,6 @@ const PastTransactionsDialog = dynamic(
 
 const CashierSettingsDialog = dynamic(
     () => import("@/features/checkout/components/cashier-settings-dialog").then((m) => m.CashierSettingsDialog),
-    { ssr: false }
-);
-
-const BukaShiftModal = dynamic(
-    () => import("@/features/checkout/components/cash-drawer").then((m) => m.BukaShiftModal),
-    { ssr: false }
-);
-
-const InfoSesiAktifModal = dynamic(
-    () => import("@/features/checkout/components/cash-drawer").then((m) => m.InfoSesiAktifModal),
-    { ssr: false }
-);
-
-const PrintReceiptLayout = dynamic(
-    () => import("@/features/checkout/components/print-receipt-layout").then((m) => m.PrintReceiptLayout),
     { ssr: false }
 );
 
@@ -211,6 +182,7 @@ function CheckoutContent() {
     const handleCloseShiftSuccess = () => {
         setHasAutoOpened(false);
         setHasAutoOpenedShift(false);
+        void state.update({ cashDrawerSessionId: null });
         refetchCurrentDrawer();
         setIsBukaShiftOpen(true);
     };
@@ -232,7 +204,7 @@ function CheckoutContent() {
     };
 
     return (
-        <div className="flex flex-col h-screen overflow-hidden bg-slate-100 relative">
+        <div className="flex flex-col h-screen h-[100dvh] max-h-[100dvh] overflow-hidden bg-slate-100 relative">
             {/* Top Bar */}
             <CheckoutTopBar
                 transactionId={state.transactionId}

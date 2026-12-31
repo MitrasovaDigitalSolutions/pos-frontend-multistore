@@ -12,10 +12,11 @@ import type {
 const GLOBAL_HEADER = { headers: { "X-Store-UID": "none" } };
 
 // 1. Get List of Asset Categories
-export function useAssetCategories() {
+export function useAssetCategories(options?: { enabled?: boolean }) {
     return useQuery<AssetCategory[]>({
         queryKey: queryKeys.assetCategories.list(),
         queryFn: () => apiGetData<AssetCategory[]>(ENDPOINTS.ASSETS.CATEGORIES.LIST, GLOBAL_HEADER),
+        enabled: options?.enabled ?? true,
     });
 }
 

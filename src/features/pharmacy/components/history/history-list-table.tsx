@@ -44,15 +44,20 @@ export function HistoryListTable() {
     });
 
     const rawData = response?.data;
-    const isPaginated = rawData && typeof rawData === "object" && "data" in rawData;
-    const items: PrescriptionHistory[] = isPaginated
+    const responseMeta = (response as unknown as { meta?: { total?: number; last_page?: number } })?.meta;
+    const isNestedPaginated = rawData && typeof rawData === "object" && "data" in rawData;
+    const items: PrescriptionHistory[] = isNestedPaginated
         ? (rawData as { data: PrescriptionHistory[] }).data
         : Array.isArray(rawData)
             ? rawData
             : [];
 
-    const total = isPaginated ? (rawData as { total: number }).total : items.length;
-    const lastPage = isPaginated ? (rawData as { last_page: number }).last_page : 1;
+    const total = isNestedPaginated
+        ? Number((rawData as { total?: number }).total ?? items.length)
+        : Number(responseMeta?.total ?? items.length);
+    const lastPage = isNestedPaginated
+        ? Number((rawData as { last_page?: number }).last_page ?? 1)
+        : Number(responseMeta?.last_page ?? 1);
 
     const columns = useHistoryColumns();
 

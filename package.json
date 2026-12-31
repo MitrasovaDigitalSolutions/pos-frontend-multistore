@@ -66,6 +66,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.2.7",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.3.0",
     "serwist": "^9.5.11",
     "tailwindcss": "^4",

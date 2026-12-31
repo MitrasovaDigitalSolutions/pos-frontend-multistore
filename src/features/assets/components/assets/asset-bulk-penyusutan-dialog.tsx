@@ -18,6 +18,7 @@ import {
 } from "../../schemas/asset-penyusutan-schema";
 import { useBulkAssetPenyusutan } from "../../api/assets-api";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
+import { todayStr } from "@/lib/date-utils";
 import type { Asset } from "../../types";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -64,7 +65,7 @@ function BulkPenyusutanFormContent({
         control,
     } = useForm<{ tanggal: string }>({
         defaultValues: {
-            tanggal: new Date().toISOString().split("T")[0],
+            tanggal: todayStr(),
         },
     });
 
@@ -133,6 +134,11 @@ function BulkPenyusutanFormContent({
     const isPending = bulkMutation.isPending;
 
     const onSubmit = (formValues: { tanggal: string }) => {
+        if (isPending) return;
+        if (!formValues.tanggal) {
+            toast.error("Tanggal penyusutan wajib diisi.");
+            return;
+        }
         if (selectedItems.length === 0) {
             toast.error("Pilih minimal 1 aset dengan nominal penyusutan lebih dari 0.");
             return;

@@ -131,6 +131,11 @@ export function AssetIdentityFields({
                             />
                         )}
                     />
+                    {errors.tanggal_perolehan && (
+                        <p className="text-[10px] text-rose-500 font-medium">
+                            {errors.tanggal_perolehan.message}
+                        </p>
+                    )}
                 </div>
 
                 <div className="space-y-1" id="harga_perolehan">
@@ -151,6 +156,11 @@ export function AssetIdentityFields({
                             />
                         )}
                     />
+                    {errors.harga_perolehan && (
+                        <p className="text-[10px] text-rose-500 font-medium">
+                            {errors.harga_perolehan.message}
+                        </p>
+                    )}
                 </div>
 
                 <div className="space-y-1" id="form-aset-residu">
@@ -172,6 +182,11 @@ export function AssetIdentityFields({
                                 />
                             )}
                         />
+                        {errors.nilai_residu && (
+                            <p className="text-[10px] text-rose-500 font-medium">
+                                {errors.nilai_residu.message}
+                            </p>
+                        )}
                     </div>
                 </div>
             </div>

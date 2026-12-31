@@ -1,8 +1,12 @@
 "use client";
 
 import { IconScale } from "@tabler/icons-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
+
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 
 import { FormDatePicker } from "@/components/forms/form-date-picker";
 import { Button } from "@/components/ui/button";
@@ -21,6 +25,16 @@ interface UnbalancedFilterValues {
 }
 
 export function UnbalancedEntriesView() {
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const hasViewReports =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "view_reports");
+    const canManage =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_manual_journals");
+
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(50);
     const [sortBy, setSortBy] = useState<string>("transaction_date");
@@ -42,29 +56,43 @@ export function UnbalancedEntriesView() {
         name: ["from", "to"],
     });
 
-    useEffect(() => {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setPage(1);
-    }, [from, to]);
+    const filterKey = `${from || ""}|${to || ""}`;
+    const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+    if (filterKey !== prevFilterKey) {
+        setPrevFilterKey(filterKey);
+        if (page !== 1) setPage(1);
+    }
 
     // Data fetching
-    const { data, isLoading, isFetching, refetch } = useGeneralLedgerUnbalanced({
-        from: from || undefined,
-        to: to || undefined,
-        page,
-        per_page: perPage,
-        sort_by: sortBy,
-        sort_order: sortOrder,
-    });
+    const { data, isLoading, isFetching, refetch } = useGeneralLedgerUnbalanced(
+        {
+            from: from || undefined,
+            to: to || undefined,
+            page,
+            per_page: perPage,
+            sort_by: sortBy,
+            sort_order: sortOrder,
+        },
+        { enabled: hasViewReports }
+    );
 
     const columns = useMemo(() => getUnbalancedTableColumns(), []);
+
+    if (!hasViewReports) {
+        return (
+            <AccessDeniedState
+                description="Anda tidak memiliki izin untuk melihat entri General Ledger yang tidak seimbang."
+                requiredPermission="view_reports"
+            />
+        );
+    }
 
     const entries = data?.data ?? [];
     const meta = data?.meta;
     const totalUnbalanced = meta?.total ?? entries.length;
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 pb-28 sm:pb-8">
             {/* Header Hero Section */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-2">
                 <div className="flex items-center gap-4">
@@ -140,16 +168,20 @@ export function UnbalancedEntriesView() {
                     virtualize={true}
                     estimateRowHeight={52}
                     enableSortingRemoval={false}
-                    extraActions={(row) => (
-                        <Button
-                            size="sm"
-                            onClick={() => setSelectedEntry(row)}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 px-3 rounded-xl font-semibold shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                        >
-                            <IconScale size={14} />
-                            Seimbangkan
-                        </Button>
-                    )}
+                    extraActions={
+                        canManage
+                            ? (row) => (
+                                  <Button
+                                      size="sm"
+                                      onClick={() => setSelectedEntry(row)}
+                                      className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8 px-3 rounded-xl font-semibold shadow-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                  >
+                                      <IconScale size={14} />
+                                      Seimbangkan
+                                  </Button>
+                              )
+                            : undefined
+                    }
                     sortBy={sortBy}
                     sortOrder={sortOrder}
                     onSortChange={(key, order) => {

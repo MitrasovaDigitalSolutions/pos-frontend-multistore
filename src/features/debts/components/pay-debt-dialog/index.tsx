@@ -174,7 +174,7 @@ export function PayDebtDialog({ open, onOpenChange, member, onSuccess }: PayDebt
     // ── Submit ────────────────────────────────────────────────────────────────
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!isValid) return;
+        if (!isValid || isPending) return;
 
         if (useTutorialStore.getState().isRunning) {
             toast.success("Pembayaran hutang berhasil diproses (Simulasi Tutorial)!");

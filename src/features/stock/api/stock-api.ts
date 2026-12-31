@@ -534,9 +534,13 @@ export interface ActivityLog {
     };
 }
 
-export function useActivityLogs(params?: PaginationParams & { search?: string; module?: string }) {
+export function useActivityLogs(
+    params?: PaginationParams & { search?: string; module?: string },
+    options?: { enabled?: boolean }
+) {
     return useQuery<PaginatedResponse<ActivityLog>>({
         queryKey: [...queryKeys.activityLogs.list(), params],
         queryFn: () => apiGetList<ActivityLog>("/v1/activity-logs", params),
+        enabled: options?.enabled ?? true,
     });
 }

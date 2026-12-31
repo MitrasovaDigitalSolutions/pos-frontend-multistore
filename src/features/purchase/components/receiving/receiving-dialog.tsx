@@ -200,7 +200,7 @@ export function ReceivingDialog({
                     </span>
                 </>
             }
-            className="max-w-fit! flex flex-col max-h-[90vh]"
+            className="max-w-fit! flex flex-col max-h-[90dvh]"
         >
             <FormProvider {...methods}>
                 <form

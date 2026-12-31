@@ -101,7 +101,7 @@ export function UserFormDialog({
                     <span>
                         {editingUser
                             ? "Edit Profil Pengguna"
-                            : "Daftarkan Pengguna Baru"}
+                            : "Tambah Pengguna Baru"}
                     </span>
                 </>
             }
@@ -205,7 +205,7 @@ export function UserFormDialog({
                     className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 font-bold text-xs text-white rounded-xl flex items-center justify-center gap-1.5 cursor-pointer mt-4"
                     disabled={isPending}
                 >
-                    {isPending ? "Menyimpan..." : "Simpan Pengguna"}
+                    {isPending ? "Menyimpan..." : editingUser ? "Simpan Perubahan" : "Simpan Pengguna"}
                 </Button>
             </form>
         </BaseDialog>

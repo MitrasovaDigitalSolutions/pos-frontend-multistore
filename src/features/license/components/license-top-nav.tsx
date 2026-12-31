@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { IconLayoutDashboard, IconLogout, IconShield } from "@tabler/icons-react";
 import { useSession } from "next-auth/react";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -9,6 +9,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useSettingsStore } from "@/stores/settings-store";
 import { getImageUrl } from "@/lib/utils";
 import { useLicenseStatusQuery } from "../api/license-api";
+
+const emptySubscribe = () => () => {};
 
 interface LicenseTopNavProps {
     showBackToDashboard?: boolean;
@@ -28,9 +30,14 @@ export function LicenseTopNav({ showBackToDashboard }: LicenseTopNavProps) {
 
     const canGoToDashboard = showBackToDashboard !== undefined ? showBackToDashboard : isOperable;
 
+    const isHydrated = useSyncExternalStore(
+        emptySubscribe,
+        () => true,
+        () => false
+    );
     const getSetting = useSettingsStore((state) => state.getSetting);
-    const appName = getSetting("app_name", "").trim() || "MSDS POS";
-    const appLogo = getImageUrl(getSetting("app_logo_url", ""));
+    const appName = isHydrated ? (getSetting("app_name", "").trim() || "MSDS POS") : "MSDS POS";
+    const appLogo = isHydrated ? getImageUrl(getSetting("app_logo_url", "")) : "";
 
     const userName = session?.user?.name ?? session?.user?.email ?? "Admin";
 

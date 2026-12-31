@@ -74,7 +74,7 @@ export function BalanceSheetDashboard({
         if (formData.orientation) params.append("orientation", formData.orientation);
 
         const url = `/api/proxy/v1/reports/print/balance-sheet?${params.toString()}`;
-        window.open(url, "_blank");
+        window.open(url, "_blank", "noopener,noreferrer");
     };
 
     // 1. Calculate section values (Assets, Liabilities, Equity, Revenue, Expense)
@@ -210,7 +210,7 @@ export function BalanceSheetDashboard({
     }, [viewType, totalAssets, totalLiabilities, finalEquityTotal, totalExpense, totalEquity, totalRevenue, activeData?.is_balanced]);
 
     return (
-        <div className="space-y-2.5 sm:space-y-3">
+        <div className="space-y-2.5 sm:space-y-3 pb-28 sm:pb-8">
             {/* Header / Filtering Controls */}
             <BalanceSheetHeaderFilters
                 asOfDate={asOfDate}

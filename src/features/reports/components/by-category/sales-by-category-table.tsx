@@ -101,7 +101,7 @@ export function SalesByCategoryTable({ data, isLoading }: SalesByCategoryTablePr
 
                     {/* Total Qty */}
                     <td className="px-4 py-3 text-right font-bold text-slate-600 tabular-nums">
-                      {item.total_quantity.toLocaleString("id-ID")} pcs
+                      {Number(item.total_quantity || 0).toLocaleString("id-ID")} pcs
                     </td>
 
                     {/* Kontribusi */}
@@ -111,13 +111,13 @@ export function SalesByCategoryTable({ data, isLoading }: SalesByCategoryTablePr
                           <div
                             className="h-full rounded-full transition-all duration-500"
                             style={{
-                              width: `${Math.min(item.percentage_sales, 100)}%`,
+                              width: `${Math.min(Number(item.percentage_sales || 0), 100)}%`,
                               background: color,
                             }}
                           />
                         </div>
                         <span className="font-extrabold tabular-nums shrink-0" style={{ color }}>
-                          {item.percentage_sales.toFixed(2)}%
+                          {Number(item.percentage_sales || 0).toFixed(2)}%
                         </span>
                       </div>
                     </td>
@@ -146,10 +146,12 @@ export function SalesByCategoryTable({ data, isLoading }: SalesByCategoryTablePr
                   })()}
                 </td>
                 <td className="px-4 py-3 text-right font-black text-slate-900 tabular-nums">
-                  {data.reduce((s, d) => s + d.total_quantity, 0).toLocaleString("id-ID")} pcs
+                  {data.reduce((s, d) => s + Number(d.total_quantity || 0), 0).toLocaleString("id-ID")} pcs
                 </td>
                 <td className="px-4 py-3">
-                  <span className="font-extrabold text-slate-500">100%</span>
+                  <span className="font-extrabold text-slate-500">
+                    {data.reduce((s, d) => s + Number(d.total_sales || 0), 0) > 0 ? "100%" : "0%"}
+                  </span>
                 </td>
               </tr>
             </tfoot>

@@ -19,6 +19,7 @@ export function invalidateStockQueries(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: queryKeys.purchase.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+    queryClient.invalidateQueries({ queryKey: ["pharmacy", "batches"] });
 }
 
 /**
@@ -56,6 +57,7 @@ export function invalidateStoreQueries(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: queryKeys.requestTransfers.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+    queryClient.invalidateQueries({ queryKey: ["pharmacy", "batches"] });
 }
 
 /**
@@ -68,6 +70,7 @@ export function invalidateFinanceQueries(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: queryKeys.manualJournals.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
     queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+    queryClient.invalidateQueries({ queryKey: ["pharmacy", "batches"] });
 }
 
 /**

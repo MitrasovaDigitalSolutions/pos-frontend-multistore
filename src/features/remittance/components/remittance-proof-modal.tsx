@@ -51,12 +51,12 @@ export function RemittanceProofModal({
               </a>
             </div>
           ) : (
-            <div className="w-full max-h-[60vh] overflow-auto rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-center p-2">
+            <div className="w-full max-h-[60dvh] overflow-auto rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-center p-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={proofUrl}
                 alt={`Bukti transfer ${nomorSetoran}`}
-                className="max-w-full max-h-[55vh] object-contain rounded-lg"
+                className="max-w-full max-h-[55dvh] object-contain rounded-lg"
               />
             </div>
           )}

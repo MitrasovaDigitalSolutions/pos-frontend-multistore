@@ -153,8 +153,8 @@ export function BomComponentTypeDialog({
                     {isPending
                         ? "Menyimpan..."
                         : isEdit
-                            ? "Simpan Perubahan Tipe"
-                            : "Buat Tipe Komponen"}
+                            ? "Simpan Perubahan"
+                            : "Simpan Tipe Komponen"}
                 </Button>
             </form>
         </BaseDialog>

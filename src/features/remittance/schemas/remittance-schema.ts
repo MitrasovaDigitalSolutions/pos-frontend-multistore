@@ -15,6 +15,7 @@ export const createRemittanceSchema = z.object({
 export const rejectRemittanceSchema = z.object({
   alasan: z
     .string()
+    .trim()
     .min(3, "Alasan penolakan minimal 3 karakter")
     .max(500, "Alasan maksimal 500 karakter"),
 });

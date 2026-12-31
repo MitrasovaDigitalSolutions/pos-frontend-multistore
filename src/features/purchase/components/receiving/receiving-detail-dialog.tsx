@@ -59,7 +59,7 @@ export function ReceivingDetailDialog({
                     <span>Detail Penerimaan Barang</span>
                 </>
             }
-            className="sm:max-w-3xl flex flex-col max-h-[90vh]"
+            className="sm:max-w-3xl flex flex-col max-h-[90dvh]"
         >
             {isDetailLoading || !receiving ? (
                 <div className="space-y-5 flex-1 flex flex-col min-h-0 overflow-hidden">

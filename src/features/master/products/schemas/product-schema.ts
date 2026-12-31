@@ -31,6 +31,24 @@ export const productSchema = z.object({
             message: "Harga jual wajib diisi dan harus lebih dari 0",
         });
     }
+
+    const isJasa = data.product_type === "jasa" || Boolean(data.is_jasa);
+    if (!isRawMaterial && !isJasa && Boolean(data.is_grosir)) {
+        if (!Number.isFinite(Number(data.min_qty_grosir)) || Number(data.min_qty_grosir) < 2) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["min_qty_grosir"],
+                message: "Minimal qty grosir harus minimal 2",
+            });
+        }
+        if (!Number.isFinite(Number(data.harga_grosir)) || Number(data.harga_grosir) <= 0) {
+            ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                path: ["harga_grosir"],
+                message: "Harga grosir wajib diisi dan harus lebih dari 0",
+            });
+        }
+    }
 });
 
 export type ProductInput = z.infer<typeof productSchema>;

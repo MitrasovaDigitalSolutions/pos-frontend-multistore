@@ -22,7 +22,7 @@ export interface ReceivingConfirmDialogProps {
     kuantitas_diterima: number;
     jenis_selisih?: typeof JENIS_SELISIH.SALAH_INPUT | typeof JENIS_SELISIH.RUSAK | typeof JENIS_SELISIH.HILANG;
     keterangan?: string;
-  }) => Promise<void>;
+  }) => Promise<boolean | void>;
   isLoading?: boolean;
 }
 
@@ -74,14 +74,21 @@ export function ReceivingConfirmDialog({
   const needsReason = isRejected || hasDiscrepancy || hasExcess;
 
   const handleConfirmSubmit = async () => {
+    if (isLoading) return;
     const values = formMethods.getValues();
-    await onConfirm({
-      status: mode,
-      kuantitas_diterima: isRejected ? 0 : qtyDiterima,
-      jenis_selisih: needsReason ? values.jenis_selisih : undefined,
-      keterangan: values.keterangan?.trim() || undefined,
-    });
-    onOpenChange(false);
+    try {
+      const ok = await onConfirm({
+        status: mode,
+        kuantitas_diterima: isRejected ? 0 : qtyDiterima,
+        jenis_selisih: needsReason ? values.jenis_selisih : undefined,
+        keterangan: values.keterangan?.trim() || undefined,
+      });
+      if (ok !== false) {
+        onOpenChange(false);
+      }
+    } catch {
+      // Keep dialog open when submit fails
+    }
   };
 
   return (
@@ -93,7 +100,7 @@ export function ReceivingConfirmDialog({
       >
         <FormProvider {...formMethods}>
           <form
-            id="transfer-dialog-confirm-receive"
+            id="transfer-dialog-confirm-receive-form"
             onSubmit={(e) => {
               e.preventDefault();
               handleConfirmSubmit();

@@ -6,6 +6,9 @@ import { DataTable } from "@/components/ui/data-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ROUTES } from "@/constants/routes";
 import { OPNAME_STATUS, OPNAME_STATUS_CLASSES, OPNAME_STATUS_LABELS } from "@/constants/stock";
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { useBranchPolicy } from "@/hooks/use-branch-policy";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { formatToReadableDateTime } from "@/lib/date-utils";
 import { queryKeys } from "@/lib/query-keys";
@@ -81,6 +84,14 @@ function OpnameDetailSkeleton() {
 export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
     const router = useAppRouter();
     const queryClient = useQueryClient();
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const hasManageInventory =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_inventory");
+    const canStockOpname = useBranchPolicy("branch_can_stock_opname");
+    const canMutateOpname = hasManageInventory && canStockOpname;
 
     const [itemsPage, setItemsPage] = useState(1);
     const [sortBy, setSortBy] = useState<string | undefined>("nama");
@@ -336,7 +347,7 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
                     </div>
                 </div>
 
-                {opname.status === OPNAME_STATUS.DRAFT && (
+                {opname.status === OPNAME_STATUS.DRAFT && canMutateOpname && (
                     <div className="flex items-center gap-2 shrink-0">
                         <Button
                             onClick={() => router.push(`/admin/inventory/stock-opname/${opname.uid}/items`)}

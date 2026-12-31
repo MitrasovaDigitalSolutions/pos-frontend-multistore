@@ -19,6 +19,17 @@ import type { Asset } from "../../types";
 
 interface AssetTableProps {
     assets: Asset[];
+    canManage?: boolean;
+    page?: number;
+    perPage?: number;
+    meta?: {
+        current_page: number;
+        last_page: number;
+        per_page: number;
+        total: number;
+    };
+    onPageChange?: (page: number) => void;
+    onPerPageChange?: (perPage: number) => void;
     onDetail: (asset: Asset) => void;
     onDepreciate: (asset: Asset) => void;
     onSell?: (asset: Asset) => void;
@@ -34,6 +45,12 @@ interface AssetTableProps {
 
 export function AssetTable({
     assets,
+    canManage = true,
+    page,
+    perPage,
+    meta,
+    onPageChange,
+    onPerPageChange,
     onDetail,
     onDepreciate,
     onSell,
@@ -68,7 +85,7 @@ export function AssetTable({
     };
 
     const handleConfirmDelete = () => {
-        if (!assetToDelete) return;
+        if (!assetToDelete || deleteAsset.isPending) return;
         deleteAsset.mutate(assetToDelete.uid, {
             onSuccess: () => {
                 toast.success(`Data aset '${assetToDelete.nama}' berhasil dihapus.`);
@@ -251,12 +268,18 @@ export function AssetTable({
                 data={assets}
                 isLoading={isLoading}
                 isFetching={isFetching}
+                page={page}
+                perPage={perPage}
+                meta={meta}
+                onPageChange={onPageChange}
+                onPerPageChange={onPerPageChange}
+                entityName="aset"
                 onView={onDetail}
-                onEdit={onEdit}
-                onDelete={handleDelete}
-                hideEdit={(a) => a.status === "dijual"}
+                onEdit={canManage ? onEdit : undefined}
+                onDelete={canManage ? handleDelete : undefined}
+                hideEdit={(a) => !canManage || a.status === "dijual" || a.status === "dihapus"}
                 hideDelete={(a) => {
-                    if (a.status === "dijual") {
+                    if (!canManage || a.status === "dijual" || a.status === "dihapus") {
                         return true;
                     }
                     if (typeof a.can_delete === "boolean") {
@@ -265,11 +288,12 @@ export function AssetTable({
                     return (Number(a.total_penyusutan) || 0) > 0;
                 }}
                 extraActions={(a) => {
+                    if (!canManage) return null;
                     const maxSusut =
                         (Number(a.nilai_buku) || 0) - (Number(a.nilai_residu) || 0);
-                    const isSold = a.status === "dijual";
-                    const canDepreciate = !isSold && a.status === "aktif" && maxSusut > 0;
-                    const canSell = !isSold && a.status !== "dihapus";
+                    const isLocked = a.status === "dijual" || a.status === "dihapus";
+                    const canDepreciate = !isLocked && a.status === "aktif" && maxSusut > 0;
+                    const canSell = !isLocked;
 
                     if (!canDepreciate && (!onSell || !canSell)) {
                         return null;
@@ -309,6 +333,7 @@ export function AssetTable({
                 title="Hapus Data Aset?"
                 description={`Apakah Anda yakin ingin menghapus data aset '${assetToDelete?.nama}' (${assetToDelete?.nomor_aset})? Tindakan ini akan mengembalikan saldo kas jika dibayar secara tunai.`}
                 confirmText={deleteAsset.isPending ? "Menghapus..." : "Hapus Aset"}
+                isLoading={deleteAsset.isPending}
                 variant="danger"
                 onConfirm={handleConfirmDelete}
             />

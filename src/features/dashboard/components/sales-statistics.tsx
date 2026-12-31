@@ -65,7 +65,7 @@ export function SalesStatistics({ summary, isLoading }: SalesStatisticsProps) {
   if (hasCategories) {
     if (sortedCategories.length <= 5) {
       processedCategories = sortedCategories.map((c, i) => ({
-        name: c.category_name,
+        name: c.category_name || "Tanpa Kategori",
         quantity: c.quantity,
         color: CATEGORY_COLORS[i % CATEGORY_COLORS.length],
       }));
@@ -73,7 +73,7 @@ export function SalesStatistics({ summary, isLoading }: SalesStatisticsProps) {
       // Top 4 categories
       const top4 = sortedCategories.slice(0, 4);
       processedCategories = top4.map((c, i) => ({
-        name: c.category_name,
+        name: c.category_name || "Tanpa Kategori",
         quantity: c.quantity,
         color: CATEGORY_COLORS[i],
       }));

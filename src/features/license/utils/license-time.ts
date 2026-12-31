@@ -82,14 +82,15 @@ export function getLicenseTimeMetrics(license?: LicenseStatus | null): LicenseTi
 
     // Jika masih dalam masa tenggang (grace period)
     if (is_grace_period || status === "grace_period") {
+        const graceDays = license.grace_days_remaining ?? 0;
         return {
             isExpired: false,
             isLastDay: false,
-            effectiveDays: license.grace_days_remaining ?? 0,
-            hoursRemaining: (license.grace_days_remaining ?? 0) * 24,
-            progressPercent: Math.max(5, Math.round(((license.grace_days_remaining ?? 1) / 14) * 100)),
-            timeRemainingLabel: `Masa Tenggang (${license.grace_days_remaining} Hari)`,
-            timeRemainingDescription: `Tersisa ${license.grace_days_remaining} hari masa tenggang`,
+            effectiveDays: graceDays,
+            hoursRemaining: graceDays * 24,
+            progressPercent: Math.max(5, Math.round(((graceDays || 1) / 14) * 100)),
+            timeRemainingLabel: `Masa Tenggang (${graceDays} Hari)`,
+            timeRemainingDescription: `Tersisa ${graceDays} hari masa tenggang`,
             urgencyLevel: "critical",
         };
     }

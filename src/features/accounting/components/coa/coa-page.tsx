@@ -274,7 +274,7 @@ export function CoaPage() {
     };
 
     const confirmDelete = async () => {
-        if (!accountToDelete) return;
+        if (!accountToDelete || deleteMutation.isPending) return;
         if (isTutorialRunning || accountToDelete.uid.startsWith("tutorial-mock-")) {
             toast.success(`Akun ${accountToDelete.kode} - ${accountToDelete.nama} berhasil dihapus.`);
             setDeleteOpen(false);

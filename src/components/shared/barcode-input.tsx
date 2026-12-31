@@ -365,6 +365,7 @@ export const BarcodeInput = forwardRef<HTMLInputElement, BarcodeInputProps>(
                 }
                 if (e.key === "Escape") {
                     e.preventDefault();
+                    e.stopPropagation();
                     setShowDropdown(false);
                     setFocusedIndex(-1);
                     return;

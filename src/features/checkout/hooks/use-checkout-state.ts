@@ -70,7 +70,8 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
     const setNamaTransaksi = useCheckoutStore((state) => state.setNamaTransaksi);
 
     const { isPharmacy } = useAppPreset();
-    const compoundedItems = usePharmacyCheckoutStore((state) => state.compoundedItems);
+    const rawCompoundedItems = usePharmacyCheckoutStore((state) => state.compoundedItems);
+    const setCompoundedItems = usePharmacyCheckoutStore((state) => state.setCompoundedItems);
     const clearPharmacyCheckout = usePharmacyCheckoutStore((state) => state.clearPharmacyCheckout);
 
     const reloadLocalProducts = useCallback(async () => {
@@ -115,14 +116,12 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
     useEffect(() => {
         if (prevStoreRef.current && prevStoreRef.current !== activeStoreUid) {
             clearCart();
-            if (isPharmacy) {
-                clearPharmacyCheckout();
-            }
+            clearPharmacyCheckout();
             setSelectedMember(null);
             setNamaTransaksi("");
         }
         prevStoreRef.current = activeStoreUid;
-    }, [activeStoreUid, clearCart, setSelectedMember, setNamaTransaksi, isPharmacy, clearPharmacyCheckout]);
+    }, [activeStoreUid, clearCart, setSelectedMember, setNamaTransaksi, clearPharmacyCheckout]);
 
     // Hydration check to prevent Next.js hydration mismatches
     const [mounted, setMounted] = useState(false);
@@ -133,6 +132,10 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
     }, []);
 
     const cart = useMemo(() => (mounted ? storeCart : []), [mounted, storeCart]);
+    const compoundedItems = useMemo(
+        () => (mounted ? rawCompoundedItems : []),
+        [mounted, rawCompoundedItems]
+    );
     const holdList = useMemo(() => (mounted ? storeHoldList : []), [mounted, storeHoldList]);
     const selectedMember = useMemo(() => (mounted ? storeSelectedMember : null), [mounted, storeSelectedMember]);
     const namaTransaksi = useMemo(() => (mounted ? namaTransaksiStore : ""), [mounted, namaTransaksiStore]);
@@ -175,10 +178,11 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
     const getTaxRate = useSettingsStore((state) => state.getTaxRate);
     const taxRate = getTaxRate() / 100;
     const discountAmount = useMemo(() => {
+        const safeValue = Math.max(0, discountValue);
         if (discountType === "percent") {
-            return Math.min(subtotal, Math.floor((discountValue / 100) * subtotal));
+            return Math.max(0, Math.min(subtotal, Math.floor((safeValue / 100) * subtotal)));
         }
-        return Math.min(subtotal, discountValue);
+        return Math.max(0, Math.min(subtotal, safeValue));
     }, [discountType, discountValue, subtotal]);
     const ppn = Math.floor((subtotal - discountAmount) * taxRate);
     const grandTotal = Math.max(0, subtotal - discountAmount + ppn);
@@ -195,18 +199,20 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
             const newHold: HoldTransaction = {
                 uid: holdId,
                 nama_transaksi: namaTransaksi || defaultName,
-                items_count: cart.reduce((acc, item) => acc + item.qty, 0),
+                items_count: cart.reduce((acc, item) => acc + item.qty, 0) + compoundedItems.length,
                 subtotal,
                 discountType,
                 discountValue,
                 created_at: new Date().toISOString(),
                 items: cart,
+                compoundedItems: compoundedItems.length > 0 ? [...compoundedItems] : undefined,
                 member: selectedMember,
             };
 
             addHoldTransaction(newHold);
             toast.info("Transaksi di-hold.");
             clearCart();
+            clearPharmacyCheckout();
             setActiveRecallId(null);
             setNamaTransaksi("");
         } catch {
@@ -214,7 +220,7 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
         } finally {
             setIsProcessing(false);
         }
-    }, [cart, compoundedItems.length, subtotal, discountType, discountValue, addHoldTransaction, clearCart, activeRecallId, selectedMember, namaTransaksi, setNamaTransaksi]);
+    }, [cart, compoundedItems, subtotal, discountType, discountValue, addHoldTransaction, clearCart, clearPharmacyCheckout, activeRecallId, selectedMember, namaTransaksi, setNamaTransaksi]);
 
     const openHoldList = useCallback(() => {
         setIsHoldListOpen(true);
@@ -374,18 +380,31 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
                 return;
             }
 
-            // Auto-hold active cart if not empty
+            // Auto-hold active cart or compounded items if not empty
             const activeCart = useCheckoutStore.getState().cart;
-            if (activeCart.length > 0) {
+            const activeCompounded = usePharmacyCheckoutStore.getState().compoundedItems;
+            if (activeCart.length > 0 || activeCompounded.length > 0) {
                 const currentHoldId = activeRecallId || Date.now().toString();
                 const defaultName = `TRX #${String(currentHoldId).slice(-8)}`;
+                const activeCompoundedTotal = activeCompounded.reduce(
+                    (acc, item) => acc + Number(item.total_harga || 0),
+                    0
+                );
                 const autoHoldItem: HoldTransaction = {
                     uid: currentHoldId,
                     nama_transaksi: namaTransaksi || defaultName,
-                    items_count: activeCart.reduce((acc, item) => acc + item.qty, 0),
-                    subtotal: activeCart.reduce((acc, i) => acc + calculateItemSubtotal(i), 0),
+                    items_count:
+                        activeCart.reduce((acc, item) => acc + item.qty, 0) +
+                        activeCompounded.length,
+                    subtotal:
+                        activeCart.reduce((acc, i) => acc + calculateItemSubtotal(i), 0) +
+                        activeCompoundedTotal,
+                    discountType: useCheckoutStore.getState().discountType,
+                    discountValue: useCheckoutStore.getState().discountValue,
                     created_at: new Date().toISOString(),
                     items: activeCart,
+                    compoundedItems:
+                        activeCompounded.length > 0 ? [...activeCompounded] : undefined,
                     member: useCheckoutStore.getState().selectedMember,
                 };
                 addHoldTransaction(autoHoldItem);
@@ -394,6 +413,7 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
 
             // Load items into cart
             useCheckoutStore.getState().setCart(held.items);
+            setCompoundedItems(held.compoundedItems ? [...held.compoundedItems] : []);
             useCheckoutStore.getState().setSelectedMember(held.member || null);
             useCheckoutStore.getState().setDiscountType(held.discountType || "nominal");
             useCheckoutStore.getState().setDiscountValue(held.discountValue || 0);
@@ -409,7 +429,7 @@ export function useCheckoutState(options?: UseCheckoutStateOptions) {
         } finally {
             setIsProcessing(false);
         }
-    }, [storeHoldList, removeHoldTransaction, activeRecallId, addHoldTransaction, namaTransaksi, reloadLocalProducts]);
+    }, [storeHoldList, removeHoldTransaction, activeRecallId, addHoldTransaction, namaTransaksi, reloadLocalProducts, setCompoundedItems]);
 
     const printOfflineReceiptByUid = useCallback(
         async (uid: string, onMissingPrinter: () => void) => {

@@ -57,11 +57,15 @@ export function calculateNetMarginPercent(
 export function calculateFinalPricePreview(
     input: FinalPricePreviewInput,
 ): FinalPricePreviewResult {
-    const finalSellingPrice = Math.max(0, Number(input.finalSellingPrice) || 0);
-    const currentSellingPrice = Math.max(0, Number(input.currentSellingPrice) || 0);
-    const fullCostPerUnit = Math.max(0, Number(input.fullCostPerUnit) || 0);
-    const targetMarginPercent = Number(input.targetMarginPercent) || 0;
-    const batchQty = input.batchQty > 0 ? input.batchQty : 100;
+    const rawFinal = Number(input.finalSellingPrice);
+    const finalSellingPrice = Number.isFinite(rawFinal) ? Math.max(0, rawFinal) : 0;
+    const rawCurrent = Number(input.currentSellingPrice);
+    const currentSellingPrice = Number.isFinite(rawCurrent) ? Math.max(0, rawCurrent) : 0;
+    const rawFullCost = Number(input.fullCostPerUnit);
+    const fullCostPerUnit = Number.isFinite(rawFullCost) ? Math.max(0, rawFullCost) : 0;
+    const rawTargetMargin = Number(input.targetMarginPercent);
+    const targetMarginPercent = Number.isFinite(rawTargetMargin) ? rawTargetMargin : 0;
+    const batchQty = Number.isFinite(input.batchQty) && input.batchQty > 0 ? input.batchQty : 100;
 
     const profitPerUnit = Math.round(finalSellingPrice - fullCostPerUnit);
     const currentProfitPerUnit = Math.round(currentSellingPrice - fullCostPerUnit);

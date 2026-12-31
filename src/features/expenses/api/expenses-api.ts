@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiGetList, apiPost, apiPut, apiDelete, apiGet } from "@/shared/api/api-client";
+import { apiGetData, apiGetList, apiPost, apiPut, apiDelete } from "@/shared/api/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { invalidateFinanceQueries } from "@/lib/cache-invalidation";
 import type { ApiResponse, PaginatedResponse, PaginationParams } from "@/types/api";
@@ -11,10 +11,7 @@ import type { ExpenseCategoryInput, ExpenseInput } from "../schemas/expense-sche
 export function useExpenseCategories(options?: { enabled?: boolean }) {
     return useQuery<ExpenseCategory[]>({
         queryKey: queryKeys.expenses.categories(),
-        queryFn: async () => {
-            const res = await apiGet<{ data: ExpenseCategory[] }>("/v1/expense-categories");
-            return res.data;
-        },
+        queryFn: () => apiGetData<ExpenseCategory[]>("/v1/expense-categories"),
         enabled: options?.enabled,
     });
 }
@@ -69,10 +66,7 @@ export function useExpenses(params?: PaginationParams & {
 export function useUpcomingExpenses() {
     return useQuery<UpcomingDue[]>({
         queryKey: queryKeys.expenses.upcoming(),
-        queryFn: async () => {
-            const res = await apiGet<{ data: UpcomingDue[] }>("/v1/expenses/upcoming-dues");
-            return res.data;
-        },
+        queryFn: () => apiGetData<UpcomingDue[]>("/v1/expenses/upcoming-dues"),
     });
 }
 

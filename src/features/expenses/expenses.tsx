@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { FormProvider, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { useExpenses } from "./api/expenses-api";
 import { ExpenseList } from "./components/expense-list";
 import { ExpenseDialog } from "./components/expense-dialog";
@@ -29,6 +32,14 @@ interface ExpenseFilterValues {
 }
 
 export function Expenses() {
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const canViewExpenses =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "view_expenses") ||
+        hasPermission(userRoles, userPermissions, "manage_expenses");
+
     const { from: defaultStart, to: defaultEnd } = getDefaultDateRange();
 
     const [page, setPage] = useState(1);
@@ -162,9 +173,19 @@ export function Expenses() {
         ...cashAccounts.map((a) => ({ value: String(a.uid), label: a.nama })),
     ];
 
+    if (!canViewExpenses) {
+        return (
+            <AccessDeniedState
+                title="Akses Ditolak"
+                description="Anda tidak memiliki izin untuk melihat atau mengelola catatan pengeluaran."
+                requiredPermission="view_expenses"
+            />
+        );
+    }
+
     return (
         <FormProvider {...dialogMethods}>
-            <div className="w-full space-y-6 relative">
+            <div className="w-full space-y-6 relative pb-28 sm:pb-8">
                 <ExpenseList
                     expenses={activeExpenses}
                     meta={activeMeta}

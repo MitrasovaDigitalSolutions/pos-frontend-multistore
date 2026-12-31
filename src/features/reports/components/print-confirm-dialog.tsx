@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { FormProvider, useForm, type FieldValues, type DefaultValues, type Path } from "react-hook-form";
 import { BaseDialog } from "@/components/ui/base-dialog";
 import { FormSelect } from "@/components/forms/form-select";
@@ -31,11 +31,13 @@ export function PrintConfirmDialog<TFieldValues extends FieldValues & BasePrintF
         defaultValues,
     });
     const { reset } = methods;
+    const prevOpenRef = useRef(false);
 
     useEffect(() => {
-        if (open) {
+        if (open && !prevOpenRef.current) {
             reset(defaultValues);
         }
+        prevOpenRef.current = open;
     }, [open, defaultValues, reset]);
 
     const handleConfirm = (data: TFieldValues) => {

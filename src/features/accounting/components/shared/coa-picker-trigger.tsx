@@ -13,7 +13,7 @@ export interface CoaPickerTriggerProps {
     value?: string | null;
     onChange: (uid: string, account?: ChartOfAccount | null) => void;
     accounts?: ChartOfAccount[];
-    isPostable?: boolean;
+    isPostable?: boolean | null;
     allowedTypes?: ChartOfAccountType[];
     placeholder?: string;
     excludeUid?: string | null;
@@ -42,7 +42,8 @@ export function CoaPickerTrigger({
 }: CoaPickerTriggerProps) {
     const [open, setOpen] = useState(false);
     const { data: fetchedAccounts = [] } = useFlatChartOfAccounts(
-        passedAccounts ? undefined : { is_postable: isPostable }
+        typeof isPostable === "boolean" ? { is_postable: isPostable } : undefined,
+        { enabled: !passedAccounts }
     );
     const accounts = passedAccounts || fetchedAccounts;
 

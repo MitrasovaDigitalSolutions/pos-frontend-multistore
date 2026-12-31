@@ -36,7 +36,7 @@ import { UnassignedExpenseDrawer } from "./unassigned-expense-drawer";
 
 export function CostMappingBoard() {
     const router = useAppRouter();
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
 
@@ -240,6 +240,19 @@ export function CostMappingBoard() {
         }
     };
 
+    if (status === "loading") {
+        return (
+            <div className="space-y-4 pb-28 sm:pb-8">
+                <Skeleton className="h-24 w-full rounded-2xl" />
+                <Skeleton className="h-28 w-full rounded-2xl" />
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <Skeleton className="lg:col-span-4 h-96 rounded-2xl" />
+                    <Skeleton className="lg:col-span-8 h-96 rounded-2xl" />
+                </div>
+            </div>
+        );
+    }
+
     if (!hasViewPermission) {
         return (
             <AccessDeniedState
@@ -323,7 +336,7 @@ export function CostMappingBoard() {
                             onBulkAssign={handleBulkAssign}
                             onMoveToLayer={handleMoveSingle}
                             canEdit={canEdit}
-                            isSyncing={false}
+                            isSyncing={syncMutation.isPending}
                         />
                     </div>
 
@@ -335,7 +348,7 @@ export function CostMappingBoard() {
                                 unassignedCategories={unassignedCategories}
                                 amountWindow={layerTotals.direct_batch_cost}
                                 canEdit={canEdit}
-                                isSyncing={false}
+                                isSyncing={syncMutation.isPending}
                                 onMoveToLayer={handleMoveSingle}
                             />
                             <CostLayerCard
@@ -344,7 +357,7 @@ export function CostMappingBoard() {
                                 unassignedCategories={unassignedCategories}
                                 amountWindow={layerTotals.monthly_overhead}
                                 canEdit={canEdit}
-                                isSyncing={false}
+                                isSyncing={syncMutation.isPending}
                                 onMoveToLayer={handleMoveSingle}
                             />
                         </div>
@@ -355,7 +368,7 @@ export function CostMappingBoard() {
                             unassignedCategories={unassignedCategories}
                             amountWindow={layerTotals.raw_material_hpp}
                             canEdit={canEdit}
-                            isSyncing={false}
+                            isSyncing={syncMutation.isPending}
                             onMoveToLayer={handleMoveSingle}
                         />
                     </div>

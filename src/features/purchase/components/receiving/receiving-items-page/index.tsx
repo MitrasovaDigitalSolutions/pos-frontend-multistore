@@ -4,6 +4,9 @@ import { useState, useRef } from "react";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { useBranchPolicy } from "@/hooks/use-branch-policy";
 import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { IconArrowLeft, IconSparkles } from "@tabler/icons-react";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -30,12 +33,41 @@ interface ReceivingItemsPageProps {
 
 export function ReceivingItemsPage({ receivingId }: ReceivingItemsPageProps) {
     const router = useAppRouter();
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const hasManagePurchase =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_purchase");
+    const canDirectPurchase = useBranchPolicy("branch_can_direct_purchase");
+
     const [activeId, setActiveId] = useState(receivingId);
 
     const isNew = !activeId || activeId === "new";
     const { data: receiving, isLoading: receivingLoading, error } = useReceivingDetail(
         isNew ? null : activeId
     );
+
+    if (!hasManagePurchase) {
+        return (
+            <AccessDeniedState
+                title="Akses Ditolak"
+                description="Anda tidak memiliki izin untuk membuat atau mengubah Penerimaan Barang."
+                requiredPermission="manage_purchase"
+                showBackButton={true}
+            />
+        );
+    }
+
+    if (isNew && !canDirectPurchase) {
+        return (
+            <AccessDeniedState
+                title="Pembelian Langsung Dinonaktifkan"
+                description="Pembelian langsung ke supplier luar dinonaktifkan untuk toko cabang oleh kebijakan Pusat."
+                showBackButton={true}
+            />
+        );
+    }
 
     if (receivingLoading) {
         return (

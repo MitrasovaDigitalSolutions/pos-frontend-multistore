@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { FormProvider } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { useBranchPolicy } from "@/hooks/use-branch-policy";
 import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { IconArrowLeft, IconCheck, IconSparkles } from "@tabler/icons-react";
 import { useAppRouter } from "@/hooks/use-app-router";
@@ -29,10 +32,39 @@ interface POItemsPageProps {
 
 export function POItemsPage({ poId }: POItemsPageProps) {
     const isNew = !poId || poId === "new";
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const hasManagePurchase =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_purchase");
+    const canDirectPurchase = useBranchPolicy("branch_can_direct_purchase");
+
     const { data: order, isLoading: orderLoading, error } = usePurchaseOrderDetail(
         isNew ? null : poId
     );
     const router = useAppRouter();
+
+    if (!hasManagePurchase) {
+        return (
+            <AccessDeniedState
+                title="Akses Ditolak"
+                description="Anda tidak memiliki izin untuk membuat atau mengubah Purchase Order."
+                requiredPermission="manage_purchase"
+                showBackButton={true}
+            />
+        );
+    }
+
+    if (isNew && !canDirectPurchase) {
+        return (
+            <AccessDeniedState
+                title="Pembelian Langsung Dinonaktifkan"
+                description="Pembelian langsung ke supplier luar dinonaktifkan untuk toko cabang oleh kebijakan Pusat."
+                showBackButton={true}
+            />
+        );
+    }
 
     if (orderLoading) {
         return <POPageSkeleton />;

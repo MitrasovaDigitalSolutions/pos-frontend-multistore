@@ -8,7 +8,8 @@ import { usePembelianReport } from "../../api/reports-api";
 import { PembelianHeaderFilters } from "./pembelian-header-filters";
 import { PembelianSummaryCard } from "./pembelian-summary-card";
 import { PembelianDetailsTable } from "./pembelian-details-table";
-import { formatToISO, todayStr } from "@/lib/date-utils";
+import { toast } from "sonner";
+import { formatToISO, isInvalidDateRange, todayStr } from "@/lib/date-utils";
 import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { ReportsTutorialController } from "../../tutorial/components/reports-tutorial-controller";
 import { MOCK_PEMBELIAN } from "../../tutorial/constants/reports-tutorial-constants";
@@ -22,7 +23,7 @@ interface PembelianFilterValues {
 }
 
 export function PembelianReportView() {
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
     const isTutorialRunning = useReportsTutorialStore((state) => state.isRunning);
@@ -51,10 +52,20 @@ export function PembelianReportView() {
         appliedFilters.toDate,
         appliedFilters.includeItems,
         appliedFilters.includePayments,
+        { enabled: hasViewReports }
     );
 
     // Saat tutorial berjalan, pakai data contoh agar walkthrough selalu utuh.
     const activeData = isTutorialRunning ? MOCK_PEMBELIAN : reportData;
+
+    if (status === "loading") {
+        return (
+            <div className="space-y-4 animate-pulse">
+                <div className="h-28 rounded-2xl bg-white border border-slate-100 p-4" />
+                <div className="h-64 rounded-2xl bg-white border border-slate-100 p-4" />
+            </div>
+        );
+    }
 
     if (!hasViewReports) {
         return (
@@ -66,6 +77,10 @@ export function PembelianReportView() {
     }
 
     const handleFilterSubmit = (data: PembelianFilterValues) => {
+        if (isInvalidDateRange(data.fromDate, data.toDate)) {
+            toast.error("Tanggal awal tidak boleh lebih besar dari tanggal akhir.");
+            return;
+        }
         setAppliedFilters(data);
     };
 
@@ -81,7 +96,7 @@ export function PembelianReportView() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 pb-28 sm:pb-8">
             {/* Header & Filters Section */}
             <PembelianHeaderFilters
                 methods={methods}

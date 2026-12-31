@@ -22,19 +22,21 @@ import type {
 } from "../types";
 
 // 1. Get Paginated Assets
-export function useAssets(params?: AssetFilterParams) {
+export function useAssets(params?: AssetFilterParams, options?: { enabled?: boolean }) {
     return useQuery<PaginatedResponse<Asset>>({
         queryKey: queryKeys.assets.list(params),
         queryFn: () =>
             apiGetList<Asset>(ENDPOINTS.ASSETS.LIST, params as Record<string, unknown>),
+        enabled: options?.enabled ?? true,
     });
 }
 
 // 2. Get Asset Summary Metrics
-export function useAssetSummary() {
+export function useAssetSummary(options?: { enabled?: boolean }) {
     return useQuery<AssetSummary>({
         queryKey: queryKeys.assets.summary(),
         queryFn: () => apiGetData<AssetSummary>(ENDPOINTS.ASSETS.SUMMARY),
+        enabled: options?.enabled ?? true,
     });
 }
 
@@ -56,7 +58,8 @@ export function useCreateAsset() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
             queryClient.invalidateQueries({ queryKey: queryKeys.assetCategories.all });
-            queryClient.invalidateQueries({ queryKey: ["cash-accounts"] });
+            queryClient.invalidateQueries({ queryKey: queryKeys.cashAccounts.all });
+            queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
         },
     });
 }
@@ -69,6 +72,7 @@ export function useUpdateAsset() {
             apiPut<ApiResponse<Asset>, UpdateAssetPayload>(ENDPOINTS.ASSETS.UPDATE(uid), data),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
+            queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
         },
     });
 }
@@ -81,7 +85,8 @@ export function useDeleteAsset() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
             queryClient.invalidateQueries({ queryKey: queryKeys.assetCategories.all });
-            queryClient.invalidateQueries({ queryKey: ["cash-accounts"] });
+            queryClient.invalidateQueries({ queryKey: queryKeys.cashAccounts.all });
+            queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
         },
     });
 }
@@ -96,7 +101,9 @@ export function useSellAsset() {
             queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
             queryClient.invalidateQueries({ queryKey: queryKeys.assets.detail(variables.uid) });
             queryClient.invalidateQueries({ queryKey: queryKeys.assets.summary() });
-            queryClient.invalidateQueries({ queryKey: ["cash-accounts"] });
+            queryClient.invalidateQueries({ queryKey: queryKeys.assetCategories.all });
+            queryClient.invalidateQueries({ queryKey: queryKeys.cashAccounts.all });
+            queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
         },
     });
 }
@@ -132,6 +139,7 @@ export function useCreateAssetPenyusutan() {
             queryClient.invalidateQueries({
                 queryKey: queryKeys.assets.detail(variables.assetUid),
             });
+            queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
         },
     });
 }
@@ -147,6 +155,7 @@ export function useBulkAssetPenyusutan() {
             ),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.assets.all });
+            queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
         },
     });
 }
@@ -167,6 +176,7 @@ export function useDeleteAssetPenyusutan() {
                     queryKey: queryKeys.assets.detail(variables.assetUid),
                 });
             }
+            queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
         },
     });
 }

@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from "@/shared/api/api-client";
+import { invalidateStockQueries } from "@/lib/cache-invalidation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
     CreateBatchPayload,
@@ -25,7 +26,11 @@ export const pharmacyQueryKeys = {
 
 // ─── 1. Product Batches ───────────────────────────────────────────────────────
 
-export function useProductBatches(productUid?: string, status: string = "active") {
+export function useProductBatches(
+    productUid?: string,
+    status: string = "active",
+    options?: { enabled?: boolean }
+) {
     return useQuery<ProductBatchesResponse>({
         queryKey: [...pharmacyQueryKeys.batches(productUid), status],
         queryFn: async () => {
@@ -37,7 +42,7 @@ export function useProductBatches(productUid?: string, status: string = "active"
                 { params: { status } }
             );
         },
-        enabled: Boolean(productUid),
+        enabled: Boolean(productUid) && (options?.enabled ?? true),
     });
 }
 
@@ -52,6 +57,7 @@ export function useCreateProductBatch(productUid: string) {
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: pharmacyQueryKeys.batches(productUid) });
+            invalidateStockQueries(queryClient);
         },
     });
 }
@@ -71,13 +77,17 @@ export function useUpdateProductBatch(productUid?: string) {
             } else {
                 queryClient.invalidateQueries({ queryKey: ["pharmacy", "batches"] });
             }
+            invalidateStockQueries(queryClient);
         },
     });
 }
 
 // ─── 2. Multi-Satuan / Unit Conversion ────────────────────────────────────────
 
-export function useProductUnits(productUid?: string) {
+export function useProductUnits(
+    productUid?: string,
+    options?: { enabled?: boolean }
+) {
     return useQuery<ProductUnitsResponse>({
         queryKey: pharmacyQueryKeys.units(productUid),
         queryFn: async () => {
@@ -86,7 +96,7 @@ export function useProductUnits(productUid?: string) {
             }
             return apiGet<ProductUnitsResponse>(`/v1/pharmacy/products/${productUid}/units`);
         },
-        enabled: Boolean(productUid),
+        enabled: Boolean(productUid) && (options?.enabled ?? true),
     });
 }
 
@@ -129,28 +139,36 @@ export interface PrescriptionTemplateFilterParams {
     per_page?: number;
 }
 
-export function usePrescriptionTemplates(params?: PrescriptionTemplateFilterParams) {
+export function usePrescriptionTemplates(
+    params?: PrescriptionTemplateFilterParams,
+    options?: { enabled?: boolean }
+) {
+    const trimmedSearch = params?.search?.trim();
     return useQuery<PrescriptionTemplatesResponse>({
         queryKey: pharmacyQueryKeys.templates(params as Record<string, unknown>),
         queryFn: async () => {
             return apiGet<PrescriptionTemplatesResponse>("/v1/pharmacy/prescriptions", {
                 params: {
-                    search: params?.search || "",
+                    ...(trimmedSearch ? { search: trimmedSearch } : {}),
                     page: params?.page || 1,
                     per_page: params?.per_page || 15,
                 },
             });
         },
+        enabled: options?.enabled ?? true,
     });
 }
 
-export function usePrescriptionTemplateDetail(uid?: string) {
+export function usePrescriptionTemplateDetail(
+    uid?: string,
+    options?: { enabled?: boolean }
+) {
     return useQuery<PrescriptionTemplateDetailResponse>({
         queryKey: pharmacyQueryKeys.templateDetail(uid),
         queryFn: async () => {
             return apiGet<PrescriptionTemplateDetailResponse>(`/v1/pharmacy/prescriptions/${uid}`);
         },
-        enabled: Boolean(uid),
+        enabled: Boolean(uid) && (options?.enabled ?? true),
     });
 }
 
@@ -175,8 +193,9 @@ export function useDeletePrescriptionTemplate() {
         mutationFn: async (uid) => {
             return apiDelete<{ status: string; message: string }>(`/v1/pharmacy/prescriptions/${uid}`);
         },
-        onSuccess: () => {
+        onSuccess: (_, uid) => {
             queryClient.invalidateQueries({ queryKey: ["pharmacy", "templates"] });
+            queryClient.removeQueries({ queryKey: pharmacyQueryKeys.templateDetail(uid) });
         },
     });
 }
@@ -189,17 +208,22 @@ export interface PrescriptionHistoryFilterParams {
     per_page?: number;
 }
 
-export function usePrescriptionHistories(params?: PrescriptionHistoryFilterParams) {
+export function usePrescriptionHistories(
+    params?: PrescriptionHistoryFilterParams,
+    options?: { enabled?: boolean }
+) {
+    const trimmedSearch = params?.search?.trim();
     return useQuery<PrescriptionHistoryResponse>({
         queryKey: pharmacyQueryKeys.history(params as Record<string, unknown>),
         queryFn: async () => {
             return apiGet<PrescriptionHistoryResponse>("/v1/pharmacy/prescriptions/history", {
                 params: {
-                    search: params?.search || "",
+                    ...(trimmedSearch ? { search: trimmedSearch } : {}),
                     page: params?.page || 1,
                     per_page: params?.per_page || 15,
                 },
             });
         },
+        enabled: options?.enabled ?? true,
     });
 }

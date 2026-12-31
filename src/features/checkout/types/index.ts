@@ -1,5 +1,6 @@
 import type { Member } from "@/features/master/members/types";
 import type { ProductBatchInfo } from "@/features/master/products/types";
+import type { CompoundedItem } from "@/features/pharmacy/types";
 
 export interface CartItem {
     product_uid: string;
@@ -25,6 +26,7 @@ export interface HoldTransaction {
     discountValue?: number;
     created_at: string;
     items: CartItem[];
+    compoundedItems?: CompoundedItem[];
     member?: Member | null;
 }
 

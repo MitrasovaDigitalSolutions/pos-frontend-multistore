@@ -33,6 +33,7 @@ interface AssetDetailSheetProps {
     onOpenChange: (open: boolean) => void;
     assetUid: string | null;
     initialMode?: "history" | "form";
+    canManage?: boolean;
     onSell?: (asset: Asset) => void;
 }
 
@@ -41,6 +42,7 @@ export function AssetDetailSheet({
     onOpenChange,
     assetUid,
     initialMode = "history",
+    canManage = true,
     onSell,
 }: AssetDetailSheetProps) {
     const { data: asset, isLoading, isFetching, refetch } = useAssetDetail(assetUid);
@@ -56,7 +58,7 @@ export function AssetDetailSheet({
     };
 
     const handleConfirmVoid = () => {
-        if (!penyusutanToVoid || !assetUid) return;
+        if (!penyusutanToVoid || !assetUid || deletePenyusutan.isPending) return;
         deletePenyusutan.mutate(
             {
                 penyusutanUid: penyusutanToVoid.uid,
@@ -460,7 +462,7 @@ export function AssetDetailSheet({
                                             <div className="flex items-center justify-between gap-2">
                                                 <span className="text-slate-500">Kas Masuk:</span>
                                                 <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">
-                                                    {asset.jualCashAccount?.nama || asset.cashAccount?.nama || "-"}
+                                                    {asset.jualCashAccount?.nama || "-"}
                                                 </span>
                                             </div>
                                             {asset.jualOffsetCoa && (
@@ -491,7 +493,7 @@ export function AssetDetailSheet({
 
                             {/* Kolom Kanan: Mode Switcher (DataTable Riwayat vs Form Input) */}
                             <div className="lg:col-span-8">
-                                {isFormActive ? (
+                                {isFormActive && canManage && asset.status === "aktif" && maxSusut > 0 ? (
                                     <AssetDetailDepreciationForm
                                         key={`depreciation-form-${asset.uid}`}
                                         asset={asset}
@@ -512,7 +514,7 @@ export function AssetDetailSheet({
                                                 </span>
                                             </h4>
 
-                                            {asset.status === "aktif" && maxSusut > 0 && (
+                                            {canManage && asset.status === "aktif" && maxSusut > 0 && (
                                                 <Button
                                                     type="button"
                                                     variant="outline"
@@ -537,8 +539,8 @@ export function AssetDetailSheet({
                                                 clientPagination={true}
                                                 perPage={5}
                                                 emptyMessage="Belum ada riwayat transaksi penyusutan pada aset ini."
-                                                onDelete={handleVoidClick}
-                                                hideDelete={asset.status === "dijual"}
+                                                onDelete={canManage ? handleVoidClick : undefined}
+                                                hideDelete={!canManage || asset.status === "dijual" || asset.status === "dihapus"}
                                                 hideEdit={true}
                                                 hideView={true}
                                                 maxHeight="380px"
@@ -559,6 +561,7 @@ export function AssetDetailSheet({
                 title="Batalkan Log Penyusutan?"
                 description={`Apakah Anda yakin ingin membatalkan transaksi penyusutan '${penyusutanToVoid?.nomor_transaksi}' senilai ${formatRupiah(Number(penyusutanToVoid?.nominal) || 0)}? Nilai buku aset akan dikembalikan ke saldo semula.`}
                 confirmText={deletePenyusutan.isPending ? "Membatalkan..." : "Ya, Batalkan Penyusutan"}
+                isLoading={deletePenyusutan.isPending}
                 variant="danger"
                 onConfirm={handleConfirmVoid}
             />

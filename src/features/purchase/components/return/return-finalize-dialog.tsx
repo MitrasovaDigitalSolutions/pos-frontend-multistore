@@ -8,7 +8,7 @@ import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { getErrorMessage } from "@/shared/errors/api-error";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { IconAlertTriangle, IconCircleCheck } from "@tabler/icons-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FormProvider, useForm, useWatch, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -32,7 +32,7 @@ interface ReturnFinalizeDialogProps {
     isPending?: boolean;
 }
 
-const returnFinalizeSchema = z.object({
+export const returnFinalizeSchema = z.object({
     resolution_type: z.enum(["refund", "credit", "credit_note", "exchange"], {
         message: "Solusi / Metode Penyelesaian Retur wajib dipilih",
     }),
@@ -143,8 +143,17 @@ export function ReturnFinalizeDialog({
     const isOverflow = resolutionType === "credit" && totalNominal > sisaHutang;
     const overflowAmount = Math.max(0, totalNominal - sisaHutang);
 
+    const prevOpenRef = useRef(false);
+    const prevReceivingUidRef = useRef<string | null>(null);
+    const prevIsPaidRef = useRef<boolean>(isPaid);
+
     useEffect(() => {
-        if (open && returnObj) {
+        const justOpened = open && !prevOpenRef.current;
+        const receivingChangedWhileOpen =
+            open &&
+            (prevReceivingUidRef.current !== receivingUid || prevIsPaidRef.current !== isPaid);
+
+        if ((justOpened || receivingChangedWhileOpen) && returnObj) {
             reset({
                 resolution_type: defaultResolutionType,
                 cash_account_uid: null,
@@ -154,7 +163,11 @@ export function ReturnFinalizeDialog({
                 sisa_hutang: sisaHutang,
             });
         }
-    }, [open, returnObj, reset, receivingUid, defaultResolutionType, totalNominal, sisaHutang]);
+
+        prevOpenRef.current = open;
+        prevReceivingUidRef.current = receivingUid;
+        prevIsPaidRef.current = isPaid;
+    }, [open, returnObj, reset, receivingUid, defaultResolutionType, totalNominal, sisaHutang, isPaid]);
 
     const cashAccountOptions = cashAccounts.map((c) => ({
         value: String(c.uid),

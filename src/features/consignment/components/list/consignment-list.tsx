@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { useForm } from "react-hook-form";
 import { IconPlus, IconReceipt2, IconBan, IconCash } from "@tabler/icons-react";
@@ -36,6 +39,17 @@ const CONSIGNMENT_STATUS_OPTIONS = [
 
 export function ConsignmentList() {
   const router = useAppRouter();
+  const { data: session } = useSession();
+  const userRoles = session?.user?.roles || [];
+  const userPermissions = session?.user?.permissions || [];
+  const canManageConsignment =
+    hasRole(userRoles, "admin") ||
+    hasPermission(userRoles, userPermissions, "manage_consignment") ||
+    hasPermission(userRoles, userPermissions, "manage_purchase");
+  const canViewConsignment =
+    canManageConsignment ||
+    hasPermission(userRoles, userPermissions, "view_consignment") ||
+    hasPermission(userRoles, userPermissions, "view_purchase");
 
   const filterMethods = useForm<ConsignmentFilterValues>({
     defaultValues: {
@@ -120,6 +134,16 @@ export function ConsignmentList() {
     }
   };
 
+  if (!canViewConsignment) {
+    return (
+      <AccessDeniedState
+        title="Akses Ditolak"
+        description="Anda tidak memiliki izin untuk melihat atau mengelola penerimaan konsinyasi."
+        requiredPermission="view_consignment"
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header Banner */}
@@ -133,15 +157,17 @@ export function ConsignmentList() {
             Kelola barang titipan dari supplier, stok off-book, dan pelunasan sesi konsinyasi.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            onClick={() => router.push("/admin/consignment/create")}
-            className="h-10 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-1.5 cursor-pointer shadow-2xs"
-          >
-            <IconPlus size={16} />
-            <span>Buat Konsinyasi</span>
-          </Button>
-        </div>
+        {canManageConsignment && (
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={() => router.push("/admin/consignment/create")}
+              className="h-10 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl gap-1.5 cursor-pointer shadow-2xs"
+            >
+              <IconPlus size={16} />
+              <span>Buat Konsinyasi</span>
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Filter Form */}
@@ -178,23 +204,23 @@ export function ConsignmentList() {
           onView={(item) => router.push(`/admin/consignment/${item.uid}`)}
           hideView={(item) => item.status === "draft"}
           onEdit={(item) => router.push(`/admin/consignment/${item.uid}/edit`)}
-          hideEdit={(item) => item.status !== "draft"}
+          hideEdit={(item) => !(canManageConsignment && item.status === "draft")}
           onCheck={(item) => {
             setActiveItem(item);
             setIsCompleteOpen(true);
           }}
-          hideCheck={(item) => item.status !== "draft"}
+          hideCheck={(item) => !(canManageConsignment && item.status === "draft")}
           onDelete={(item) => {
             setActiveItem(item);
             setIsDeleteOpen(true);
           }}
-          hideDelete={(item) => item.status !== "draft"}
+          hideDelete={(item) => !(canManageConsignment && item.status === "draft")}
           extraActions={(item) => {
             const isCompleted = item.status === "completed";
             const hasPayments = item.payments && item.payments.length > 0;
             const hasSales = item.items?.some((i) => (i.qty_terjual || 0) > 0);
 
-            if (!isCompleted) return null;
+            if (!isCompleted || !canManageConsignment) return null;
 
             return (
               <>

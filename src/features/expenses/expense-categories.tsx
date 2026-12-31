@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { FormProvider, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { useExpenseCategories } from "./api/expenses-api";
 import { CategoryList } from "./components/category-list";
 import { CategoryDialog } from "./components/category-dialog";
@@ -13,6 +16,14 @@ import { MOCK_CATEGORIES } from "./tutorial/constants/expenses-tutorial-constant
 import { useExpensesTutorialStore } from "@/stores/expenses-tutorial-store";
 
 export function ExpenseCategories() {
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const canViewExpenses =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "view_expenses") ||
+        hasPermission(userRoles, userPermissions, "manage_expenses");
+
     const { data: categories = [], isLoading, isFetching } = useExpenseCategories();
 
     const isTutorialRunning = useExpensesTutorialStore((state) => state.isRunning);
@@ -60,9 +71,19 @@ export function ExpenseCategories() {
         setIsDialogOpen(true);
     };
 
+    if (!canViewExpenses) {
+        return (
+            <AccessDeniedState
+                title="Akses Ditolak"
+                description="Anda tidak memiliki izin untuk melihat atau mengelola kategori pengeluaran."
+                requiredPermission="view_expenses"
+            />
+        );
+    }
+
     return (
         <FormProvider {...dialogMethods}>
-            <div className="space-y-6">
+            <div className="space-y-6 pb-28 sm:pb-8">
                 <CategoryList
                     categories={activeCategories}
                     onEdit={handleEdit}

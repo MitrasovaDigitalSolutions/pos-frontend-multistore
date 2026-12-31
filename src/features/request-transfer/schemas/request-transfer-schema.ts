@@ -28,7 +28,10 @@ export const requestTransferSchema = z.object({
                 kuantitas: z.coerce.number().min(0, "Kuantitas minimal 0"),
             }),
         )
-        .min(1, "Minimal 1 item dengan kuantitas lebih dari 0"),
+        .min(1, "Minimal 1 item dengan kuantitas lebih dari 0")
+        .refine((items) => items.some((i) => i.kuantitas > 0), {
+            message: "Minimal 1 item dengan kuantitas lebih dari 0",
+        }),
 });
 
 

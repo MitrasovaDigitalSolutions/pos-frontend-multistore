@@ -129,7 +129,7 @@ export default {
       const isLoggedIn = !!auth?.user && !hasTokenError;
       const { pathname } = nextUrl;
 
-      if (PUBLIC_ROUTES.some((route) => pathname.startsWith(route))) {
+      if (pathname.startsWith("/api/")) {
         return true;
       }
 
@@ -144,8 +144,14 @@ export default {
         return true;
       }
 
+      if (PUBLIC_ROUTES.some((route) => pathname.startsWith(route))) {
+        return true;
+      }
+
       if (!isLoggedIn) {
-        return false;
+        const loginUrl = new URL(ROUTES.LOGIN, nextUrl);
+        loginUrl.searchParams.set("callbackUrl", nextUrl.href);
+        return Response.redirect(loginUrl);
       }
       if (pathname.startsWith("/admin")) {
         const userRoles = (auth?.user as unknown as User)?.roles;

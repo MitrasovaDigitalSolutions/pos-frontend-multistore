@@ -69,7 +69,7 @@ export function BalanceSheetEditor({
 
     return (
         <FormProvider {...methods}>
-            <div className="space-y-4 max-w-7xl mx-auto pb-16">
+            <div className="space-y-4 max-w-7xl mx-auto pb-28 sm:pb-8">
                 <Card className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
                     {/* Header Action Bar */}
                     <JournalEditorHeader

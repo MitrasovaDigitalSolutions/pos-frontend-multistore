@@ -1,5 +1,8 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { IconBuildingBank, IconHistory, IconPackage, IconReceipt2, IconRefresh } from "@tabler/icons-react";
@@ -44,6 +47,16 @@ const CreateRemittanceDialog = dynamic(
 );
 
 export function RemittanceDashboard() {
+  const { data: session } = useSession();
+  const userRoles = session?.user?.roles || [];
+  const userPermissions = session?.user?.permissions || [];
+  const canViewRemittance =
+    hasRole(userRoles, "admin") ||
+    hasRole(userRoles, "manajer_toko") ||
+    hasPermission(userRoles, userPermissions, "view_remittances") ||
+    hasPermission(userRoles, userPermissions, "create_remittances") ||
+    hasPermission(userRoles, userPermissions, "manage_remittances");
+
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -97,6 +110,16 @@ export function RemittanceDashboard() {
       setSelectedItemUids([]);
     }
   };
+
+  if (!canViewRemittance) {
+    return (
+      <AccessDeniedState
+        title="Akses Ditolak"
+        description="Anda tidak memiliki izin untuk melihat atau mengajukan setoran cabang ke pusat."
+        requiredPermission="view_remittances"
+      />
+    );
+  }
 
   if (isHydrated && activeStore && isCentralStore) {
     return (

@@ -372,7 +372,13 @@ export function CounterpartQuickAdd({
                             ) : (
                                 <IconPlus size={14} />
                             )}
-                            <span>{isEditMode ? "Simpan" : "Tambah"}</span>
+                            <span>
+                                {isPending
+                                    ? "Menyimpan..."
+                                    : isEditMode
+                                    ? "Simpan Perubahan"
+                                    : "Simpan Mapping"}
+                            </span>
                         </Button>
                     </div>
                 </div>

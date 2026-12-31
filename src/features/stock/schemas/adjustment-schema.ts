@@ -5,7 +5,7 @@ export const adjustmentSchema = z.object({
     kuantitas: z.coerce.number().refine((val) => val !== 0, {
         message: "Kuantitas perubahan tidak boleh 0",
     }),
-    alasan: z.string().min(1, "Alasan wajib diisi"),
+    alasan: z.string().trim().min(1, "Alasan wajib diisi"),
 });
 
 export type AdjustmentInput = z.infer<typeof adjustmentSchema>;

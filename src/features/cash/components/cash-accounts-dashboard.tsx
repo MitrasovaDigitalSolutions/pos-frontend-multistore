@@ -13,6 +13,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Scrollable } from "@/components/ui/scrollable";
 import { hasPermission, hasRole } from "@/constants/roles";
@@ -43,13 +44,16 @@ export function CashAccountsDashboard() {
     const canManageCash =
         hasRole(userRoles, "admin") ||
         hasPermission(userRoles, userPermissions, "manage_cash_accounts");
+    const canViewCash =
+        canManageCash ||
+        hasPermission(userRoles, userPermissions, "view_cash_drawer");
 
     // Queries: Cash accounts & Mapping settings
     const {
         data: fetchedAccounts = [],
         isLoading: accountsLoading,
         isFetching: accountsFetching,
-    } = useCashAccounts();
+    } = useCashAccounts({ enabled: canViewCash });
 
     const {
         isSettingsFetching,
@@ -168,8 +172,18 @@ export function CashAccountsDashboard() {
         });
     };
 
+    if (!canViewCash) {
+        return (
+            <AccessDeniedState
+                title="Akses Ditolak"
+                description="Anda tidak memiliki izin untuk melihat atau mengelola akun kas dan bank."
+                requiredPermission="manage_cash_accounts"
+            />
+        );
+    }
+
     return (
-        <div className="space-y-5 max-w-7xl mx-auto pb-8">
+        <div className="space-y-5 max-w-7xl mx-auto pb-28 sm:pb-8">
             {/* Header Block - Compact & Ergonomic */}
             <div id="kas-header" className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3.5 bg-white border border-slate-100 rounded-2xl p-4 sm:p-5 shadow-sm">
                 <div className="flex items-center gap-3">

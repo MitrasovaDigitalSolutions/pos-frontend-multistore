@@ -1,11 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { FormDatePicker } from "@/components/forms/form-date-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useDashboardSummary, useJasaVsProduct } from "@/features/dashboard/api/dashboard-api";
 import { StatMiniCards } from "@/features/dashboard/components/stat-mini-cards";
-import { getDefaultDateRange, formatDate } from "@/lib/date-utils";
+import { getDefaultDateRange, formatDate, isInvalidDateRange } from "@/lib/date-utils";
 import { IconFilter } from "@tabler/icons-react";
 import { useState } from "react";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
@@ -77,6 +80,13 @@ interface DashboardFilterValues {
 }
 
 export function Dashboard() {
+  const { data: session } = useSession();
+  const userRoles = session?.user?.roles || [];
+  const userPermissions = session?.user?.permissions || [];
+  const hasViewReports =
+    hasRole(userRoles, "admin") ||
+    hasPermission(userRoles, userPermissions, "view_reports");
+
   const { from: defaultFrom, to: defaultTo } = getDefaultDateRange();
 
   const methods = useForm<DashboardFilterValues>({
@@ -90,18 +100,36 @@ export function Dashboard() {
     control: methods.control,
   });
 
+  const hasInvalidRange = isInvalidDateRange(watchFrom, watchTo);
+  const canQueryDashboard = hasViewReports && !hasInvalidRange;
+
   const [paymentMethod] = useState<string>("");
 
-  const { data: summary, isLoading: summaryLoading } = useDashboardSummary({
-    from: watchFrom || undefined,
-    to: watchTo || undefined,
-    payment_method: paymentMethod || undefined,
-  });
+  const { data: summary, isLoading: summaryLoading } = useDashboardSummary(
+    {
+      from: watchFrom || undefined,
+      to: watchTo || undefined,
+      payment_method: paymentMethod || undefined,
+    },
+    { enabled: canQueryDashboard }
+  );
 
-  const { data: jasaVsProduct, isLoading: jasaVsProductLoading } = useJasaVsProduct({
-    from: watchFrom || undefined,
-    to: watchTo || undefined,
-  });
+  const { data: jasaVsProduct, isLoading: jasaVsProductLoading } = useJasaVsProduct(
+    {
+      from: watchFrom || undefined,
+      to: watchTo || undefined,
+    },
+    { enabled: canQueryDashboard }
+  );
+
+  if (!hasViewReports) {
+    return (
+      <AccessDeniedState
+        description="Anda tidak memiliki izin untuk melihat ringkasan laporan dashboard."
+        requiredPermission="view_reports"
+      />
+    );
+  }
 
   const isLoading = summaryLoading;
 
@@ -130,6 +158,11 @@ export function Dashboard() {
             <p className="text-[10px] font-extrabold text-slate-400 mt-0.5 uppercase tracking-widest">
               Rentang: {formatDateRange()}
             </p>
+            {hasInvalidRange && (
+              <p className="text-[11px] font-semibold text-rose-600 mt-1">
+                Tanggal awal tidak boleh lebih besar dari tanggal akhir.
+              </p>
+            )}
           </div>
           <Popover>
             <PopoverTrigger

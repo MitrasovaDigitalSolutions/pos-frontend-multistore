@@ -213,11 +213,18 @@ export function getBatchExpiryMeta(expiredDate?: string | null): BatchExpiryMeta
 
     const formattedDate = formatDate(parsedDate, "dd MMM yyyy") || expiredDate;
     const shortDate = formatDate(parsedDate, "dd MMM yy") || formattedDate;
-    const expTime = parsedDate.getTime();
-    const nowTime = Date.now();
-    const diffDays = Math.ceil((expTime - nowTime) / (1000 * 60 * 60 * 24));
+    const expDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(expiredDate.trim())
+        ? new Date(
+              Number(expiredDate.trim().slice(0, 4)),
+              Number(expiredDate.trim().slice(5, 7)) - 1,
+              Number(expiredDate.trim().slice(8, 10))
+          )
+        : new Date(parsedDate.getFullYear(), parsedDate.getMonth(), parsedDate.getDate());
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffDays = Math.round((expDateOnly.getTime() - todayStart.getTime()) / (1000 * 60 * 60 * 24));
 
-    if (diffDays <= 0) {
+    if (diffDays < 0) {
         return {
             status: "expired",
             diffDays,
@@ -232,7 +239,7 @@ export function getBatchExpiryMeta(expiredDate?: string | null): BatchExpiryMeta
             diffDays,
             formattedDate,
             shortDate,
-            statusLabel: `${diffDays} hari lagi`,
+            statusLabel: diffDays === 0 ? "Exp hari ini" : `${diffDays} hari lagi`,
         };
     }
     if (diffDays <= EXPIRATION_THRESHOLDS.WARNING_DAYS) {

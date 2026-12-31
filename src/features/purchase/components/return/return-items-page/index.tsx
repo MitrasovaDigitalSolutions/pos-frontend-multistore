@@ -7,8 +7,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import { IconArrowLeft, IconBarcode, IconCheck, IconSparkles, IconUpload } from "@tabler/icons-react";
 import { useAppRouter } from "@/hooks/use-app-router";
-import { useState } from "react";
-import { FormProvider } from "react-hook-form";
+import { useMemo, useState } from "react";
+import { FormProvider, useWatch } from "react-hook-form";
 import { ReturnFinalizeDialog } from "../return-finalize-dialog";
 import { toast } from "sonner";
 import { usePurchaseReturnDetail } from "../../../api/purchase-api";
@@ -112,6 +112,20 @@ function ReturnItemsContainer({ returnId, returnObj }: { returnId: string; retur
         returnObj: activeReturn,
         onSaveSuccess: handleSaveSuccess,
     });
+
+    const watchedSupplierUid = useWatch({ control: headerForm.control, name: "supplier_uid" });
+    const watchedReceivingUid = useWatch({ control: headerForm.control, name: "receiving_uid" });
+
+    const draftReturnObj = useMemo(
+        () =>
+            ({
+                nomor_retur: "Akan Dibuat Otomatis",
+                total_nominal: activeTotalValue,
+                supplier_uid: watchedSupplierUid,
+                receiving_uid: watchedReceivingUid,
+            }) as unknown as PurchaseReturn,
+        [activeTotalValue, watchedSupplierUid, watchedReceivingUid]
+    );
 
     const effectiveFinalizeOpen = isReturnTutorial ? tutorialDialog === "return_finalize" : isFinalizeOpen;
 
@@ -262,12 +276,7 @@ function ReturnItemsContainer({ returnId, returnObj }: { returnId: string; retur
                                 usePurchaseTutorialStore.getState().setActiveDialog(val ? "return_finalize" : null);
                             }
                         }}
-                        returnObj={activeReturn || ({
-                            nomor_retur: "Akan Dibuat Otomatis",
-                            total_nominal: activeTotalValue,
-                            supplier_uid: headerForm.watch("supplier_uid"),
-                            receiving_uid: headerForm.watch("receiving_uid"),
-                        } as unknown as PurchaseReturn)}
+                        returnObj={activeReturn || draftReturnObj}
                         onConfirm={handleFinalizeConfirm}
                         isPending={isPending}
                     />

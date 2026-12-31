@@ -4,6 +4,7 @@ import { useMemo, useEffect, useCallback } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { todayStr } from "@/lib/date-utils";
 import {
     sellAssetSchema,
     type SellAssetSchemaInput,
@@ -49,7 +50,7 @@ export function useAssetSellForm({
         resolver: zodResolver(sellAssetSchema),
         mode: "onChange",
         defaultValues: {
-            tanggal_jual: new Date().toISOString().split("T")[0],
+            tanggal_jual: todayStr(),
             nominal_jual: undefined as unknown as number,
             cash_account_uid: validCashAccounts.length > 0 ? validCashAccounts[0].uid : "",
             offset_coa_uid: null,
@@ -186,7 +187,23 @@ export function useAssetSellForm({
 
     // 7. Form submit handler
     const handleSubmit = (values: SellAssetSchemaInput) => {
-        if (!asset) return;
+        if (!asset || sellAssetMutation.isPending) return;
+
+        if (asset.status === "dijual" || asset.status === "dihapus") {
+            toast.error("Aset yang sudah dijual atau dihapus tidak dapat dijual kembali.");
+            return;
+        }
+
+        const sellDateKey = (values.tanggal_jual || "").slice(0, 10);
+        const acquireDateKey = (asset.tanggal_perolehan || "").slice(0, 10);
+        if (sellDateKey && acquireDateKey && sellDateKey < acquireDateKey) {
+            form.setError("tanggal_jual", {
+                type: "manual",
+                message: "Tanggal jual tidak boleh lebih awal dari tanggal perolehan aset.",
+            });
+            toast.error("Tanggal jual tidak boleh lebih awal dari tanggal perolehan aset.");
+            return;
+        }
 
         if (isGain && !values.offset_coa_uid) {
             toast.error(

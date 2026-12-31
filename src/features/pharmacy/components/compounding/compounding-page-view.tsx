@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useSession } from "next-auth/react";
 import {
     IconArrowLeft,
     IconBookmarks,
@@ -10,10 +11,13 @@ import {
     IconX,
 } from "@tabler/icons-react";
 import { FormProvider } from "react-hook-form";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { Button } from "@/components/ui/button";
 import { Scrollable } from "@/components/ui/scrollable";
+import { hasPermission, hasRole } from "@/constants/roles";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { useAppRouter } from "@/hooks/use-app-router";
+import { useLicenseStatusQuery } from "@/features/license/api/license-api";
 import { useAppPreset } from "@/features/license/hooks/use-app-preset";
 import { ROUTES } from "@/constants/routes";
 import { useCompoundingForm } from "../../hooks/use-compounding-form";
@@ -30,13 +34,21 @@ interface CompoundingPageViewProps {
 
 export function CompoundingPageView({ draftId, templateId }: CompoundingPageViewProps) {
     const router = useAppRouter();
+    const { data: session, status } = useSession();
+    const { isLoading: isLicenseLoading } = useLicenseStatusQuery();
     const { isPharmacy } = useAppPreset();
 
+    const roles = session?.user?.roles || [];
+    const permissions = session?.user?.permissions || [];
+    const canCreateSales =
+        hasRole(roles, "admin") ||
+        hasPermission(roles, permissions, "create_sales");
+
     useEffect(() => {
-        if (!isPharmacy) {
+        if (!isLicenseLoading && !isPharmacy) {
             router.replace(ROUTES.CHECKOUT);
         }
-    }, [isPharmacy, router]);
+    }, [isLicenseLoading, isPharmacy, router]);
 
     const {
         methods,
@@ -74,7 +86,11 @@ export function CompoundingPageView({ draftId, templateId }: CompoundingPageView
                 if (!isSaveDisabled) {
                     onSave();
                 }
-            } else if (e.key === "Escape" && !isTemplatePickerOpen) {
+            } else if (e.key === "Escape" && !isTemplatePickerOpen && !e.defaultPrevented) {
+                const target = e.target as HTMLElement | null;
+                if (target?.closest('[role="dialog"], [role="listbox"], [data-radix-popper-content-wrapper]')) {
+                    return;
+                }
                 e.preventDefault();
                 onCancel();
             }
@@ -84,11 +100,32 @@ export function CompoundingPageView({ draftId, templateId }: CompoundingPageView
         return () => window.removeEventListener("keydown", handleKeyDown);
     }, [isSaveDisabled, onSave, onCancel, isTemplatePickerOpen]);
 
+    if (status === "loading" || isLicenseLoading) {
+        return (
+            <div className="min-h-[100dvh] bg-slate-100/70 p-4 animate-pulse space-y-4">
+                <div className="h-12 rounded-xl bg-slate-200" />
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                    <div className="lg:col-span-5 h-72 rounded-2xl bg-white" />
+                    <div className="lg:col-span-7 h-72 rounded-2xl bg-white" />
+                </div>
+            </div>
+        );
+    }
+
     if (!isPharmacy) return null;
+
+    if (!canCreateSales) {
+        return (
+            <AccessDeniedState
+                description="Anda tidak memiliki izin untuk meracik obat di kasir."
+                requiredPermission="create_sales"
+            />
+        );
+    }
 
     return (
         <FormProvider {...methods}>
-            <div className="h-[100dvh] max-h-[100dvh] bg-slate-100/70 dark:bg-slate-950 flex flex-col overflow-hidden">
+            <div className="min-h-[100dvh] lg:h-[100dvh] lg:max-h-[100dvh] bg-slate-100/70 dark:bg-slate-950 flex flex-col lg:overflow-hidden">
                 {/* Top Bar Header */}
                 <header className="bg-slate-900 text-white h-11 px-3 sm:px-4 flex items-center justify-between border-b border-slate-800 shrink-0 z-50 shadow-xs">
                     <div className="flex items-center gap-2">
@@ -128,11 +165,11 @@ export function CompoundingPageView({ draftId, templateId }: CompoundingPageView
                 </header>
 
                 {/* Main Content Workspace - Compact, Responsive 2 Columns */}
-                <main className="flex-1 min-h-0 p-2 sm:p-3 max-w-[1440px] mx-auto w-full overflow-hidden">
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 h-full min-h-0 items-stretch">
+                <main className="flex-1 min-h-0 p-2 sm:p-3 pb-28 lg:pb-3 max-w-[1440px] mx-auto w-full overflow-y-auto lg:overflow-hidden">
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:h-full min-h-0 items-stretch">
                         {/* Left Column (Info Racikan & Biaya Jasa) - 5 cols */}
-                        <div className="lg:col-span-5 h-full min-h-0 flex flex-col">
-                            <Scrollable className="flex-1 min-h-0 pr-1 sm:pr-1.5" scrollbarClassName="z-20">
+                        <div className="lg:col-span-5 lg:h-full min-h-0 flex flex-col">
+                            <Scrollable className="lg:flex-1 min-h-0 pr-0 lg:pr-1.5" scrollbarClassName="z-20">
                                 <div className="space-y-2.5 pb-2">
                                     <CompoundingHeaderCard
                                         onUpdateJumlahKemasan={handleUpdateJumlahKemasan}
@@ -149,7 +186,7 @@ export function CompoundingPageView({ draftId, templateId }: CompoundingPageView
                         </div>
 
                         {/* Right Column (Barcode Scanner & Komposisi Bahan Cards) - 7 cols */}
-                        <div className="lg:col-span-7 h-full min-h-0 flex flex-col gap-2">
+                        <div className="lg:col-span-7 lg:h-full min-h-0 flex flex-col gap-2">
                             {/* Barcode Search at the top */}
                             <div className="shrink-0">
                                 <CompoundingIngredientPicker
@@ -199,7 +236,7 @@ export function CompoundingPageView({ draftId, templateId }: CompoundingPageView
                                 <div className="flex items-center gap-1 text-[11px] text-slate-500">
                                     <span>Jasa & Wadah:</span>
                                     <span className="font-semibold text-slate-700 dark:text-slate-300 font-mono">
-                                        {formatRupiah(tuslahFee + embalaseFee)}
+                                        {formatRupiah((Number(tuslahFee) || 0) + (Number(embalaseFee) || 0))}
                                     </span>
                                 </div>
                                 <span className="text-slate-300 dark:text-slate-700 hidden sm:inline">|</span>
@@ -213,7 +250,7 @@ export function CompoundingPageView({ draftId, templateId }: CompoundingPageView
                         </div>
 
                         {/* Right: Floating Actions (Batal, Simpan ke Master, Masukkan ke Keranjang) */}
-                        <div className="flex items-center gap-2 self-end xs:self-auto w-full xs:w-auto">
+                        <div className="grid grid-cols-2 sm:flex items-center gap-2 self-end xs:self-auto w-full xs:w-auto">
                             <Button
                                 type="button"
                                 variant="outline"
@@ -237,11 +274,17 @@ export function CompoundingPageView({ draftId, templateId }: CompoundingPageView
                             <Button
                                 type="button"
                                 onClick={onSave}
-                                disabled={isSaveDisabled}
-                                className="h-9 px-4 sm:px-5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white shadow-md shadow-emerald-600/20 cursor-pointer flex items-center justify-center gap-1.5 flex-2 xs:flex-initial"
+                                disabled={isSaveDisabled || methods.formState.isSubmitting}
+                                className="col-span-2 sm:col-span-1 h-9 px-4 sm:px-5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white shadow-md shadow-emerald-600/20 cursor-pointer flex items-center justify-center gap-1.5"
                             >
                                 <IconShoppingCartPlus size={16} />
-                                <span>{isEditing ? "Perbarui Racikan" : "Masukkan ke Keranjang"}</span>
+                                <span>
+                                    {methods.formState.isSubmitting
+                                        ? "Menyimpan..."
+                                        : isEditing
+                                            ? "Simpan Perubahan"
+                                            : "Masukkan ke Keranjang"}
+                                </span>
                                 <kbd className="hidden sm:inline-block text-[9px] bg-emerald-700/80 px-1 py-0.5 rounded font-mono">
                                     Ctrl+Enter
                                 </kbd>

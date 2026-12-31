@@ -41,9 +41,9 @@ export function getItemSubtotal(item: BalanceSheetItem): { debit: number; credit
             amount: item.amount || 0,
         };
     }
-    let d = item.debit || 0;
-    let c = item.credit || 0;
-    let a = item.amount || 0;
+    let d = 0;
+    let c = 0;
+    let a = 0;
     for (const kid of kids) {
         const sub = getItemSubtotal(kid);
         d += sub.debit;

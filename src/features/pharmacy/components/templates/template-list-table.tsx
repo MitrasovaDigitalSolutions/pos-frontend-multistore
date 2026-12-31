@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
+import { hasPermission, hasRole } from "@/constants/roles";
 import { DataTable } from "@/components/ui/data-table";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -21,6 +23,12 @@ interface TemplateFilterValues {
 }
 
 export function TemplateListTable() {
+    const { data: session } = useSession();
+    const roles = session?.user?.roles || [];
+    const permissions = session?.user?.permissions || [];
+    const canManage =
+        hasRole(roles, "admin") ||
+        hasPermission(roles, permissions, "create_sales");
     const router = useAppRouter();
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(15);
@@ -55,15 +63,20 @@ export function TemplateListTable() {
     const deleteMutation = useDeletePrescriptionTemplate();
 
     const rawData = response?.data;
-    const isPaginated = rawData && typeof rawData === "object" && "data" in rawData;
-    const items: PrescriptionTemplate[] = isPaginated
+    const responseMeta = (response as unknown as { meta?: { total?: number; last_page?: number } })?.meta;
+    const isNestedPaginated = rawData && typeof rawData === "object" && "data" in rawData;
+    const items: PrescriptionTemplate[] = isNestedPaginated
         ? (rawData as { data: PrescriptionTemplate[] }).data
         : Array.isArray(rawData)
             ? rawData
             : [];
 
-    const total = isPaginated ? (rawData as { total: number }).total : items.length;
-    const lastPage = isPaginated ? (rawData as { last_page: number }).last_page : 1;
+    const total = isNestedPaginated
+        ? Number((rawData as { total?: number }).total ?? items.length)
+        : Number(responseMeta?.total ?? items.length);
+    const lastPage = isNestedPaginated
+        ? Number((rawData as { last_page?: number }).last_page ?? 1)
+        : Number(responseMeta?.last_page ?? 1);
 
     const handleDeleteClick = (template: PrescriptionTemplate) => {
         setTemplateToDelete(template);
@@ -100,14 +113,16 @@ export function TemplateListTable() {
                     </p>
                 </div>
 
-                <Button
-                    type="button"
-                    onClick={() => router.push(ROUTES.ADMIN_PHARMACY_TEMPLATES_CREATE)}
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm shadow-emerald-600/20"
-                >
-                    <IconPlus size={16} />
-                    <span>Tambah Template</span>
-                </Button>
+                {canManage && (
+                    <Button
+                        type="button"
+                        onClick={() => router.push(ROUTES.ADMIN_PHARMACY_TEMPLATES_CREATE)}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm shadow-emerald-600/20 w-full sm:w-auto justify-center"
+                    >
+                        <IconPlus size={16} />
+                        <span>Tambah Template</span>
+                    </Button>
+                )}
             </div>
 
             {/* Filter Form */}
@@ -130,7 +145,7 @@ export function TemplateListTable() {
                 columns={columns}
                 data={items}
                 onView={(item) => setSelectedTemplate(item)}
-                onDelete={handleDeleteClick}
+                onDelete={canManage ? handleDeleteClick : undefined}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 emptyMessage="Tidak ada template racikan ditemukan."

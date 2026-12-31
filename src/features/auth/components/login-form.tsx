@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { signIn, getSession, useSession } from "next-auth/react";
+import { signOut } from "@/lib/auth-helpers";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { toast } from "sonner";
 import { useActiveStoreStore } from "@/stores/active-store-store";
@@ -110,6 +111,7 @@ export function LoginForm() {
         if (
             status === "authenticated" &&
             session?.user &&
+            (session.user.stores?.length ?? 0) > 0 &&
             !isSubmittingRef.current &&
             !licenseGateOpen &&
             !isStoreDialogOpen
@@ -165,8 +167,9 @@ export function LoginForm() {
             pendingRolesRef.current = userRoles;
 
             if (stores.length === 0) {
-                isSubmittingRef.current = false;
                 toast.error("Akun Anda tidak memiliki akses ke toko manapun. Hubungi Admin.");
+                await signOut({ redirect: false });
+                isSubmittingRef.current = false;
                 return;
             }
 

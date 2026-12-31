@@ -142,7 +142,7 @@ export function ConsignmentPriceAlertDialog({
         </span>
       }
       scrollable={false}
-      className="sm:max-w-4xl flex flex-col max-h-[90vh] font-sans"
+      className="sm:max-w-4xl flex flex-col max-h-[90dvh] font-sans"
     >
       <FormProvider {...alertFormMethods}>
         <div className="space-y-4 my-4">

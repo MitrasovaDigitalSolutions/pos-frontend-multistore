@@ -9,8 +9,8 @@ import { FormTextarea } from "@/components/forms/form-textarea";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { MemberPayment } from "@/features/master/members/api/members-api";
 
-const voidPaymentSchema = z.object({
-    alasan: z.string().min(1, "Alasan pembatalan wajib diisi."),
+export const voidPaymentSchema = z.object({
+    alasan: z.string().trim().min(1, "Alasan pembatalan wajib diisi."),
 });
 
 type VoidPaymentInput = z.infer<typeof voidPaymentSchema>;

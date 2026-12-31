@@ -1,17 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import {
     IconArrowLeft,
     IconPill,
     IconPlus,
 } from "@tabler/icons-react";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/ui/data-table";
 import { FilterForm } from "@/components/forms/filter-form";
 import { FormInput } from "@/components/forms/form-input";
+import { hasPermission, hasRole } from "@/constants/roles";
 import { useAppRouter } from "@/hooks/use-app-router";
+import { useLicenseStatusQuery } from "@/features/license/api/license-api";
 import { useAppPreset } from "@/features/license/hooks/use-app-preset";
 import { ROUTES } from "@/constants/routes";
 import { usePrescriptionTemplates } from "../../api/pharmacy-api";
@@ -25,13 +29,21 @@ interface CompoundingFilterValues {
 
 export function CheckoutCompoundingListView() {
     const router = useAppRouter();
+    const { data: session, status } = useSession();
+    const { isLoading: isLicenseLoading } = useLicenseStatusQuery();
     const { isPharmacy } = useAppPreset();
 
+    const roles = session?.user?.roles || [];
+    const permissions = session?.user?.permissions || [];
+    const canCreateSales =
+        hasRole(roles, "admin") ||
+        hasPermission(roles, permissions, "create_sales");
+
     useEffect(() => {
-        if (!isPharmacy) {
+        if (!isLicenseLoading && !isPharmacy) {
             router.replace(ROUTES.CHECKOUT);
         }
-    }, [isPharmacy, router]);
+    }, [isLicenseLoading, isPharmacy, router]);
 
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(15);
@@ -55,22 +67,36 @@ export function CheckoutCompoundingListView() {
         setPage(1);
     };
 
-    const { data: response, isLoading, isFetching } = usePrescriptionTemplates({
-        search: debouncedSearch || undefined,
-        page,
-        per_page: perPage,
-    });
+    const { data: response, isLoading, isFetching } = usePrescriptionTemplates(
+        {
+            search: debouncedSearch || undefined,
+            page,
+            per_page: perPage,
+        },
+        {
+            enabled:
+                !isLicenseLoading &&
+                status !== "loading" &&
+                isPharmacy &&
+                canCreateSales,
+        }
+    );
 
     const rawData = response?.data;
-    const isPaginated = rawData && typeof rawData === "object" && "data" in rawData;
-    const items: PrescriptionTemplate[] = isPaginated
+    const responseMeta = (response as unknown as { meta?: { total?: number; last_page?: number } })?.meta;
+    const isNestedPaginated = rawData && typeof rawData === "object" && "data" in rawData;
+    const items: PrescriptionTemplate[] = isNestedPaginated
         ? (rawData as { data: PrescriptionTemplate[] }).data
         : Array.isArray(rawData)
             ? rawData
             : [];
 
-    const total = isPaginated ? (rawData as { total: number }).total : items.length;
-    const lastPage = isPaginated ? (rawData as { last_page: number }).last_page : 1;
+    const total = isNestedPaginated
+        ? Number((rawData as { total?: number }).total ?? items.length)
+        : Number(responseMeta?.total ?? items.length);
+    const lastPage = isNestedPaginated
+        ? Number((rawData as { last_page?: number }).last_page ?? 1)
+        : Number(responseMeta?.last_page ?? 1);
 
     const handleUseTemplate = (template: PrescriptionTemplate) => {
         router.push(`${ROUTES.CHECKOUT_COMPOUNDING_CREATE}?templateId=${template.uid}`);
@@ -78,10 +104,28 @@ export function CheckoutCompoundingListView() {
 
     const columns = useTemplateColumns();
 
+    if (status === "loading" || isLicenseLoading) {
+        return (
+            <div className="min-h-[100dvh] bg-slate-50/50 p-4 sm:p-6 animate-pulse space-y-4">
+                <div className="h-20 rounded-2xl bg-white border border-slate-200" />
+                <div className="h-72 rounded-2xl bg-white border border-slate-200" />
+            </div>
+        );
+    }
+
     if (!isPharmacy) return null;
 
+    if (!canCreateSales) {
+        return (
+            <AccessDeniedState
+                description="Anda tidak memiliki izin untuk mengakses racikan kasir."
+                requiredPermission="create_sales"
+            />
+        );
+    }
+
     return (
-        <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950 p-3 sm:p-6 pb-28 sm:pb-8">
+        <div className="min-h-[100dvh] bg-slate-50/50 dark:bg-slate-950 p-3 sm:p-6 pb-28 sm:pb-8">
             <div className="max-w-[1440px] mx-auto space-y-4">
                 {/* Header Navigation & Actions */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xs">

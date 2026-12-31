@@ -3,6 +3,7 @@ import { z } from "zod";
 export const expenseCategorySchema = z.object({
     nama: z
         .string()
+        .trim()
         .min(1, "Nama kategori wajib diisi")
         .max(255, "Nama kategori maksimal 255 karakter"),
     chart_of_account_uid: z
@@ -28,6 +29,14 @@ export const expenseCategorySchema = z.object({
                 .nullable()
         )
         .optional(),
+}).superRefine((data, ctx) => {
+    if (data.is_recurring && (data.hari_jatuh_tempo === null || data.hari_jatuh_tempo === undefined)) {
+        ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: "Tanggal jatuh tempo wajib diisi untuk kategori berulang",
+            path: ["hari_jatuh_tempo"],
+        });
+    }
 });
 
 export type ExpenseCategoryInput = z.infer<typeof expenseCategorySchema>;
@@ -39,7 +48,7 @@ export const expenseSchema = z.object({
     cash_account_uid: z
         .string({ message: "Akun kas wajib dipilih" })
         .min(1, "Akun kas wajib dipilih"),
-    amount: z
+    amount: z.coerce
         .number({ message: "Jumlah pengeluaran wajib diisi" })
         .min(1, "Jumlah minimal Rp 1"),
     nama: z

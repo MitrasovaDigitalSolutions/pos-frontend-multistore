@@ -20,6 +20,7 @@ import {
 } from "../../schemas/asset-penyusutan-schema";
 import { useCreateAssetPenyusutan } from "../../api/assets-api";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
+import { todayStr } from "@/lib/date-utils";
 import type { Asset } from "../../types";
 
 interface AssetPenyusutanDialogProps {
@@ -49,7 +50,7 @@ export function AssetPenyusutanDialog({
     } = useForm<AssetPenyusutanSchemaInput>({
         resolver: zodResolver(assetPenyusutanSchema),
         defaultValues: {
-            tanggal: new Date().toISOString().split("T")[0],
+            tanggal: todayStr(),
             nominal: 0,
             keterangan: asset ? `Penyusutan aset ${asset.nama}` : null,
         },
@@ -64,7 +65,7 @@ export function AssetPenyusutanDialog({
     const isPending = createPenyusutan.isPending;
 
     const onSubmit = (data: AssetPenyusutanSchemaInput) => {
-        if (!asset) return;
+        if (!asset || isPending) return;
         if (data.nominal > maxSusut) {
             toast.error(`Nominal tidak boleh melebihi sisa susut (${formatRupiah(maxSusut)})`);
             return;
@@ -187,6 +188,11 @@ export function AssetPenyusutanDialog({
                         {isExceedingMax && (
                             <p className="text-[10px] text-rose-500 font-medium">
                                 Melebihi sisa nilai susut maksimum ({formatRupiah(maxSusut)})
+                            </p>
+                        )}
+                        {!isExceedingMax && errors.nominal && (
+                            <p className="text-[10px] text-rose-500 font-medium">
+                                {errors.nominal.message}
                             </p>
                         )}
                     </div>

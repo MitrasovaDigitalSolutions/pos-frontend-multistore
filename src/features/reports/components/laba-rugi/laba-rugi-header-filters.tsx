@@ -48,8 +48,15 @@ export function LabaRugiHeaderFilters({
     const [isPrintDialogOpen, setIsPrintDialogOpen] = useState<boolean>(false);
 
     const handlePrintConfirm = (data: LabaRugiPrintFilterValues) => {
-        const url = `/api/proxy/v1/reports/print/laba-rugi?from=${data.fromDate}&to=${data.toDate}&interval=${data.interval}&paper_size=${data.paperSize}&orientation=${data.orientation}`;
-        window.open(url, "_blank");
+        const params = new URLSearchParams({
+            from: data.fromDate,
+            to: data.toDate,
+            interval: data.interval,
+            paper_size: data.paperSize,
+            orientation: data.orientation,
+        });
+        const url = `/api/proxy/v1/reports/print/laba-rugi?${params.toString()}`;
+        window.open(url, "_blank", "noopener,noreferrer");
     };
 
     const intervalOptions = [

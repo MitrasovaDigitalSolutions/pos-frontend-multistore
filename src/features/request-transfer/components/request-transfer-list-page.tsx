@@ -54,8 +54,12 @@ export function RequestTransferListPage({ mode = "outgoing" }: RequestTransferLi
         search: debouncedSearch || undefined,
     };
 
-    const outgoingResult = useOutgoingRequestTransfers(filterParams);
-    const incomingResult = useIncomingRequestTransfers(filterParams);
+    const outgoingResult = useOutgoingRequestTransfers(filterParams, {
+        enabled: canAccess && mode === "outgoing",
+    });
+    const incomingResult = useIncomingRequestTransfers(filterParams, {
+        enabled: canAccess && mode === "incoming",
+    });
 
     const activeQuery = mode === "incoming" ? incomingResult : outgoingResult;
     const { data: summariesData, isLoading, isFetching } = activeQuery;

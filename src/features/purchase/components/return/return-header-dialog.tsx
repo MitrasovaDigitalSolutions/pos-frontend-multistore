@@ -130,7 +130,7 @@ export function ReturnHeaderDialog({ open, onOpenChange, returnObj }: ReturnHead
                     <span>Edit Informasi Retur Pembelian</span>
                 </>
             }
-            className="max-w-md flex flex-col max-h-[90vh]"
+            className="max-w-md flex flex-col max-h-[90dvh]"
         >
             <FormProvider {...methods}>
                 <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 pt-4">

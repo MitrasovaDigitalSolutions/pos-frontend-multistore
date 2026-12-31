@@ -50,8 +50,16 @@ export function PembelianHeaderFilters({
     const [isPrintDialogOpen, setIsPrintDialogOpen] = useState<boolean>(false);
 
     const handlePrintConfirm = (data: PembelianPrintFilterValues) => {
-        const url = `/api/proxy/v1/reports/print/pembelian?from=${data.fromDate}&to=${data.toDate}&include_items=${data.includeItems}&include_payments=${data.includePayments}&paper_size=${data.paperSize}&orientation=${data.orientation}`;
-        window.open(url, "_blank");
+        const params = new URLSearchParams({
+            from: data.fromDate,
+            to: data.toDate,
+            include_items: String(data.includeItems),
+            include_payments: String(data.includePayments),
+            paper_size: data.paperSize,
+            orientation: data.orientation,
+        });
+        const url = `/api/proxy/v1/reports/print/pembelian?${params.toString()}`;
+        window.open(url, "_blank", "noopener,noreferrer");
     };
 
     return (

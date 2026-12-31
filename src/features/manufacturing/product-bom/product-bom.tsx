@@ -20,7 +20,7 @@ interface FilterValues {
 }
 
 export function ProductBom() {
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
     const canView =
@@ -52,14 +52,17 @@ export function ProductBom() {
     };
 
     // Load only finished goods (is_raw_material: "0")
-    const { data: productsData, isLoading, isFetching } = useProducts({
-        page,
-        per_page: perPage,
-        is_raw_material: "0",
-        is_jasa: "0",
-        status: "active",
-        search: debouncedSearch || undefined,
-    });
+    const { data: productsData, isLoading, isFetching } = useProducts(
+        {
+            page,
+            per_page: perPage,
+            is_raw_material: "0",
+            is_jasa: "0",
+            status: "active",
+            search: debouncedSearch || undefined,
+        },
+        { enabled: status !== "loading" && canView }
+    );
 
     const columns = useMemo<ColumnDef<Product>[]>(
         () => [
@@ -120,6 +123,15 @@ export function ProductBom() {
         []
     );
 
+    if (status === "loading") {
+        return (
+            <div className="space-y-4 animate-pulse pb-28 sm:pb-8">
+                <div className="h-24 rounded-2xl bg-white border border-slate-100 p-4" />
+                <div className="h-64 rounded-2xl bg-white border border-slate-100 p-4" />
+            </div>
+        );
+    }
+
     if (!canView) {
         return (
             <AccessDeniedState
@@ -139,7 +151,7 @@ export function ProductBom() {
     }
 
     return (
-        <section className="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-2">
+        <section className="bg-white border border-slate-100 rounded-2xl shadow-sm p-4 sm:p-6 pb-28 sm:pb-8 space-y-2">
             <div className="flex justify-between items-center border-b border-slate-50 pb-4">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100/80 shrink-0">

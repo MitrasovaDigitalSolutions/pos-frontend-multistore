@@ -12,12 +12,14 @@ export function formatDosisKalkulasi(
     jumlahKemasan: number,
     satuan?: string
 ): string {
-    const safeKemasan = Math.max(1, Number(jumlahKemasan) || 1);
-    const safeQty = Math.max(0, Number(kuantitas) || 0);
+    const rawKemasan = Number(jumlahKemasan);
+    const safeKemasan = Number.isFinite(rawKemasan) ? Math.max(1, rawKemasan) : 1;
+    const rawQty = Number(kuantitas);
+    const safeQty = Number.isFinite(rawQty) ? Math.max(0, rawQty) : 0;
     const dosisNum = safeQty / safeKemasan;
 
     // Format to max 2 decimals, trim trailing zeros (e.g. 0.5 instead of 0.50, 1 instead of 1.00)
-    const formattedNum = Number(dosisNum.toFixed(2)).toString();
+    const formattedNum = Number.isFinite(dosisNum) ? Number(dosisNum.toFixed(2)).toString() : "0";
     const unit = satuan || "satuan";
     return `${formattedNum} ${unit}/kemasan`;
 }

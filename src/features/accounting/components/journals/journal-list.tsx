@@ -7,8 +7,7 @@ import { DataTable } from "@/components/ui/data-table";
 import { hasPermission, hasRole } from "@/constants/roles";
 import { IconPlus } from "@tabler/icons-react";
 import { ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
-import { id as localeId } from "date-fns/locale";
+import { formatDate } from "@/lib/date-utils";
 import { useSession } from "next-auth/react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -53,10 +52,9 @@ export function JournalList({
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
 
-    // Admins or users with view_reports can view, and manage_reports can create/edit/void.
     const canManageJournals =
         hasRole(userRoles, "admin") ||
-        hasPermission(userRoles, userPermissions, "view_reports");
+        hasPermission(userRoles, userPermissions, "manage_manual_journals");
 
     const voidMutation = useDeleteManualJournal();
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -68,7 +66,7 @@ export function JournalList({
     };
 
     const handleConfirmVoid = () => {
-        if (!journalToVoid) return;
+        if (!journalToVoid || voidMutation.isPending) return;
         voidMutation.mutate(journalToVoid.uid, {
             onSuccess: () => {
                 toast.success(`Jurnal "${journalToVoid.reference_number}" berhasil dibatalkan (voided).`);
@@ -109,10 +107,9 @@ export function JournalList({
                 accessorKey: "transaction_date",
                 header: "Tanggal",
                 cell: ({ row }) => {
-                    const d = new Date(row.original.transaction_date);
                     return (
                         <span className="text-slate-600 text-xs whitespace-nowrap">
-                            {format(d, "dd MMM yyyy", { locale: localeId })}
+                            {formatDate(row.original.transaction_date, "dd MMM yyyy") || "-"}
                         </span>
                     );
                 },
@@ -161,7 +158,7 @@ export function JournalList({
 
     return (
         <section className="bg-white border border-slate-100 rounded-2xl shadow-sm p-6 space-y-4">
-            <div className="flex justify-between items-center border-b border-slate-50 pb-4">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-50 pb-4">
                 <div>
                     <h3 className="text-sm font-bold text-slate-900">
                         List Jurnal Manual
@@ -200,10 +197,10 @@ export function JournalList({
                     virtualize={true}
                     estimateRowHeight={44}
                     // Custom action overrides so that we can pass details, drafts edit, and custom void dialog
-                    hideEdit={(row) => row.status !== "draft"}
-                    hideDelete={(row) => row.status === "voided"}
-                    onEdit={onEdit}
-                    onDelete={handleVoidClick}
+                    hideEdit={(row) => !canManageJournals || row.status !== "draft"}
+                    hideDelete={(row) => !canManageJournals || row.status === "voided"}
+                    onEdit={canManageJournals ? onEdit : undefined}
+                    onDelete={canManageJournals ? handleVoidClick : undefined}
                     onView={onView}
                 />
             </div>

@@ -6,6 +6,8 @@ import { IconReceipt } from "@tabler/icons-react";
 import { FormProvider } from "react-hook-form";
 
 import { Show } from "@/components/ui/show";
+import { useAppPreset } from "@/features/license/hooks/use-app-preset";
+import { usePharmacyCheckoutStore } from "@/features/pharmacy/hooks/use-pharmacy-checkout-store";
 
 // Types & Hooks
 import type { PaymentDialogProps } from "./types/payment-dialog.types";
@@ -28,6 +30,10 @@ export function PaymentDialog(props: PaymentDialogProps) {
         selectedMember,
         cartList,
     } = props;
+
+    const { isPharmacy } = useAppPreset();
+    const compoundedCount = usePharmacyCheckoutStore((state) => state.compoundedItems.length);
+    const totalCartItems = cartList.length + (isPharmacy ? compoundedCount : 0);
 
     const {
         methods,
@@ -56,7 +62,7 @@ export function PaymentDialog(props: PaymentDialogProps) {
                         </div>
                         <div>
                             <span className="text-sm font-black tracking-tight text-slate-900 block leading-tight">Proses Pembayaran</span>
-                            <span className="text-[10px] font-bold text-slate-500 leading-none">{cartList.length} item di keranjang</span>
+                            <span className="text-[10px] font-bold text-slate-500 leading-none">{totalCartItems} item di keranjang</span>
                         </div>
                     </div>
                 </div>

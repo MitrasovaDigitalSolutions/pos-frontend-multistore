@@ -21,6 +21,7 @@ import {
 } from "../../../schemas/asset-penyusutan-schema";
 import { useCreateAssetPenyusutan } from "../../../api/assets-api";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
+import { todayStr } from "@/lib/date-utils";
 import type { Asset } from "../../../types";
 
 interface AssetDetailDepreciationFormProps {
@@ -52,7 +53,7 @@ export function AssetDetailDepreciationForm({
     } = useForm<AssetPenyusutanSchemaInput>({
         resolver: zodResolver(assetPenyusutanSchema),
         defaultValues: {
-            tanggal: new Date().toISOString().split("T")[0],
+            tanggal: todayStr(),
             nominal: 0,
             keterangan: `Penyusutan aset ${asset.nama}`,
         },
@@ -70,6 +71,7 @@ export function AssetDetailDepreciationForm({
     const isPending = createPenyusutan.isPending;
 
     const onSubmit = (data: AssetPenyusutanSchemaInput) => {
+        if (isPending) return;
         if (data.nominal <= 0) {
             toast.error("Nominal penyusutan harus lebih dari Rp 0.");
             return;
@@ -185,6 +187,11 @@ export function AssetDetailDepreciationForm({
                         {isExceedingMax && (
                             <p className="text-[10px] text-rose-500 font-medium">
                                 Melebihi sisa nilai susut maksimum ({formatRupiah(maxSusut)})
+                            </p>
+                        )}
+                        {!isExceedingMax && errors.nominal && (
+                            <p className="text-[10px] text-rose-500 font-medium">
+                                {errors.nominal.message}
                             </p>
                         )}
                     </div>

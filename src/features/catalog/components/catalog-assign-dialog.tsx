@@ -54,12 +54,15 @@ export function CatalogAssignDialog({
         return storesRes?.data ?? (isMock ? MOCK_CATALOG_STORES : []);
     }, [isMock, storesRes?.data]);
 
+    const productStores = product?.product_stores;
     const assignments = useMemo(() => {
         if (isMock) {
-            return product?.product_stores ?? MOCK_CATALOG_ASSIGNMENTS;
+            return Array.isArray(productStores)
+                ? productStores
+                : MOCK_CATALOG_ASSIGNMENTS;
         }
-        return rawAssignments ?? [];
-    }, [isMock, product?.product_stores, rawAssignments]);
+        return Array.isArray(rawAssignments) ? rawAssignments : [];
+    }, [isMock, productStores, rawAssignments]);
 
     const isLoading = isLoadingStores || isLoadingAssignments;
 
@@ -318,7 +321,7 @@ export function CatalogAssignDialog({
                     </div>
                 </div>
             }
-            className="!max-w-4xl w-full h-[88vh] max-h-[88vh] flex flex-col"
+            className="!max-w-4xl w-full h-[88dvh] max-h-[88dvh] flex flex-col"
             scrollable={false}
         >
             <FormProvider {...methods}>

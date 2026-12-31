@@ -199,6 +199,16 @@ export function CreateRemittanceDialog({
   };
 
   const onSubmit = (values: CreateRemittanceFormValues) => {
+    if (createMutation.isPending) return;
+
+    const sourceAcc = cashAccounts.find((a) => a.uid === values.cash_account_source_uid);
+    if (sourceAcc && activeSummary.totalWajibSetor > Number(sourceAcc.saldo || 0)) {
+      toast.error(
+        `Saldo akun "${sourceAcc.nama}" tidak mencukupi untuk setoran ini (${formatRupiah(sourceAcc.saldo || 0)}).`
+      );
+      return;
+    }
+
     createMutation.mutate(
       {
         sale_item_uids: values.sale_item_uids,

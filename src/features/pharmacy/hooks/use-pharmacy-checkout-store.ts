@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
+import { createJSONStorage, persist } from "zustand/middleware";
 import type { CompoundedItem } from "../types";
 
 interface PharmacyCheckoutState {
@@ -9,6 +9,7 @@ interface PharmacyCheckoutState {
     addCompoundedItem: (item: CompoundedItem) => void;
     updateCompoundedItem: (uid: string, updated: CompoundedItem) => void;
     removeCompoundedItem: (uid: string) => void;
+    setCompoundedItems: (items: CompoundedItem[]) => void;
     clearCompoundedItems: () => void;
 
     // Bulk Reset
@@ -37,6 +38,11 @@ export const usePharmacyCheckoutStore = create<PharmacyCheckoutState>()(
                     compoundedItems: state.compoundedItems.filter((item) => item.uid !== uid),
                 })),
 
+            setCompoundedItems: (items) =>
+                set({
+                    compoundedItems: items,
+                }),
+
             clearCompoundedItems: () => set({ compoundedItems: [] }),
 
             clearPharmacyCheckout: () =>
@@ -46,6 +52,7 @@ export const usePharmacyCheckoutStore = create<PharmacyCheckoutState>()(
         }),
         {
             name: "pharmacy_checkout_storage",
+            storage: createJSONStorage(() => sessionStorage),
         }
     )
 );

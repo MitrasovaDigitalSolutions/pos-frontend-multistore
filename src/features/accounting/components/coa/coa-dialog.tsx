@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useForm, FormProvider, Controller, type Resolver, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -38,6 +38,25 @@ export function CoaDialog({
     const createMutation = useCreateChartOfAccount();
     const updateMutation = useUpdateChartOfAccount();
     const { data: flatAccounts } = useFlatChartOfAccounts();
+
+    // Exclude current account and all of its descendants to prevent circular parent loops
+    const excludedParentUids = useMemo(() => {
+        if (!account?.uid) return [];
+        const excluded = new Set<string>([account.uid]);
+        if (flatAccounts && flatAccounts.length > 0) {
+            let added = true;
+            while (added) {
+                added = false;
+                for (const acc of flatAccounts) {
+                    if (acc.parent_uid && excluded.has(acc.parent_uid) && !excluded.has(acc.uid)) {
+                        excluded.add(acc.uid);
+                        added = true;
+                    }
+                }
+            }
+        }
+        return Array.from(excluded);
+    }, [account, flatAccounts]);
 
     const methods = useForm<CoaSchemaInput>({
         resolver: zodResolver(coaSchema) as Resolver<CoaSchemaInput>,
@@ -166,8 +185,8 @@ export function CoaDialog({
                             placeholder="Pilih Akun Induk (Kosongkan jika akun utama/level 1)"
                             dialogTitle="Pilih Akun Induk (Parent CoA)"
                             accounts={flatAccounts}
-                            isPostable={undefined}
-                            excludeUid={account?.uid}
+                            isPostable={null}
+                            excludeUids={excludedParentUids}
                             allowClear={true}
                             size="md"
                             disabled={isSubmitting}
@@ -259,7 +278,7 @@ export function CoaDialog({
                                     <span>Menyimpan...</span>
                                 </>
                             ) : (
-                                <span>{isEdit ? "Simpan Perubahan" : "Tambah Akun"}</span>
+                                <span>{isEdit ? "Simpan Perubahan" : "Simpan Akun"}</span>
                             )}
                         </Button>
                     </div>

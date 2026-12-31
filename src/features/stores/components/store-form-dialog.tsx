@@ -213,6 +213,8 @@ export function StoreFormDialog({ open, onOpenChange, editingStore }: StoreFormD
                                 ? "Menyimpan..."
                                 : isCreateBlocked
                                 ? "Add-on Multi-Store Diperlukan"
+                                : isEdit
+                                ? "Simpan Perubahan"
                                 : "Simpan Toko"}
                         </Button>
                     </form>

@@ -50,7 +50,7 @@ export function ReceiptDialog({
                     <span>Pembayaran Sukses!</span>
                 </div>
             }
-            className="max-w-md flex flex-col max-h-[90vh] sm:max-h-[85vh]"
+            className="max-w-md flex flex-col max-h-[90dvh] sm:max-h-[85dvh]"
             showCloseButton={false}
         >
 

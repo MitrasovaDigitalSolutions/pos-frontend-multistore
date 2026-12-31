@@ -159,7 +159,7 @@ export function useManualJournalEditor({
             totalDebit: deb,
             totalCredit: cred,
             difference: diff,
-            isBalanced: diff < 0.01 && deb > 0,
+            isBalanced: diff <= 0.01 && deb > 0,
         };
     }, [watchedLines]);
 
@@ -379,14 +379,17 @@ export function useManualJournalEditor({
     };
 
     const handleSave = async (targetStatus: "draft" | "posted") => {
+        if (isPending) return;
         setValue("status", targetStatus);
 
-        if (targetStatus === "posted") {
-            const isValid = await trigger();
-            if (!isValid) {
-                toast.error("Mohon lengkapi dan seimbangkan semua baris akun jurnal sebelum memposting.");
-                return;
-            }
+        const isValid = await trigger();
+        if (!isValid) {
+            toast.error(
+                targetStatus === "posted"
+                    ? "Mohon lengkapi dan seimbangkan semua baris akun jurnal sebelum memposting."
+                    : "Mohon lengkapi tanggal, keterangan, dan baris akun jurnal dengan benar."
+            );
+            return;
         }
 
         const formData = getValues();

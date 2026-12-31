@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { todayStr } from "@/lib/date-utils";
 import {
     createAssetSchema,
     updateAssetSchema,
@@ -62,7 +63,7 @@ export function useAssetForm({
             nama: "",
             asset_category_uid: "",
             kode_aset: null,
-            tanggal_perolehan: new Date().toISOString().split("T")[0],
+            tanggal_perolehan: todayStr(),
             harga_perolehan: 0,
             nilai_residu: 0,
             sumber_perolehan: "kas",
@@ -185,6 +186,15 @@ export function useAssetForm({
     }, [isEdit, watchedSumber, selectedCashAccount, watchedHarga]);
 
     const handleCreateSubmit = (values: CreateAssetSchemaInput) => {
+        if (isPending) return;
+        if (isCashInsufficient) {
+            toast.error("Saldo akun kas/bank tidak mencukupi untuk perolehan aset ini.");
+            return;
+        }
+        if (isHargaExceedingQuota || isAkumulasiExceedingQuota) {
+            toast.error("Nominal melebihi kuota saldo awal kategori aset.");
+            return;
+        }
         const payload = { ...values };
         if (payload.sumber_perolehan === "existing") {
             payload.cash_account_uid = null;
@@ -206,7 +216,16 @@ export function useAssetForm({
     };
 
     const handleUpdateSubmit = (values: UpdateAssetSchemaInput) => {
-        if (!editingAsset) return;
+        if (!editingAsset || isPending) return;
+        const hargaPerolehan = Number(editingAsset.harga_perolehan) || 0;
+        const nextResidu = Number(values.nilai_residu) || 0;
+        if (hargaPerolehan > 0 && nextResidu >= hargaPerolehan) {
+            updateForm.setError("nilai_residu", {
+                type: "manual",
+                message: "Nilai residu tidak boleh sama dengan atau melebihi harga perolehan",
+            });
+            return;
+        }
         updateAssetMutation.mutate(
             {
                 uid: editingAsset.uid,

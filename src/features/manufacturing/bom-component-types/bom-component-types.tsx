@@ -25,7 +25,7 @@ interface FilterValues {
 }
 
 export function BomComponentTypes() {
-    const { data: session } = useSession();
+    const { data: session, status } = useSession();
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
     const canView =
@@ -60,14 +60,17 @@ export function BomComponentTypes() {
         setPage(1);
     };
 
-    const { data: typesData, isLoading, isFetching } = useBomComponentTypes({
-        page,
-        per_page: perPage,
-        sort_by: sortBy,
-        sort_order: sortOrder,
-        search: debouncedSearch || undefined,
-        kategori_bisnis: filterKategoriBisnis || undefined,
-    });
+    const { data: typesData, isLoading, isFetching } = useBomComponentTypes(
+        {
+            page,
+            per_page: perPage,
+            sort_by: sortBy,
+            sort_order: sortOrder,
+            search: debouncedSearch || undefined,
+            kategori_bisnis: filterKategoriBisnis || undefined,
+        },
+        { enabled: status !== "loading" && canView }
+    );
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingType, setEditingType] = useState<BomComponentType | null>(null);
@@ -82,6 +85,15 @@ export function BomComponentTypes() {
             deskripsi: "",
         },
     });
+
+    if (status === "loading") {
+        return (
+            <div className="space-y-4 animate-pulse pb-28 sm:pb-8">
+                <div className="h-24 rounded-2xl bg-white border border-slate-100 p-4" />
+                <div className="h-64 rounded-2xl bg-white border border-slate-100 p-4" />
+            </div>
+        );
+    }
 
     if (!canView) {
         return (
@@ -116,7 +128,7 @@ export function BomComponentTypes() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 pb-28 sm:pb-8">
             <FormProvider {...dialogMethods}>
                 <BomComponentTypeList
                     types={typesData?.data || []}

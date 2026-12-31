@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGetData, apiGetList, apiPost } from "@/shared/api/api-client";
 import { ENDPOINTS } from "@/shared/api/endpoints";
+import { queryKeys } from "@/lib/query-keys";
 import type { ApiResponse } from "@/types/api";
 import { REMITTANCE_QUERY_KEYS } from "../constants";
 import type {
@@ -127,6 +128,7 @@ export function useCreateStoreRemittance() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: REMITTANCE_QUERY_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cashAccounts.all });
     },
   });
 }
@@ -142,6 +144,7 @@ export function useVerifyStoreRemittance() {
       apiPost<ApiResponse<StoreRemittance>>(ENDPOINTS.STORE_REMITTANCES.VERIFY(uid)),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: REMITTANCE_QUERY_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cashAccounts.all });
     },
   });
 }
@@ -160,6 +163,7 @@ export function useRejectStoreRemittance() {
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: REMITTANCE_QUERY_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.cashAccounts.all });
     },
   });
 }

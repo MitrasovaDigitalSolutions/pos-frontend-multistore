@@ -50,6 +50,7 @@ interface UseProductFormDialogProps {
     onOpenChange: (open: boolean) => void;
     editingProduct: Product | null;
     duplicateProduct?: Product | null;
+    initialName?: string;
     onSuccess?: (product: Product) => void;
 }
 
@@ -58,6 +59,7 @@ export function useProductFormDialog({
     onOpenChange,
     editingProduct,
     duplicateProduct,
+    initialName,
     onSuccess,
 }: UseProductFormDialogProps) {
     const createProduct = useCreateProduct();
@@ -159,10 +161,13 @@ export function useProductFormDialog({
                     status: "active",
                 });
             } else {
-                reset(defaultProductValues);
+                reset({
+                    ...defaultProductValues,
+                    nama: initialName || "",
+                });
             }
         }
-    }, [open, editingProduct, duplicateProduct, hasManufacturingLicense, reset]);
+    }, [open, editingProduct, duplicateProduct, initialName, hasManufacturingLicense, reset]);
 
     const activeProduct = editingProduct ?? duplicateProduct;
 

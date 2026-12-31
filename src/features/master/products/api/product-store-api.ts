@@ -2,7 +2,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { invalidateProductMasterQueries, invalidateStockQueries } from "@/lib/cache-invalidation";
 import {
     apiDelete,
-    apiGet,
+    apiGetData,
     apiPatch,
     apiPost
 } from "@/shared/api/api-client";
@@ -12,7 +12,7 @@ import type { ProductStore } from "../types";
 export function useProductStores(productUid?: string) {
     return useQuery<ProductStore[]>({
         queryKey: queryKeys.productStores.list(productUid!),
-        queryFn: () => apiGet<ProductStore[]>(`/v1/products/${productUid}/stores`),
+        queryFn: () => apiGetData<ProductStore[]>(`/v1/products/${productUid}/stores`),
         enabled: !!productUid,
     });
 }

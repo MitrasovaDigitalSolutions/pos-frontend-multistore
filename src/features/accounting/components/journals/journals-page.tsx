@@ -27,8 +27,10 @@ export function JournalsPage() {
     const userRoles = session?.user?.roles || [];
     const userPermissions = session?.user?.permissions || [];
 
-    const hasViewReports =
+    const hasViewJournals =
         hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "view_manual_journals") ||
+        hasPermission(userRoles, userPermissions, "manage_manual_journals") ||
         hasPermission(userRoles, userPermissions, "view_reports");
 
     // Table state
@@ -70,11 +72,11 @@ export function JournalsPage() {
     const serverJournals = journalsData?.data || [];
     const displayJournals = isTutorialRunning && serverJournals.length === 0 ? MOCK_JOURNALS : serverJournals;
 
-    if (!hasViewReports) {
+    if (!hasViewJournals) {
         return (
             <AccessDeniedState
                 description="Anda tidak memiliki izin untuk melihat atau mengelola jurnal akuntansi manual."
-                requiredPermission="view_reports"
+                requiredPermission="view_manual_journals"
             />
         );
     }
@@ -99,7 +101,7 @@ export function JournalsPage() {
     ];
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 pb-28 sm:pb-8">
             <JournalList
                 journals={displayJournals}
                 meta={journalsData?.meta}

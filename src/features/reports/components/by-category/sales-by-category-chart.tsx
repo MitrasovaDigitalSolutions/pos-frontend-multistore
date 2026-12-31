@@ -118,7 +118,8 @@ export function SalesByCategoryChart({ data, isLoading }: SalesByCategoryChartPr
           Tidak ada data penjualan untuk periode ini.
         </div>
       ) : (
-        <div style={{ width: "100%", height: 260 }}>
+        <div className="w-full overflow-x-auto">
+        <div style={{ width: "100%", minWidth: 320, height: 260 }}>
           {mounted && (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
@@ -141,9 +142,10 @@ export function SalesByCategoryChart({ data, isLoading }: SalesByCategoryChartPr
                   tickLine={false}
                   width={52}
                   tickFormatter={(v) => {
-                    if (v >= 1_000_000_000) return `${(v / 1_000_000_000).toFixed(1)}M`;
-                    if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}jt`;
-                    if (v >= 1_000) return `${(v / 1_000).toFixed(0)}k`;
+                    const absV = Math.abs(v);
+                    if (absV >= 1_000_000_000) return `${(v / 1_000_000_000).toFixed(1)}M`;
+                    if (absV >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}jt`;
+                    if (absV >= 1_000) return `${(v / 1_000).toFixed(0)}k`;
                     return `${v}`;
                   }}
                 />
@@ -172,6 +174,7 @@ export function SalesByCategoryChart({ data, isLoading }: SalesByCategoryChartPr
               </BarChart>
             </ResponsiveContainer>
           )}
+        </div>
         </div>
       )}
     </div>

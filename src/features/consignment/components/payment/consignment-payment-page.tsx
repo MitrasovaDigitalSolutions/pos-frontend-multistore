@@ -1,5 +1,8 @@
 "use client";
 
+import { useSession } from "next-auth/react";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { FilterForm } from "@/components/forms/filter-form";
 import { FormInput } from "@/components/forms/form-input";
 import { Button } from "@/components/ui/button";
@@ -26,6 +29,17 @@ interface PaymentFilterValues {
 
 export function ConsignmentPaymentPage() {
   const router = useAppRouter();
+  const { data: session } = useSession();
+  const userRoles = session?.user?.roles || [];
+  const userPermissions = session?.user?.permissions || [];
+  const canManageConsignment =
+    hasRole(userRoles, "admin") ||
+    hasPermission(userRoles, userPermissions, "manage_consignment") ||
+    hasPermission(userRoles, userPermissions, "manage_purchase");
+  const canViewConsignment =
+    canManageConsignment ||
+    hasPermission(userRoles, userPermissions, "view_consignment") ||
+    hasPermission(userRoles, userPermissions, "view_purchase");
   const searchParams = useSearchParams();
   const targetUid = searchParams.get("uid");
 
@@ -191,6 +205,16 @@ export function ConsignmentPaymentPage() {
     setPage(1);
   };
 
+  if (!canViewConsignment) {
+    return (
+      <AccessDeniedState
+        title="Akses Ditolak"
+        description="Anda tidak memiliki izin untuk melihat atau mengelola pelunasan konsinyasi."
+        requiredPermission="view_consignment"
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Header Banner (Identical layout to Consignment Receiving) */}
@@ -259,6 +283,7 @@ export function ConsignmentPaymentPage() {
                 </span>
               );
             }
+            if (!canManageConsignment) return null;
             const isFirst = item.uid === firstPayableUid;
             return (
               <div id={isFirst ? "cons-btn-pay-0" : undefined} className="inline-block">

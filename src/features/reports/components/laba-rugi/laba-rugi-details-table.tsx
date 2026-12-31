@@ -14,13 +14,13 @@ interface LabaRugiDetailsTableProps {
 
 export function LabaRugiDetailsTable({ reportData, isLoading }: LabaRugiDetailsTableProps) {
     return (
-        <Card id="laba-rugi-details-table" className="bg-white border-slate-100 rounded-2xl shadow-sm p-6">
+        <Card id="laba-rugi-details-table" className="bg-white border-slate-100 rounded-2xl shadow-sm p-4 sm:p-6">
             <Tabs defaultValue="all" className="w-full">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
                     <h4 className="text-xs font-bold text-slate-800">
                         Rincian Transaksi
                     </h4>
-                    <TabsList id="laba-rugi-tabs" className="h-10 bg-slate-100/80 border border-slate-200/40 p-1 rounded-xl gap-1 shrink-0">
+                    <TabsList id="laba-rugi-tabs" className="h-10 w-full sm:w-auto overflow-x-auto bg-slate-100/80 border border-slate-200/40 p-1 rounded-xl gap-1 shrink-0">
                         <TabsTrigger 
                             value="all" 
                             className="text-xs px-3.5 py-1.5 font-bold text-slate-500 rounded-lg transition-all duration-200 flex items-center gap-1.5 data-[state=active]:bg-blue-600 data-[state=active]:text-white data-[state=active]:shadow-sm cursor-pointer"
@@ -127,7 +127,7 @@ export function LabaRugiDetailsTable({ reportData, isLoading }: LabaRugiDetailsT
                                     cellClassName: "text-right font-bold",
                                 },
                                 cell: ({ row }) => {
-                                    const val = row.original.laba_rugi;
+                                    const val = Number(row.original.laba_rugi) || 0;
                                     return (
                                         <span className={val >= 0 ? "text-emerald-600" : "text-rose-600"}>
                                             {val < 0 ? `-${formatRupiah(Math.abs(val))}` : formatRupiah(val)}
@@ -229,9 +229,16 @@ export function LabaRugiDetailsTable({ reportData, isLoading }: LabaRugiDetailsT
                                 header: "Laba Penjualan (Rp)",
                                 meta: {
                                     headerClassName: "text-right",
-                                    cellClassName: "text-right font-bold text-emerald-600",
+                                    cellClassName: "text-right font-bold",
                                 },
-                                cell: ({ row }) => formatRupiah(row.original.laba_rugi),
+                                cell: ({ row }) => {
+                                    const val = Number(row.original.laba_rugi) || 0;
+                                    return (
+                                        <span className={val >= 0 ? "text-emerald-600" : "text-rose-600"}>
+                                            {val < 0 ? `-${formatRupiah(Math.abs(val))}` : formatRupiah(val)}
+                                        </span>
+                                    );
+                                },
                                 size: 130,
                             },
                             {

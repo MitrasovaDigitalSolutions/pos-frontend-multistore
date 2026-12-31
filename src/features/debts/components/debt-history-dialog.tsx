@@ -206,7 +206,7 @@ export function DebtHistoryDialog({ open, onOpenChange, member }: DebtHistoryDia
                     <span>Riwayat Hutang &amp; Pembayaran</span>
                 </div>
             }
-            className="sm:max-w-4xl flex flex-col max-h-[85vh]"
+            className="sm:max-w-4xl flex flex-col max-h-[85dvh]"
         >
             <div className="flex-1 min-h-0 flex flex-col space-y-4">
                 {/* Member Profile Summary */}

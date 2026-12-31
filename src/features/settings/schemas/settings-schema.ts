@@ -100,7 +100,7 @@ export const storeSettingsSchema = z.object({
         .string()
         .optional()
         .nullable()
-        .transform((val) => val ?? "true"),
+        .transform((val) => val ?? "false"),
     branch_can_apply_manual_discount: z
         .string()
         .optional()

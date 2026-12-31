@@ -79,6 +79,7 @@ export interface PrescriptionTemplateIngredient {
         nama: string;
         satuan?: string;
         harga?: number;
+        harga_jual?: number;
         stok?: number;
         batches?: ProductBatchInfo[];
     };

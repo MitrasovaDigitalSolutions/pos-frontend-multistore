@@ -508,14 +508,18 @@ export function usePaymentSummary(receivingUid: string | null) {
         queryFn: async () => {
             if (!receivingUid) throw new Error("Receiving UID is required");
             try {
-                // Try fetching from the summary endpoint first (which returns flat JSON object)
-                const res = await apiGet<PaymentSummary>(
+                // Try fetching from the summary endpoint first (supports flat or enveloped ApiResponse)
+                const rawRes = await apiGet<PaymentSummary | ApiResponse<PaymentSummary>>(
                     ENDPOINTS.PURCHASE.PAYMENT.SUMMARY(receivingUid)
                 );
-                if (!res) {
-                    throw new Error("Empty summary response");
+                const unwrapped =
+                    rawRes && typeof rawRes === "object" && "data" in rawRes && rawRes.data
+                        ? rawRes.data
+                        : (rawRes as PaymentSummary);
+                if (!unwrapped || typeof unwrapped.sisa_hutang !== "number") {
+                    throw new Error("Invalid summary response");
                 }
-                return res;
+                return unwrapped;
             } catch (err) {
                 console.warn("Summary endpoint failed or not found, falling back to client-side aggregation:", err);
 
@@ -758,7 +762,7 @@ export function useBulkReplacePurchaseReturnItems() {
                 queryKey: queryKeys.purchase.returns(),
             });
             queryClient.invalidateQueries({
-                queryKey: [...queryKeys.purchase.returns(), "detail", variables.uid],
+                queryKey: queryKeys.purchase.returnDetail(variables.uid),
             });
         },
     });

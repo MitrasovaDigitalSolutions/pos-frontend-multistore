@@ -13,6 +13,7 @@ import type { PaymentMode, PaymentFormValues } from "../types/payment-dialog.typ
 import { useAppPreset } from "@/features/license/hooks/use-app-preset";
 import { usePharmacyCheckoutStore } from "@/features/pharmacy/hooks/use-pharmacy-checkout-store";
 import { deductBatchesFefo } from "@/features/checkout/utils/batch-utils";
+import { calculateItemSubtotal, getItemWholesaleBreakdown } from "@/features/checkout/utils/cart-utils";
 import {
     extractCompoundedItems,
     normalizeSaleToReceiptData,
@@ -207,7 +208,26 @@ export function usePaymentProcess({
         };
 
         if (isPharmacy && pharmStore.compoundedItems.length > 0) {
-            payload.compounded_items = pharmStore.compoundedItems;
+            payload.compounded_items = pharmStore.compoundedItems.map((comp) => ({
+                uid: comp.uid,
+                nama_racikan: comp.nama_racikan,
+                jenis_racikan: comp.jenis_racikan,
+                jumlah_kemasan: comp.jumlah_kemasan,
+                aturan_pakai: comp.aturan_pakai,
+                tuslah_fee: Number(comp.tuslah_fee || 0),
+                embalase_fee: Number(comp.embalase_fee || 0),
+                total_harga: Number(comp.total_harga || 0),
+                notes: comp.notes ?? null,
+                ingredients: comp.ingredients.map((ing) => ({
+                    product_uid: ing.product_uid,
+                    nama_produk: ing.nama_produk,
+                    kuantitas: Number(ing.kuantitas || 0),
+                    dosis_per_kemasan: ing.dosis_per_kemasan ?? null,
+                    harga_satuan: Number(ing.harga_satuan || 0),
+                    subtotal: Number(ing.subtotal || 0),
+                    satuan: ing.satuan,
+                })),
+            }));
         }
 
         if (payMode === "cash") {
@@ -261,7 +281,11 @@ export function usePaymentProcess({
         const saveOffline = async (notice: string) => {
             try {
                 const offlineReceiptUid = `OFFLINE-${clientUid}`;
-                const regularSubtotal = cartList.reduce((acc, item) => acc + item.price * item.qty, 0);
+                const regularSubtotal = cartList.reduce((acc, item) => acc + calculateItemSubtotal(item), 0);
+                const wholesaleDiscount = cartList.reduce(
+                    (acc, item) => acc + getItemWholesaleBreakdown(item).totalSavings,
+                    0
+                );
                 const compoundedSubtotal = currentCompoundedItems.reduce(
                     (acc, comp) => acc + Number(comp.total_harga || 0),
                     0
@@ -279,6 +303,7 @@ export function usePaymentProcess({
                     },
                     subtotal: subtotalVal,
                     diskon: discount,
+                    diskon_grosir: wholesaleDiscount,
                     pajak: tax,
                     total: grandTotal,
                     metode_pembayaran: payMode,
@@ -416,10 +441,10 @@ export function usePaymentProcess({
                 {
                     onSuccess: async (res) => {
                         await decrementLocalStock();
-                        if (isPharmacy) {
-                            usePharmacyCheckoutStore.getState().clearPharmacyCheckout();
-                        }
                         if (res.data) {
+                            if (isPharmacy) {
+                                usePharmacyCheckoutStore.getState().clearPharmacyCheckout();
+                            }
                             const hasReturnedCompounded =
                                 extractCompoundedItems(res.data).length > 0;
                             const receiptWithContext: Receipt = {

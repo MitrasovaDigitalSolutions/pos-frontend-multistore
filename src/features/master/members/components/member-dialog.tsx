@@ -159,11 +159,6 @@ export function MemberDialog({
                             type="number"
                             placeholder="0"
                             disabled={isPending || isEdit} // only allowed on create, or standard edit
-                            onChange={(e) => {
-                                // Convert to number
-                                const val = e.target.value;
-                                return val === "" ? 0 : Number(val);
-                            }}
                         />
                         </div>
                     )}
@@ -196,7 +191,7 @@ export function MemberDialog({
                     className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 font-bold text-xs text-white rounded-xl flex items-center justify-center gap-1.5 cursor-pointer mt-4 border-none"
                     disabled={isPending}
                 >
-                    {isPending ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Tambah Member"}
+                    {isPending ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Member"}
                 </Button>
             </form>
         </BaseDialog>

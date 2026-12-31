@@ -214,6 +214,7 @@ export function useReceivingFinalizer({
     };
 
     const handleCompleteWithoutPrices = () => {
+        setBulkItemsPayload(null);
         setIsAlertOpen(false);
         setIsFinalizeOpen(true);
     };
@@ -240,8 +241,9 @@ export function useReceivingFinalizer({
             };
         });
 
+        setBulkItemsPayload(payloadItems);
+
         if (isCurrentNew) {
-            setBulkItemsPayload(payloadItems);
             setIsAlertOpen(false);
             setIsFinalizeOpen(true);
             return;
@@ -306,13 +308,14 @@ export function useReceivingFinalizer({
                 return;
             }
 
-            const itemsPayload = items.map((item) => ({
+            const defaultItemsPayload = items.map((item) => ({
                 product_uid: item.product_uid,
                 kuantitas: item.kuantitas,
                 harga_beli: item.harga_estimasi,
                 batch_number: item.batch_number || null,
                 expired_date: item.expired_date || null,
             }));
+            const itemsPayload = bulkItemsPayload || defaultItemsPayload;
 
             const payload = {
                 purchase_order_uid: currentReceiving?.purchase_order_uid || null,
@@ -350,8 +353,11 @@ export function useReceivingFinalizer({
 
     const handleFinalizeClose = (open: boolean) => {
         setIsFinalizeOpen(open);
-        if (!open && isCurrentNew && currentId !== "new") {
-            onSaveSuccess(currentId, currentReceiving);
+        if (!open) {
+            setBulkItemsPayload(null);
+            if (isCurrentNew && currentId !== "new") {
+                onSaveSuccess(currentId, currentReceiving);
+            }
         }
     };
 

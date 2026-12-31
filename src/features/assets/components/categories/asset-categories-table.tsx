@@ -32,7 +32,7 @@ export function AssetCategoriesTable({
     };
 
     const handleConfirmDelete = () => {
-        if (!categoryToDelete) return;
+        if (!categoryToDelete || deleteCategory.isPending) return;
         deleteCategory.mutate(categoryToDelete.uid, {
             onSuccess: () => {
                 toast.success(`Kategori '${categoryToDelete.nama}' berhasil dihapus.`);
@@ -185,6 +185,7 @@ export function AssetCategoriesTable({
                 title="Hapus Kategori Aset?"
                 description={`Apakah Anda yakin ingin menghapus kategori aset '${categoryToDelete?.nama}'? Tindakan ini tidak dapat dibatalkan.`}
                 confirmText={deleteCategory.isPending ? "Menghapus..." : "Hapus Kategori"}
+                isLoading={deleteCategory.isPending}
                 variant="danger"
                 onConfirm={handleConfirmDelete}
             />

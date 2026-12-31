@@ -16,7 +16,7 @@ import {
   IconLoader2,
 } from "@tabler/icons-react";
 import { useEffect } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, type Resolver } from "react-hook-form";
 import { toast } from "sonner";
 import {
   useConsignmentReturnableItems,
@@ -67,7 +67,7 @@ export function ConsignmentPaymentDialog({
   const sisaHutang = Number(receiving?.sisa_hutang || 0);
 
   const form = useForm<ConsignmentPaymentFormValues>({
-    resolver: zodResolver(consignmentPaymentSchema),
+    resolver: zodResolver(consignmentPaymentSchema) as Resolver<ConsignmentPaymentFormValues>,
     defaultValues: {
       jumlah_bayar: sisaHutang || 0,
       cash_account_uid: "",
@@ -124,7 +124,13 @@ export function ConsignmentPaymentDialog({
   const totalSisaTitipan = returnableItems.reduce((acc, item) => acc + Number(item.sisa || 0), 0);
 
   const handleSubmit = async (values: ConsignmentPaymentFormValues) => {
-    if (!receiving) return;
+    if (!receiving || paymentMutation.isPending) return;
+
+    const amount = Number(values.jumlah_bayar || 0);
+    if (sisaHutang > 0 && amount > sisaHutang) {
+      toast.error(`Nominal pembayaran melebihi sisa hutang (Maksimal ${formatRupiah(sisaHutang)}).`);
+      return;
+    }
 
     // Simulation safe-path: Do not trigger actual backend API if using mock data
     if (isMock) {

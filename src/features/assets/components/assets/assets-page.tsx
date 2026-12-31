@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { Button } from "@/components/ui/button";
 import {
     IconBuildingWarehouse,
@@ -24,6 +27,19 @@ import { MOCK_ASSETS } from "../../tutorial/constants/assets-tutorial-constants"
 import { useAssetsTutorialStore } from "@/stores/assets-tutorial-store";
 
 export function AssetsPage() {
+    const { data: session } = useSession();
+    const userRoles = session?.user?.roles || [];
+    const userPermissions = session?.user?.permissions || [];
+    const hasViewAssets =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "view_assets") ||
+        hasPermission(userRoles, userPermissions, "manage_assets") ||
+        hasPermission(userRoles, userPermissions, "view_reports") ||
+        hasPermission(userRoles, userPermissions, "manage_settings");
+    const canManageAssets =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_assets");
+
     const [filters, setFilters] = useState<AssetFilterParams>({
         page: 1,
         per_page: 50,
@@ -40,9 +56,15 @@ export function AssetsPage() {
         },
     });
 
-    const { data: assetsData, isLoading, isFetching, refetch } = useAssets(filters);
-    const { data: summary, isLoading: isLoadingSummary } = useAssetSummary();
-    const { data: categories = [] } = useAssetCategories();
+    const { data: assetsData, isLoading, isFetching, refetch } = useAssets(filters, {
+        enabled: hasViewAssets,
+    });
+    const { data: summary, isLoading: isLoadingSummary } = useAssetSummary({
+        enabled: hasViewAssets,
+    });
+    const { data: categories = [] } = useAssetCategories({
+        enabled: hasViewAssets,
+    });
 
     // Dialog States
     const [isFormDialogOpen, setIsFormDialogOpen] = useState<boolean>(false);
@@ -127,8 +149,17 @@ export function AssetsPage() {
         setIsSellDialogOpen(true);
     };
 
+    if (!hasViewAssets) {
+        return (
+            <AccessDeniedState
+                description="Anda tidak memiliki izin untuk melihat atau mengelola data aset perusahaan."
+                requiredPermission="view_assets"
+            />
+        );
+    }
+
     return (
-        <div className="space-y-4 pb-12">
+        <div className="space-y-4 pb-28 sm:pb-8">
             {/* Header Toolbar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-4 rounded-2xl shadow-xs">
                 <div className="flex items-center gap-3">
@@ -159,25 +190,29 @@ export function AssetsPage() {
                         Segarkan
                     </Button>
 
-                    <Button
-                        id="btn-susut-bulk"
-                        type="button"
-                        variant="outline"
-                        onClick={() => setIsBulkPenyusutanOpen(true)}
-                        className="h-8.5 px-3 text-xs font-bold border-amber-300 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 hover:bg-amber-100/60 rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                        <IconLayersLinked className="w-4 h-4 text-amber-500" />
-                        <span>Penyusutan Multiple</span>
-                    </Button>
+                    {canManageAssets && (
+                        <>
+                            <Button
+                                id="btn-susut-bulk"
+                                type="button"
+                                variant="outline"
+                                onClick={() => setIsBulkPenyusutanOpen(true)}
+                                className="h-8.5 px-3 text-xs font-bold border-amber-300 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 hover:bg-amber-100/60 rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <IconLayersLinked className="w-4 h-4 text-amber-500" />
+                                <span>Penyusutan Multiple</span>
+                            </Button>
 
-                    <Button
-                        id="btn-catat-aset"
-                        onClick={handleCreateClick}
-                        className="h-8.5 px-3.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer"
-                    >
-                        <IconPlus className="w-4 h-4" />
-                        <span>Catat Aset Baru</span>
-                    </Button>
+                            <Button
+                                id="btn-catat-aset"
+                                onClick={handleCreateClick}
+                                className="h-8.5 px-3.5 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <IconPlus className="w-4 h-4" />
+                                <span>Catat Aset Baru</span>
+                            </Button>
+                        </>
+                    )}
                 </div>
             </div>
 
@@ -198,6 +233,12 @@ export function AssetsPage() {
                 <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden p-3.5">
                     <AssetTable
                         assets={displayAssets}
+                        canManage={canManageAssets}
+                        page={filters.page || 1}
+                        perPage={filters.per_page || 50}
+                        meta={assetsData?.meta}
+                        onPageChange={(page) => setFilters((prev) => ({ ...prev, page }))}
+                        onPerPageChange={(per_page) => setFilters((prev) => ({ ...prev, per_page, page: 1 }))}
                         onDetail={handleDetailClick}
                         onDepreciate={handleDepreciateClick}
                         onSell={handleSellClick}
@@ -237,6 +278,7 @@ export function AssetsPage() {
                 onOpenChange={setIsDetailSheetOpen}
                 assetUid={selectedAssetUid}
                 initialMode={detailMode}
+                canManage={canManageAssets}
                 onSell={handleSellClick}
             />
 

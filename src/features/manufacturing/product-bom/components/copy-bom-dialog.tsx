@@ -1,6 +1,6 @@
 "use client";
 
-import { useForm, type Resolver } from "react-hook-form";
+import { FormProvider, useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import { BaseDialog } from "@/components/ui/base-dialog";
@@ -29,17 +29,14 @@ export function CopyBomDialog({
     const copyMutation = useCopyProductBom();
     const [selectedSourceProduct, setSelectedSourceProduct] = useState<Product | null>(null);
 
-    const {
-        handleSubmit,
-        setValue,
-        reset,
-    } = useForm<CopyBomInput>({
+    const methods = useForm<CopyBomInput>({
         resolver: zodResolver(copyBomSchema) as Resolver<CopyBomInput>,
         defaultValues: {
             source_product_uid: "",
             ratio: 1.0,
         },
     });
+    const { handleSubmit, setValue, reset } = methods;
 
     const handleSourceFound = (prod: Product) => {
         if (prod.uid === targetProduct.uid) {
@@ -56,6 +53,7 @@ export function CopyBomDialog({
     };
 
     const onSubmit = (data: CopyBomInput) => {
+        if (copyMutation.isPending) return;
         copyMutation.mutate(
             { targetProductUid: targetProduct.uid, data },
             {
@@ -94,7 +92,8 @@ export function CopyBomDialog({
             }
             className="max-w-md"
         >
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <FormProvider {...methods}>
+                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 {/* Cari Produk Sumber */}
                 <div className="space-y-1.5">
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
@@ -163,7 +162,7 @@ export function CopyBomDialog({
                         {copyMutation.isPending ? (
                             <>
                                 <IconLoader2 size={15} className="animate-spin" />
-                                <span>Menyalin Resep...</span>
+                                <span>Menyimpan...</span>
                             </>
                         ) : (
                             <>
@@ -173,7 +172,8 @@ export function CopyBomDialog({
                         )}
                     </Button>
                 </div>
-            </form>
+                </form>
+            </FormProvider>
         </BaseDialog>
     );
 }

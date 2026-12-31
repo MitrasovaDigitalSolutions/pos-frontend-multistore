@@ -8,11 +8,12 @@ import type { Session } from "next-auth";
 
 // In-memory cache for license status to ensure fast response without hammering Laravel API
 let cachedStatus: { isOperable: boolean; timestamp: number } | null = null;
-const CACHE_TTL_MS = 20_000; // 20 seconds cache
+const parsedCacheTtl = Number(process.env.LICENSE_PROXY_CACHE_TTL_MS);
+const CACHE_TTL_MS = Number.isFinite(parsedCacheTtl) && parsedCacheTtl >= 0 ? parsedCacheTtl : 20_000;
 
 async function checkLicenseOperable(accessToken?: string): Promise<boolean> {
     const now = Date.now();
-    if (cachedStatus && now - cachedStatus.timestamp < CACHE_TTL_MS) {
+    if (CACHE_TTL_MS > 0 && cachedStatus && now - cachedStatus.timestamp < CACHE_TTL_MS) {
         return cachedStatus.isOperable;
     }
 

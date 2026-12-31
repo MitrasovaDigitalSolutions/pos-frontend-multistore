@@ -12,7 +12,7 @@ import { type ParentCategory, useCreateParentCategory, useUpdateParentCategory }
 import { toast } from "sonner";
 
 const parentCategorySchema = z.object({
-    nama: z.string().min(1, "Nama Kategori Induk wajib diisi").max(255, "Maksimal 255 karakter"),
+    nama: z.string().trim().min(1, "Nama Kategori Induk wajib diisi").max(255, "Maksimal 255 karakter"),
 });
 
 export type ParentCategoryInput = z.infer<typeof parentCategorySchema>;
@@ -114,7 +114,7 @@ export function ParentCategoryDialog({
                                     <span>Menyimpan...</span>
                                 </>
                             ) : (
-                                <span>{isEditing ? "Simpan Perubahan" : "Buat Kategori Induk"}</span>
+                                <span>{isEditing ? "Simpan Perubahan" : "Simpan Kategori Induk"}</span>
                             )}
                         </Button>
                     </div>

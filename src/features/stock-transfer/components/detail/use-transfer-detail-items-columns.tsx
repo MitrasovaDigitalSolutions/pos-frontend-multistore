@@ -23,7 +23,7 @@ interface UseTransferDetailItemsColumnsProps {
       jenis_selisih?: "salah_input" | "rusak" | "hilang";
       keterangan?: string;
     }
-  ) => Promise<void>;
+  ) => Promise<boolean | void>;
   processingItemUid?: string | null;
   onOpenTerimaItem?: (item: StockTransferItem) => void;
   registerInputRef?: (uid: string, el: HTMLInputElement | null) => void;

@@ -33,7 +33,8 @@ export function BatchListDialog({
             db.products
                 .get(productUid)
                 .then((prod) => {
-                    if (isCurrent && prod?.batches && prod.batches.length > 0) {
+                    if (!isCurrent) return;
+                    if (prod?.batches && prod.batches.length > 0) {
                         const mapped: ProductBatch[] = prod.batches.map((b) => ({
                             uid: b.batch_uid || b.id_batch || b.uid || b.batch_number,
                             id_batch: b.id_batch,
@@ -49,9 +50,13 @@ export function BatchListDialog({
                             status: "active",
                         }));
                         setLocalBatches(mapped);
+                    } else {
+                        setLocalBatches([]);
                     }
                 })
-                .catch(() => {});
+                .catch(() => {
+                    if (isCurrent) setLocalBatches([]);
+                });
         }
         return () => {
             isCurrent = false;

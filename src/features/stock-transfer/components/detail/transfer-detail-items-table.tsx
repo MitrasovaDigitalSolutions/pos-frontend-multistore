@@ -27,7 +27,7 @@ interface TransferDetailItemsTableProps {
       jenis_selisih?: "salah_input" | "rusak" | "hilang";
       keterangan?: string;
     }
-  ) => Promise<void>;
+  ) => Promise<boolean | void>;
   processingItemUid?: string | null;
   canValidateTransfer?: boolean;
   onValidateItem?: (
@@ -438,10 +438,13 @@ export function TransferDetailItemsTable({
         onConfirm={async (payload) => {
           if (activeItem && onReceiveItemSubmit) {
             const currentUid = activeItem.uid;
-            await onReceiveItemSubmit(activeItem, payload);
+            const ok = await onReceiveItemSubmit(activeItem, payload);
+            if (ok === false) return false;
             setIsDialogOpen(false);
             focusNextPendingItem(currentUid);
+            return true;
           }
+          return true;
         }}
         isLoading={!!processingItemUid}
       />

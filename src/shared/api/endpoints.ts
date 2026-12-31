@@ -143,7 +143,7 @@ export const ENDPOINTS = {
             UPDATE: (uid: string) => `/v1/purchase/payment/${uid}`,
             DELETE: (uid: string) => `/v1/purchase/payment/${uid}`,
             SUMMARY: (receivingUid: string) => `/v1/purchase/payment/summary?receiving_uid=${receivingUid}`,
-            OUTSTANDING_RECEIVINGS: "/v1/purchase/receiving?status=completed&status_pembayaran=unpauid,pending,partial",
+            OUTSTANDING_RECEIVINGS: "/v1/purchase/receiving?status=completed&status_pembayaran=unpaid,pending,partial",
         },
         RETURN: {
             LIST: "/v1/purchase/return",

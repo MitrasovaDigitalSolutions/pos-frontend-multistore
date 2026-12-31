@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CommandSelect } from "@/components/ui/command-select";
 import { hasPermission, hasRole } from "@/constants/roles";
+import { todayStr } from "@/lib/date-utils";
 import { useAppRouter } from "@/hooks/use-app-router";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
 import { useCashAccounts } from "@/features/cash/api/cash-api";
@@ -54,9 +55,17 @@ export function ProductionFinalizeDialog({
         hasPermission(userRoles, userPermissions, "manage_expenses") ||
         hasPermission(userRoles, userPermissions, "manage_cash_accounts");
 
-    const today = new Date().toISOString().split("T")[0];
+    const today = todayStr();
     const [tanggalSelesai, setTanggalSelesai] = useState<string>(today);
     const [selectedCashUid, setSelectedCashUid] = useState<string | null>(null);
+    const [prevOpen, setPrevOpen] = useState<boolean>(open);
+    if (open !== prevOpen) {
+        setPrevOpen(open);
+        if (open) {
+            setTanggalSelesai(today);
+            setSelectedCashUid(null);
+        }
+    }
 
     const totalBiayaTambahan = Number(production?.total_biaya_tambahan || 0);
     const hasBatchExpenses = totalBiayaTambahan > 0;
@@ -257,7 +266,7 @@ export function ProductionFinalizeDialog({
                         {finalizeMutation.isPending && (
                             <IconLoader2 size={14} className="animate-spin" />
                         )}
-                        <span>Selesaikan Produksi</span>
+                        <span>{finalizeMutation.isPending ? "Menyimpan..." : "Selesaikan Produksi"}</span>
                     </Button>
                 </div>
             </DialogContent>

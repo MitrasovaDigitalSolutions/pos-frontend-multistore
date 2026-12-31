@@ -25,6 +25,8 @@ import {
   MOCK_VALIDATION_STOCK_TRANSFER_UID,
 } from "../tutorial/constants/transfer-tutorial-constants";
 
+import { hasPermission, hasRole } from "@/constants/roles";
+import { AccessDeniedState } from "@/components/ui/access-denied-state";
 import { AppButton } from "@/components/shared/app-button";
 import { BaseDialog } from "@/components/ui/base-dialog";
 import { Button } from "@/components/ui/button";
@@ -201,7 +203,7 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
       jenis_selisih?: typeof JENIS_SELISIH.SALAH_INPUT | typeof JENIS_SELISIH.RUSAK | typeof JENIS_SELISIH.HILANG;
       keterangan?: string;
     }
-  ) => {
+  ): Promise<boolean> => {
     setProcessingItemUid(item.uid);
     try {
       if (uid.startsWith("mock-")) {
@@ -222,7 +224,7 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
           });
         });
         toast.success(`Item "${item.product?.nama || "produk"}" berhasil diproses.`);
-        return;
+        return true;
       }
       await receive.mutateAsync({
         uid,
@@ -230,9 +232,11 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
         payload,
       });
       toast.success(`Item "${item.product?.nama || "produk"}" berhasil diproses.`);
+      return true;
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Gagal memproses item";
       toast.error(`Gagal memproses item: ${message}`);
+      return false;
     } finally {
       setProcessingItemUid(null);
     }
@@ -308,7 +312,7 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-6animate-pulse">
+      <div className="space-y-6 animate-pulse">
         {/* Header Bar Skeleton */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
@@ -401,16 +405,35 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
     );
   }
 
+  const userRoles = session?.user?.roles || [];
+  const userPermissions = session?.user?.permissions || [];
+  const canManage =
+    hasRole(userRoles, "admin") ||
+    hasPermission(userRoles, userPermissions, "manage_stock_transfers");
+  const canView = canManage || hasPermission(userRoles, userPermissions, "view_stock_transfers");
+
+  if (!isMock && !canView) {
+    return (
+      <AccessDeniedState
+        title="Akses Ditolak"
+        description="Anda tidak memiliki izin untuk melihat detail transfer stok."
+        requiredPermission="view_stock_transfers"
+        showBackButton={true}
+      />
+    );
+  }
+
   const isValidationTutorial = isTutorialRunning && uid === MOCK_VALIDATION_STOCK_TRANSFER_UID;
   const isReceiveTutorial = isTutorialRunning && uid === MOCK_INCOMING_STOCK_TRANSFER_UID;
 
   const isSource = isValidationTutorial ? true : isReceiveTutorial ? false : (activeStoreUid === transfer.store_uid_source);
   const isDest = isValidationTutorial ? false : isReceiveTutorial ? true : (activeStoreUid === transfer.store_uid_destination);
 
-  const canFinalize = transfer.status === TRANSFER_STATUS.DRAFT && isSource;
-  const canReceive = isReceiveTutorial ? true : (transfer.status === TRANSFER_STATUS.SENT && isDest);
-  const canValidateTransfer = isValidationTutorial ? true : (transfer.status === TRANSFER_STATUS.MENUNGGU_VALIDASI && isSource);
+  const canFinalize = canManage && transfer.status === TRANSFER_STATUS.DRAFT && isSource;
+  const canReceive = isReceiveTutorial ? true : (canManage && transfer.status === TRANSFER_STATUS.SENT && isDest);
+  const canValidateTransfer = isValidationTutorial ? true : (canManage && transfer.status === TRANSFER_STATUS.MENUNGGU_VALIDASI && isSource);
   const canCancel =
+    canManage &&
     (transfer.status === TRANSFER_STATUS.DRAFT || transfer.status === TRANSFER_STATUS.SENT) &&
     isSource;
 
@@ -432,7 +455,7 @@ export function TransferDetailPage({ uid }: TransferDetailPageProps) {
             onFinalize={() => setConfirmFinalizeOpen(true)}
             onCancelClick={() => setCancelModalOpen(true)}
             onPrint={handlePrint}
-            onEdit={transfer.status === TRANSFER_STATUS.DRAFT && isSource ? () => router.push(`${ROUTES.ADMIN_STOCK_TRANSFERS}/${uid}/edit`) : undefined}
+            onEdit={canManage && transfer.status === TRANSFER_STATUS.DRAFT && isSource ? () => router.push(`${ROUTES.ADMIN_STOCK_TRANSFERS}/${uid}/edit`) : undefined}
           />
         </div>
 

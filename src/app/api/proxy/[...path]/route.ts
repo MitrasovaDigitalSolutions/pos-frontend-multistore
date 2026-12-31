@@ -70,13 +70,18 @@ async function handler(req: NextRequest) {
     });
 
     const responseData = await response.arrayBuffer();
+    const responseHeaders = new Headers({
+      "Content-Type": response.headers.get("Content-Type") || "application/json",
+    });
+    const contentDisposition = response.headers.get("Content-Disposition");
+    if (contentDisposition) {
+      responseHeaders.set("Content-Disposition", contentDisposition);
+    }
 
     return new NextResponse(responseData, {
       status: response.status,
       statusText: response.statusText,
-      headers: {
-        "Content-Type": response.headers.get("Content-Type") || "application/json",
-      },
+      headers: responseHeaders,
     });
   } catch (error) {
     console.error("[API Proxy] Error:", error);

@@ -4,6 +4,7 @@ export const createAssetSchema = z
     .object({
         nama: z
             .string()
+            .trim()
             .min(1, "Nama aset wajib diisi")
             .max(255, "Nama aset maksimal 255 karakter"),
         asset_category_uid: z
@@ -79,6 +80,7 @@ export const createAssetSchema = z
 export const updateAssetSchema = z.object({
     nama: z
         .string()
+        .trim()
         .min(1, "Nama aset wajib diisi")
         .max(255, "Nama aset maksimal 255 karakter"),
     kode_aset: z

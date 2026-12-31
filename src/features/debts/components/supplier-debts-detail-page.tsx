@@ -49,6 +49,9 @@ export function SupplierDebtsDetailPage({ supplierUid, supplierName }: SupplierD
         hasRole(userRoles, "admin") ||
         hasPermission(userRoles, userPermissions, "view_purchase") ||
         hasPermission(userRoles, userPermissions, "manage_purchase");
+    const hasManagePurchase =
+        hasRole(userRoles, "admin") ||
+        hasPermission(userRoles, userPermissions, "manage_purchase");
 
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(10);
@@ -166,7 +169,7 @@ export function SupplierDebtsDetailPage({ supplierUid, supplierName }: SupplierD
                     <Checkbox
                         checked={isAllSelected}
                         onCheckedChange={handleSelectAllToggle}
-                        disabled={payableReceivings.length === 0}
+                        disabled={!hasManagePurchase || payableReceivings.length === 0}
                         title="Pilih Semua yang Belum Lunas"
                     />
                 </div>
@@ -179,7 +182,7 @@ export function SupplierDebtsDetailPage({ supplierUid, supplierName }: SupplierD
                         <Checkbox
                             id={row.index === 0 ? "hutang-detail-row-select" : undefined}
                             checked={isChecked}
-                            disabled={isPaid}
+                            disabled={!hasManagePurchase || isPaid}
                             onCheckedChange={() => handleRowSelectToggle(row.original.uid)}
                         />
                     </div>
@@ -273,21 +276,24 @@ export function SupplierDebtsDetailPage({ supplierUid, supplierName }: SupplierD
                 headerClassName: "text-center w-24 sticky right-0 top-0 bg-slate-50 z-30 shadow-[-1px_0_0_0_rgba(241,245,249,1)] border-l border-slate-100",
                 cellClassName: "text-center sticky right-0 bg-white group-hover:bg-slate-100 z-10 shadow-[-1px_0_0_0_rgba(241,245,249,1)] border-l border-slate-100 transition-colors",
             },
-            cell: ({ row }) => (
-                <DataTableTextActionButton
-                    variant="emerald"
-                    onClick={() =>
-                        router.push(
-                            `/admin/purchase/payment/new?receiving_uid=${row.original.uid}&from=${encodeURIComponent(`/admin/debts/sales/${supplierUid}?nama=${encodeURIComponent(supplierName)}`)}`
-                        )
-                    }
-                    icon={<IconCash size={14} />}
-                    tooltip="Bayar Hutang Single"
-                    className="mx-auto"
-                >
-                    Bayar
-                </DataTableTextActionButton>
-            ),
+            cell: ({ row }) =>
+                hasManagePurchase ? (
+                    <DataTableTextActionButton
+                        variant="emerald"
+                        onClick={() =>
+                            router.push(
+                                `/admin/purchase/payment/new?receiving_uid=${row.original.uid}&from=${encodeURIComponent(`/admin/debts/sales/${supplierUid}?nama=${encodeURIComponent(supplierName)}`)}`
+                            )
+                        }
+                        icon={<IconCash size={14} />}
+                        tooltip="Bayar Hutang Single"
+                        className="mx-auto"
+                    >
+                        Bayar
+                    </DataTableTextActionButton>
+                ) : (
+                    <span className="text-[11px] text-slate-400">—</span>
+                ),
         },
     ];
 
@@ -431,37 +437,39 @@ export function SupplierDebtsDetailPage({ supplierUid, supplierName }: SupplierD
                         virtualize={true}
                         estimateRowHeight={48}
                         extraToolbarActions={
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    id="hutang-detail-btn-bulk-pay"
-                                    onClick={() => {
-                                        if (selectedUids.length === 0 && payableReceivings.length > 0) {
-                                            setSelectedUids(payableReceivings.map((r) => r.uid));
-                                        }
-                                        setIsBulkPayOpen(true);
-                                    }}
-                                    disabled={payableReceivings.length === 0}
-                                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 px-3.5 rounded-xl flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
-                                >
-                                    <IconCash size={15} />
-                                    <span>
-                                        {selectedUids.length > 0
-                                            ? `Pelunasan Sekaligus (${selectedUids.length} Terpilih)`
-                                            : "Pelunasan Sekaligus"}
-                                    </span>
-                                </Button>
-
-                                {selectedUids.length > 0 && (
+                            hasManagePurchase ? (
+                                <div className="flex items-center gap-2">
                                     <Button
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => setSelectedUids([])}
-                                        className="text-xs h-9 border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer rounded-xl bg-white"
+                                        id="hutang-detail-btn-bulk-pay"
+                                        onClick={() => {
+                                            if (selectedUids.length === 0 && payableReceivings.length > 0) {
+                                                setSelectedUids(payableReceivings.map((r) => r.uid));
+                                            }
+                                            setIsBulkPayOpen(true);
+                                        }}
+                                        disabled={payableReceivings.length === 0}
+                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 px-3.5 rounded-xl flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50"
                                     >
-                                        Reset Pilihan
+                                        <IconCash size={15} />
+                                        <span>
+                                            {selectedUids.length > 0
+                                                ? `Pelunasan Sekaligus (${selectedUids.length} Terpilih)`
+                                                : "Pelunasan Sekaligus"}
+                                        </span>
                                     </Button>
-                                )}
-                            </div>
+
+                                    {selectedUids.length > 0 && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => setSelectedUids([])}
+                                            className="text-xs h-9 border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer rounded-xl bg-white"
+                                        >
+                                            Reset Pilihan
+                                        </Button>
+                                    )}
+                                </div>
+                            ) : undefined
                         }
                     />
                 </div>
