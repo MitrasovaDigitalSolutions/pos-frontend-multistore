@@ -43,6 +43,44 @@ export class ProductLocalRepository {
     }
 
     /**
+     * Cari produk exact HANYA berdasarkan barcode atau nomor batch di IndexedDB.
+     * Tidak melakukan pencocokan nama agar scan/ketik barcode + Enter di kasir
+     * tidak salah menambahkan produk lain.
+     */
+    public async lookupExactBarcodeLocal(query: string): Promise<Product | null> {
+        const cleanQuery = query.trim();
+        if (!cleanQuery) return null;
+        const lowerQuery = cleanQuery.toLowerCase();
+
+        try {
+            // 1. Exact match Barcode (Case-insensitive)
+            const byBarcode = await db.products
+                .where("barcode")
+                .equalsIgnoreCase(cleanQuery)
+                .first();
+            if (byBarcode && byBarcode.status === "active" && !byBarcode.is_raw_material) {
+                return byBarcode;
+            }
+
+            // 2. Exact match Nomor Batch aktif (FEFO / Batch scan)
+            const byBatchNumber = await db.products
+                .filter(
+                    (p) =>
+                        p.status === "active" &&
+                        !p.is_raw_material &&
+                        Boolean(p.batches?.some((b) => b.batch_number?.toLowerCase() === lowerQuery))
+                )
+                .first();
+            if (byBatchNumber) return byBatchNumber;
+
+            return null;
+        } catch (err) {
+            console.error("Error looking up exact barcode in IndexedDB:", err);
+            return null;
+        }
+    }
+
+    /**
      * Cari produk exact berdasarkan barcode, nomor batch, atau nama di IndexedDB.
      */
     public async lookupBarcodeLocal(query: string): Promise<Product | null> {

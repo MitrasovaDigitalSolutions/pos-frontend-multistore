@@ -27,7 +27,7 @@ export function TemplateDetailDialog({
         <BaseDialog
             open={open}
             onOpenChange={onOpenChange}
-            className="sm:max-w-2xl"
+            className="w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-2xl"
             title={
                 <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400 flex items-center justify-center shrink-0">
@@ -61,8 +61,8 @@ export function TemplateDetailDialog({
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                        <div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                        <div className="col-span-2 sm:col-span-1">
                             <span className="text-slate-400 block text-[10px] uppercase font-semibold">
                                 Aturan Pakai (Signa)
                             </span>
@@ -72,7 +72,7 @@ export function TemplateDetailDialog({
                         </div>
                         <div>
                             <span className="text-slate-400 block text-[10px] uppercase font-semibold">
-                                Biaya Tuslah
+                                Tuslah
                             </span>
                             <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
                                 {formatRupiah(template.tuslah_fee || 0)}
@@ -80,7 +80,7 @@ export function TemplateDetailDialog({
                         </div>
                         <div>
                             <span className="text-slate-400 block text-[10px] uppercase font-semibold">
-                                Biaya Embalase
+                                Embalase
                             </span>
                             <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
                                 {formatRupiah(template.embalase_fee || 0)}
@@ -98,7 +98,36 @@ export function TemplateDetailDialog({
                         </h3>
                     </div>
 
-                    <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                    {/* Mobile Stacked Cards */}
+                    <div className="sm:hidden space-y-2">
+                        {ingredients.length === 0 ? (
+                            <div className="p-4 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-800 rounded-xl">
+                                Tidak ada bahan penyusun
+                            </div>
+                        ) : (
+                            ingredients.map((ing, idx) => (
+                                <div
+                                    key={ing.uid || `${ing.product_uid}-${idx}`}
+                                    className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-1 text-xs"
+                                >
+                                    <div className="flex items-start justify-between gap-2">
+                                        <span className="font-bold text-slate-900 dark:text-slate-100">
+                                            {ing.nama_produk || ing.product?.nama || "Unknown"}
+                                        </span>
+                                        <span className="font-mono font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
+                                            {ing.kuantitas} {ing.product?.satuan || "satuan"}
+                                        </span>
+                                    </div>
+                                    {ing.dosis && (
+                                        <p className="text-[11px] text-slate-500">{ing.dosis}</p>
+                                    )}
+                                </div>
+                            ))
+                        )}
+                    </div>
+
+                    {/* Desktop Table */}
+                    <div className="hidden sm:block border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
                         <div className="overflow-x-auto">
                             <table className="w-full text-xs text-left">
                                 <thead className="bg-slate-100/75 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-slate-800">
@@ -147,7 +176,7 @@ export function TemplateDetailDialog({
                                 onUse(template);
                                 onOpenChange(false);
                             }}
-                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 px-4 rounded-xl flex items-center gap-1.5 cursor-pointer shadow-sm shadow-emerald-600/20"
+                            className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs h-9 px-4 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shadow-emerald-600/20"
                         >
                             <IconPill size={15} />
                             <span>Gunakan Formula Ini di Kasir</span>

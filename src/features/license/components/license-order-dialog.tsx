@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { FormProvider } from "react-hook-form";
 import { BaseDialog } from "@/components/ui/base-dialog";
+import { Scrollable } from "@/components/ui/scrollable";
 import { Badge } from "@/components/ui/badge";
 import { IconShoppingCart } from "@tabler/icons-react";
 import type { CatalogProduct, ServerPackage } from "../types";
@@ -108,8 +109,8 @@ export function LicenseOrderDialog({
                     <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100/70 shadow-2xs shrink-0">
                         <IconShoppingCart size={17} />
                     </div>
-                    <div>
-                        <div className="flex items-center gap-2">
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-extrabold text-slate-900 text-sm block leading-tight">
                                 Pembaruan Langganan & Add-on POS
                             </span>
@@ -126,15 +127,16 @@ export function LicenseOrderDialog({
                     </div>
                 </div>
             }
-            className="sm:max-w-5xl lg:max-w-6xl max-h-[92vh] overflow-hidden"
+            className="w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-5xl lg:max-w-6xl max-h-[92dvh] overflow-hidden"
         >
             <FormProvider {...methods}>
                 <form
                     onSubmit={onSubmit}
                     className="mt-1 flex-1 min-h-0 flex flex-col overflow-hidden"
                 >
-                    {/* 3-Column Responsive Layout: Clear Separation of Configuration, Add-ons, and Checkout */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-stretch min-h-0 flex-1 overflow-hidden">
+                    <Scrollable className="flex-1 min-h-0">
+                        {/* 3-Column Responsive Layout: Clear Separation of Configuration, Add-ons, and Checkout */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-stretch pb-2 lg:pb-0">
                         {/* COLUMN 1: Configuration (Billing Period, Base Package, Server) */}
                         <LicenseOrderConfigColumn
                             billingPeriod={billingPeriod}
@@ -201,7 +203,8 @@ export function LicenseOrderDialog({
                             isSubmitDisabled={isSubmitDisabled}
                             onCancel={handleCancel}
                         />
-                    </div>
+                        </div>
+                    </Scrollable>
                 </form>
             </FormProvider>
         </BaseDialog>

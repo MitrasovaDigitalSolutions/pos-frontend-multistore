@@ -63,6 +63,7 @@ type TabId = "status" | "catalog" | "addons" | "invoices" | "activate";
 interface TabDef {
     id: TabId;
     label: string;
+    shortLabel: string;
     icon: typeof IconShieldCheck;
 }
 
@@ -115,11 +116,11 @@ export function LicenseStandalonePage() {
     const timeMetrics = getLicenseTimeMetrics(status);
 
     const tabs: TabDef[] = [
-        { id: "status",   label: "Ringkasan",                icon: IconShieldCheck },
-        { id: "catalog",  label: "Katalog Fitur & Add-on",   icon: IconPackage     },
-        { id: "addons",   label: isOperable ? "Add-on Aktif" : "Add-on", icon: IconShoppingCart },
-        { id: "invoices", label: "Riwayat Tagihan",          icon: IconFileInvoice  },
-        { id: "activate", label: "Aktivasi License",         icon: IconKey         },
+        { id: "status",   label: "Ringkasan",                shortLabel: "Ringkasan", icon: IconShieldCheck },
+        { id: "catalog",  label: "Katalog Fitur & Add-on",   shortLabel: "Katalog",   icon: IconPackage     },
+        { id: "addons",   label: isOperable ? "Add-on Aktif" : "Add-on", shortLabel: "Add-on", icon: IconShoppingCart },
+        { id: "invoices", label: "Riwayat Tagihan",          shortLabel: "Tagihan",   icon: IconFileInvoice  },
+        { id: "activate", label: "Aktivasi License",         shortLabel: "Aktivasi",  icon: IconKey         },
     ];
 
     return (
@@ -128,7 +129,7 @@ export function LicenseStandalonePage() {
             <LicenseTopNav showBackToDashboard={isOperable} />
 
             {/* Main Content Area */}
-            <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-4 space-y-4 pb-28 sm:pb-8">
+            <main className="flex-1 w-full max-w-5xl mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4 pb-28 sm:pb-8">
                 {/* ── Hero License Card ─────────────────────────────────────────── */}
                 {statusLoading ? (
                     <div className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 space-y-4 shadow-2xs">
@@ -170,7 +171,7 @@ export function LicenseStandalonePage() {
                 ) : null}
 
                 {/* ── Tab Navigation (Apple/Google Sliding Segmented Controls) ── */}
-                <div className="sticky top-12 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2 bg-slate-50/95 border-b border-slate-200/70">
+                <div className="sticky top-12 z-30 -mx-3 sm:-mx-6 px-3 sm:px-6 py-2 bg-slate-50/95 border-b border-slate-200/70">
                     <div className="flex items-center justify-between gap-3">
                         {/* Sliding Tab Pills */}
                         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none bg-slate-200/60 p-1 rounded-xl w-full sm:w-fit border border-slate-200/70">
@@ -183,7 +184,7 @@ export function LicenseStandalonePage() {
                                         type="button"
                                         onClick={() => setActiveTab(tab.id)}
                                         className={cn(
-                                            "relative flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer select-none shrink-0 transition-colors duration-150",
+                                            "relative flex items-center gap-1.5 min-h-9 sm:min-h-0 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer select-none shrink-0 transition-colors duration-150",
                                             isActive
                                                 ? "text-slate-900"
                                                 : "text-slate-600 hover:text-slate-900"
@@ -203,7 +204,8 @@ export function LicenseStandalonePage() {
                                                 size={13}
                                                 className={isActive ? "text-emerald-600" : "text-slate-500"}
                                             />
-                                            <span>{tab.label}</span>
+                                            <span className="sm:hidden">{tab.shortLabel}</span>
+                                            <span className="hidden sm:inline">{tab.label}</span>
                                             {tab.id === "catalog" && catalogList[0]?.addons && catalogList[0].addons.length > 0 && (
                                                 <span
                                                     className={cn(
@@ -258,7 +260,7 @@ export function LicenseStandalonePage() {
                 </div>
 
                 {/* ── Tab Content Panel with Smooth Animation ───────────────── */}
-                <div className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden p-4 sm:p-5">
+                <div className="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden p-3 sm:p-5">
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={activeTab}
@@ -273,7 +275,7 @@ export function LicenseStandalonePage() {
                                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                         <div>
                                             <h3 className="text-sm font-extrabold text-slate-900">
-                                                Summary Subscription
+                                                Ringkasan Langganan
                                             </h3>
                                             <p className="text-[11px] text-slate-500 mt-0.5">
                                                 Informasi masa aktif paket, license key, dan add-on toko Anda
@@ -290,7 +292,7 @@ export function LicenseStandalonePage() {
                                     </div>
 
                                     {statusLoading ? (
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
                                             {[1, 2, 3, 4].map((i) => (
                                                 <Skeleton key={i} className="h-20 rounded-xl" />
                                             ))}
@@ -303,7 +305,7 @@ export function LicenseStandalonePage() {
                                             actionLabel="Perbarui Langganan"
                                             onRenew={() => setOrderOpen(true)}
                                         >
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                                            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
                                                 {/* Stat: Masa Aktif */}
                                                 <StatCard
                                                     label="Sisa Masa Aktif"
@@ -526,7 +528,7 @@ function StatCard({ label, value, sub, accent }: StatCardProps) {
     return (
         <div
             className={cn(
-                "rounded-xl border p-3 space-y-1 transition-colors duration-150 shadow-2xs",
+                "rounded-xl border p-2.5 sm:p-3 space-y-1 transition-colors duration-150 shadow-2xs min-w-0",
                 cls.bg
             )}
         >

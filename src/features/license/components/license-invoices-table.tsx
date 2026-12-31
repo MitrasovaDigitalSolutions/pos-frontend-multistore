@@ -334,7 +334,7 @@ export function LicenseInvoicesTable({
                         </div>
 
                         {/* Status Dropdown via FormSelect */}
-                        <div className="w-64 min-w-[210px]">
+                        <div className="w-full sm:w-56">
                             <FormSelect<InvoiceFilterFormValues>
                                 name="status"
                                 options={STATUS_FILTER_OPTIONS}
@@ -456,6 +456,26 @@ export function LicenseInvoicesTable({
                                             ) || "-"}
                                     </span>
                                 </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+                                <button
+                                    type="button"
+                                    onClick={() => setSelectedInvoice(inv)}
+                                    className="h-9 px-2.5 rounded-lg text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/80 flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                                >
+                                    <IconFileInvoice size={14} />
+                                    <span>Lihat Detail</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={downloadingId === inv.invoice_number}
+                                    onClick={() => void handleDownloadPdf(inv.invoice_number)}
+                                    className="h-9 px-2.5 rounded-lg text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors"
+                                >
+                                    <IconDownload size={14} />
+                                    <span>Unduh PDF</span>
+                                </button>
                             </div>
                         </div>
                     );

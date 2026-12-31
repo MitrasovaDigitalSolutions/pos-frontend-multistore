@@ -213,7 +213,7 @@ export function LicenseCatalogCard({
             </div>
 
             {/* Bottom: Price + Action Button */}
-            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
                 <LicenseCatalogPriceBlock
                     addon={addon}
                     isOwned={isOwned}
