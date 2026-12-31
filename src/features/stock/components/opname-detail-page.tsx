@@ -17,6 +17,7 @@ import { formatToReadableDateTime } from "@/lib/date-utils";
 import { queryKeys } from "@/lib/query-keys";
 import { cn } from "@/lib/utils";
 import {
+    IconAlertTriangle,
     IconArrowLeft,
     IconBarcode,
     IconCategory,
@@ -42,6 +43,7 @@ import { OpnameDetailItemCard } from "./opname-detail/opname-detail-item-card";
 import { OpnameDetailSidebar } from "./opname-detail/opname-detail-sidebar";
 import { OpnameProgressCard } from "./opname-detail/opname-progress-card";
 import { OpnameStatsCards } from "./opname-items-page/opname-stats-cards";
+import type { OpnameSelisihFilter } from "@/stores/opname-items-store";
 
 interface OpnameDetailPageProps {
     opnameId: string;
@@ -99,6 +101,7 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
     const [perPage, setPerPage] = useState(25);
     const [searchInput, setSearchInput] = useState("");
     const debouncedSearch = useDebounce(searchInput.trim(), 300);
+    const [filterSelisih, setFilterSelisih] = useState<OpnameSelisihFilter>("all");
     const [sortBy, setSortBy] = useState<string | undefined>("nama");
     const [sortOrder, setSortOrder] = useState<"asc" | "desc" | undefined>("asc");
     const [showClassification, setShowClassification] = useState(false);
@@ -112,17 +115,26 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
             page: itemsPage,
             per_page: perPage,
             search: debouncedSearch || undefined,
+            filter_selisih: filterSelisih !== "all" ? filterSelisih : undefined,
             sort_by: sortBy,
             sort_order: sortOrder,
         }
     );
 
-    const { data: logsData, isLoading: isLogsLoading } = useActivityLogs({
-        search: opname?.nomor_opname || undefined,
-    });
+    const { data: logsData, isLoading: isLogsLoading } = useActivityLogs(
+        { search: opname?.nomor_opname || undefined },
+        { enabled: Boolean(opname?.nomor_opname) }
+    );
 
-    const { data: categoriesRes } = useCategories({ per_page: 500 });
-    const { data: brandsRes } = useBrands({ per_page: 500 });
+    // Lazy-load master category/brand maps only when user opens Kategori & Brand
+    const { data: categoriesRes } = useCategories(
+        { per_page: 500 },
+        { enabled: showClassification }
+    );
+    const { data: brandsRes } = useBrands(
+        { per_page: 500 },
+        { enabled: showClassification }
+    );
 
     const categoryMap = useMemo(() => {
         const map = new Map<string, string>();
@@ -397,6 +409,11 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
                 positiveCount={positiveCount}
                 negativeCount={negativeCount}
                 isLoading={isItemsLoading}
+                activeFilter={filterSelisih}
+                onFilterChange={(nextFilter) => {
+                    setFilterSelisih(nextFilter);
+                    setItemsPage(1);
+                }}
             />
 
             {/* Processing State Progress Card */}
@@ -478,6 +495,25 @@ export function OpnameDetailPage({ opnameId }: OpnameDetailPageProps) {
                                         </button>
                                     )}
                                 </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setFilterSelisih((prev) => (prev === "diff" ? "all" : "diff"));
+                                        setItemsPage(1);
+                                    }}
+                                    aria-pressed={filterSelisih === "diff"}
+                                    className={cn(
+                                        "h-7.5 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
+                                        filterSelisih === "diff"
+                                            ? "bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100/70"
+                                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                                    )}
+                                    title="Tampilkan hanya barang yang memiliki selisih"
+                                >
+                                    <IconAlertTriangle size={13} className="shrink-0" />
+                                    <span className="whitespace-nowrap">Ada Selisih</span>
+                                </button>
 
                                 <button
                                     type="button"

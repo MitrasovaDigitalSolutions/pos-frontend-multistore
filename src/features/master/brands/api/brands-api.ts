@@ -5,10 +5,14 @@ import type { ApiResponse, PaginatedResponse, PaginationParams } from "@/types/a
 import type { Brand } from "../types";
 import type { BrandInput } from "../schemas/brand-schema";
 
-export function useBrands(params?: PaginationParams & { search?: string }) {
+export function useBrands(
+    params?: PaginationParams & { search?: string },
+    options?: { enabled?: boolean }
+) {
     return useQuery<PaginatedResponse<Brand>>({
         queryKey: [...queryKeys.brands.all, params],
         queryFn: () => apiGetList<Brand>("/v1/brands", params),
+        enabled: options?.enabled ?? true,
     });
 }
 

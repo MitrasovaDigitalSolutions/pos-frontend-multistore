@@ -6,9 +6,9 @@ import { TruncatedText } from "@/components/ui/truncated-text";
 import { cn } from "@/lib/utils";
 import type { OpnameItem } from "@/features/stock/types";
 import { useOpnameUIStore } from "@/stores/opname-items-store";
-import { IconBarcode, IconCategory, IconLoader2, IconTag } from "@tabler/icons-react";
+import { IconAlertTriangle, IconBarcode, IconCategory, IconLoader2, IconTag } from "@tabler/icons-react";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { OpnameItemMobileCard } from "./opname-item-mobile-card";
 import { OpnameItemsSearchBar } from "./opname-items-search-bar";
 import { OpnameQtyInput } from "./opname-qty-input";
@@ -25,6 +25,10 @@ interface OpnameItemsTableProps {
     isFetching?: boolean;
     categoryOptions: CommandOption[];
     brandOptions: CommandOption[];
+    showClassification: boolean;
+    onToggleClassification: () => void;
+    onExpandClassification: () => void;
+    isClassificationLoading?: boolean;
     onUpdateQty: (itemUid: string, qty: number) => void;
     onUpdateField: (itemUid: string, field: "alasan" | "brand_uid" | "category_uid", value: string | null) => void;
     onRemoveItem: (itemUid: string) => void;
@@ -39,6 +43,10 @@ export function OpnameItemsTable({
     isFetching = false,
     categoryOptions,
     brandOptions,
+    showClassification,
+    onToggleClassification,
+    onExpandClassification,
+    isClassificationLoading = false,
     onUpdateQty,
     onUpdateField,
     onRemoveItem,
@@ -49,11 +57,11 @@ export function OpnameItemsTable({
     const setPage = useOpnameUIStore((state) => state.setPage);
     const perPage = useOpnameUIStore((state) => state.perPage);
     const setPerPage = useOpnameUIStore((state) => state.setPerPage);
+    const filterSelisih = useOpnameUIStore((state) => state.filterSelisih);
+    const setFilterSelisih = useOpnameUIStore((state) => state.setFilterSelisih);
     const sortBy = useOpnameUIStore((state) => state.sortBy);
     const sortOrder = useOpnameUIStore((state) => state.sortOrder);
     const setSorting = useOpnameUIStore((state) => state.setSorting);
-
-    const [showClassification, setShowClassification] = useState(false);
 
     const columns = useMemo<ColumnDef<OpnameItem>[]>(() => {
         const coreColumns: ColumnDef<OpnameItem>[] = [
@@ -203,9 +211,10 @@ export function OpnameItemsTable({
                                 options={categoryOptions}
                                 value={item.category_uid || ""}
                                 onChange={(val) => onUpdateField(item.uid, "category_uid", val || null)}
-                                placeholder="Pilih Kategori"
+                                placeholder={isClassificationLoading ? "Memuat..." : "Pilih Kategori"}
                                 searchPlaceholder="Cari kategori..."
                                 emptyMessage="Tidak ditemukan"
+                                isLoading={isClassificationLoading}
                                 size="sm"
                                 leftIcon={<IconCategory size={12} className="text-slate-400" />}
                                 className="h-7 text-[11px] bg-white border-slate-200"
@@ -228,9 +237,10 @@ export function OpnameItemsTable({
                                 options={brandOptions}
                                 value={item.brand_uid || ""}
                                 onChange={(val) => onUpdateField(item.uid, "brand_uid", val || null)}
-                                placeholder="Pilih Brand"
+                                placeholder={isClassificationLoading ? "Memuat..." : "Pilih Brand"}
                                 searchPlaceholder="Cari brand..."
                                 emptyMessage="Tidak ditemukan"
+                                isLoading={isClassificationLoading}
                                 size="sm"
                                 leftIcon={<IconTag size={12} className="text-slate-400" />}
                                 className="h-7 text-[11px] bg-white border-slate-200"
@@ -242,7 +252,7 @@ export function OpnameItemsTable({
         ];
 
         return [...coreColumns, ...classificationColumns];
-    }, [brandOptions, categoryOptions, onFocusBarcode, onUpdateField, onUpdateQty, showClassification]);
+    }, [brandOptions, categoryOptions, isClassificationLoading, onFocusBarcode, onUpdateField, onUpdateQty, showClassification]);
 
     return (
         <div className="w-full">
@@ -287,7 +297,24 @@ export function OpnameItemsTable({
                         <OpnameItemsSearchBar />
                         <button
                             type="button"
-                            onClick={() => setShowClassification((prev) => !prev)}
+                            onClick={() =>
+                                setFilterSelisih(filterSelisih === "diff" ? "all" : "diff")
+                            }
+                            aria-pressed={filterSelisih === "diff"}
+                            className={cn(
+                                "h-7.5 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
+                                filterSelisih === "diff"
+                                    ? "bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100/70"
+                                    : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900"
+                            )}
+                            title="Tampilkan hanya barang yang memiliki selisih"
+                        >
+                            <IconAlertTriangle size={13} className="shrink-0" />
+                            <span className="whitespace-nowrap">Ada Selisih</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onToggleClassification}
                             aria-pressed={showClassification}
                             className={cn(
                                 "h-7.5 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0",
@@ -313,6 +340,8 @@ export function OpnameItemsTable({
                         categoryOptions={categoryOptions}
                         brandOptions={brandOptions}
                         showClassification={showClassification}
+                        onExpandClassification={onExpandClassification}
+                        isClassificationLoading={isClassificationLoading}
                         onUpdateQty={onUpdateQty}
                         onUpdateField={onUpdateField}
                         onRemoveItem={onRemoveItem}
