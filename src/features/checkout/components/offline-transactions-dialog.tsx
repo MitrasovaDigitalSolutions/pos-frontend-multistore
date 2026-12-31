@@ -385,26 +385,26 @@ export function OfflineTransactionsDialog({
                     <span>Daftar Transaksi Offline</span>
                 </div>
             }
-            className="sm:max-w-4xl w-full flex flex-col max-h-[90dvh]"
+            className="w-[calc(100vw-1.5rem)] sm:w-full sm:max-w-4xl flex flex-col max-h-[90dvh]"
         >
-            <div className="space-y-3 pt-3 flex-1 flex flex-col overflow-hidden min-h-0">
+            <div className="space-y-3 pt-3 min-w-0">
                 {/* Unified Network & Offline Readiness Strip */}
                 <div
                     className={cn(
-                        "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs shrink-0",
+                        "flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border text-xs",
                         isOnline
                             ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                             : "bg-rose-50 border-rose-200 text-rose-700"
                     )}
                 >
-                    <div className="flex items-start sm:items-center gap-2 min-w-0">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
                         {isOnline ? (
-                            <IconWifi size={15} className="shrink-0 mt-0.5 sm:mt-0" />
+                            <IconWifi size={15} className="shrink-0" />
                         ) : (
-                            <IconWifiOff size={15} className="shrink-0 mt-0.5 sm:mt-0" />
+                            <IconWifiOff size={15} className="shrink-0" />
                         )}
-                        <div className="min-w-0">
-                            <div className="font-bold flex items-center flex-wrap gap-1.5">
+                        <div className="min-w-0 flex-1">
+                            <div className="font-bold flex items-center flex-wrap gap-1.5 leading-tight">
                                 <span>{isOnline ? "Online" : "Offline"}</span>
                                 {offlineReadiness && (
                                     <span
@@ -431,12 +431,12 @@ export function OfflineTransactionsDialog({
                                     </span>
                                 )}
                             </div>
-                            <p className="text-[11px] opacity-85 truncate">
+                            <p className="text-[11px] opacity-85 truncate mt-0.5">
                                 {offlineReadiness
-                                    ? `${offlineReadiness.productsCount.toLocaleString("id-ID")} produk · ${offlineReadiness.membersCount.toLocaleString("id-ID")} member tersimpan lokal`
+                                    ? `${offlineReadiness.productsCount.toLocaleString("id-ID")} produk · ${offlineReadiness.membersCount.toLocaleString("id-ID")} member lokal`
                                     : isOnline
-                                        ? "Koneksi tersedia — Centang transaksi dan kirimkan ke server."
-                                        : "Koneksi offline — Transaksi tidak dapat dikirim saat ini."}
+                                        ? "Koneksi tersedia — Centang & kirim ke server."
+                                        : "Koneksi offline — Pengiriman ditunda."}
                             </p>
                         </div>
                     </div>
@@ -448,22 +448,28 @@ export function OfflineTransactionsDialog({
                             size="sm"
                             disabled={isCatalogSyncing || !isOnline}
                             onClick={onCatalogSyncRequest}
-                            className="h-9 sm:h-8 px-3 text-[11px] font-bold rounded-lg bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-100/70 shrink-0 cursor-pointer"
+                            className="h-9 sm:h-8 px-2.5 sm:px-3 text-[11px] font-bold rounded-lg bg-white border-emerald-200 text-emerald-700 hover:bg-emerald-100/70 shrink-0 cursor-pointer"
+                            title="Sinkronkan Katalog Offline"
                         >
                             <IconRefresh
                                 size={13}
-                                className={cn("mr-1.5", isCatalogSyncing && "animate-spin")}
+                                className={cn("sm:mr-1.5", isCatalogSyncing && "animate-spin")}
                             />
-                            <span>{isCatalogSyncing ? "Menyinkronkan..." : "Sinkronkan Katalog"}</span>
+                            <span className="sm:hidden ml-1">
+                                {isCatalogSyncing ? "Sync..." : "Sync"}
+                            </span>
+                            <span className="hidden sm:inline">
+                                {isCatalogSyncing ? "Menyinkronkan..." : "Sinkronkan Katalog"}
+                            </span>
                         </Button>
                     )}
                 </div>
 
                 {catalogProgress?.isSyncing && (
-                    <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1 shrink-0">
+                    <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                         <div className="flex justify-between text-[10px] font-bold text-slate-600">
-                            <span>{catalogProgress.message || "Menyinkronkan data..."}</span>
-                            <span>{catalogProgress.percent}%</span>
+                            <span className="truncate">{catalogProgress.message || "Menyinkronkan data..."}</span>
+                            <span className="shrink-0 ml-2">{catalogProgress.percent}%</span>
                         </div>
                         <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                             <div
@@ -474,72 +480,80 @@ export function OfflineTransactionsDialog({
                     </div>
                 )}
 
-                {/* Summary Row & Header Controls */}
-                <div id="offline-pending-summary" className="flex flex-wrap items-center justify-between gap-3 shrink-0">
-                    <div className="flex gap-4 text-xs font-semibold text-slate-500">
-                        <div>
-                            Belum dikirim: <span className="text-amber-600 font-extrabold">{pendingCount}</span>
+                {/* Summary Chips & Responsive Action Controls */}
+                <div id="offline-pending-summary" className="space-y-2.5">
+                    <div className="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:gap-2">
+                        <div className="flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200/70 text-[11px] font-semibold text-amber-800">
+                            <span className="sm:hidden">Belum</span>
+                            <span className="hidden sm:inline">Belum dikirim</span>
+                            <span className="font-black text-amber-600 tabular-nums">{pendingCount}</span>
                         </div>
-                        <div className="w-px h-3 bg-slate-200 self-center" />
-                        <div>
-                            Gagal: <span className="text-rose-600 font-extrabold">{failedCount}</span>
+                        <div className="flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200/70 text-[11px] font-semibold text-rose-800">
+                            <span>Gagal</span>
+                            <span className="font-black text-rose-600 tabular-nums">{failedCount}</span>
                         </div>
-                        <div className="w-px h-3 bg-slate-200 self-center" />
-                        <div>
-                            Terkirim: <span className="text-emerald-600 font-extrabold">{syncedCount}</span>
+                        <div className="flex items-center justify-center sm:justify-start gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200/70 text-[11px] font-semibold text-emerald-800">
+                            <span>Terkirim</span>
+                            <span className="font-black text-emerald-600 tabular-nums">{syncedCount}</span>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="outline"
-                            onClick={handleExportBackup}
-                            disabled={isLoading || records.length === 0}
-                            className="h-8 text-xs border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
-                        >
-                            <IconDownload size={13} />
-                            Ekspor Backup
-                        </Button>
-                        <Button
-                            variant="outline"
-                            onClick={() => document.getElementById("import-offline-backup")?.click()}
-                            disabled={isLoading}
-                            className="h-8 text-xs border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
-                        >
-                            <IconUpload size={13} />
-                            Impor Backup
-                        </Button>
-                        <input
-                            type="file"
-                            id="import-offline-backup"
-                            accept=".json"
-                            onChange={handleImportBackup}
-                            className="hidden"
-                        />
-                        <div className="w-px h-4 bg-slate-200 mx-1" />
-                        <Button
-                            variant="outline"
-                            onClick={loadRecords}
-                            disabled={isLoading}
-                            className="h-8 text-xs border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
-                        >
-                            <IconRefresh size={13} className={cn(isLoading && "animate-spin")} />
-                            Refresh
-                        </Button>
-                        <Button
-                            id="btn-sync-selected"
-                            onClick={handleSyncSelected}
-                            disabled={!isOnline || isSyncing || selectedUids.size === 0}
-                            className="h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer border-none disabled:opacity-50"
-                        >
-                            <IconCloudUpload size={13} />
-                            Kirim Terpilih ({selectedUids.size})
-                        </Button>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        {/* Primary Sync & Refresh Row */}
+                        <div className="flex items-center gap-1.5 sm:order-2">
+                            <Button
+                                id="btn-sync-selected"
+                                onClick={handleSyncSelected}
+                                disabled={!isOnline || isSyncing || selectedUids.size === 0}
+                                className="flex-1 sm:flex-none h-9 sm:h-8 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer border-none disabled:opacity-50"
+                            >
+                                <IconCloudUpload size={14} />
+                                <span>Kirim Terpilih ({selectedUids.size})</span>
+                            </Button>
+                            <Button
+                                variant="outline"
+                                onClick={loadRecords}
+                                disabled={isLoading}
+                                className="h-9 sm:h-8 px-2.5 text-xs border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer shrink-0"
+                            >
+                                <IconRefresh size={14} className={cn(isLoading && "animate-spin")} />
+                                <span>Refresh</span>
+                            </Button>
+                        </div>
+
+                        {/* Secondary Backup Row */}
+                        <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center sm:order-1">
+                            <Button
+                                variant="outline"
+                                onClick={handleExportBackup}
+                                disabled={isLoading || records.length === 0}
+                                className="h-9 sm:h-8 w-full sm:w-auto text-xs border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                            >
+                                <IconDownload size={14} />
+                                <span>Ekspor Backup</span>
+                            </Button>
+                            <Button
+                                variant="outline"
+                                onClick={() => document.getElementById("import-offline-backup")?.click()}
+                                disabled={isLoading}
+                                className="h-9 sm:h-8 w-full sm:w-auto text-xs border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                            >
+                                <IconUpload size={14} />
+                                <span>Impor Backup</span>
+                            </Button>
+                            <input
+                                type="file"
+                                id="import-offline-backup"
+                                accept=".json"
+                                onChange={handleImportBackup}
+                                className="hidden"
+                            />
+                        </div>
                     </div>
                 </div>
 
                 {/* Table Container */}
-                <div id="offline-transactions-table-wrap" className="flex-1 flex flex-col min-h-0">
+                <div id="offline-transactions-table-wrap" className="min-w-0">
                     <OfflineTransactionsTable
                         records={records}
                         isLoading={isLoading}
@@ -553,7 +567,7 @@ export function OfflineTransactionsDialog({
                 </div>
 
                 {/* Footer notes */}
-                <div className="text-[11px] text-slate-400 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-100 shrink-0">
+                <div className="px-3 py-2 text-[11px] leading-relaxed text-slate-500 bg-slate-50 rounded-xl border border-slate-100">
                     * Transaksi offline yang belum dikirim harus disinkronisasi sebelum menutup shift laci kasir terminal ini.
                 </div>
             </div>
