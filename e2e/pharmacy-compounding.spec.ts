@@ -156,16 +156,9 @@ test.describe("Wave 7 — Pharmacy Preset, Compounding & Legacy Routes", () => {
         await page.waitForURL("**/checkout", { timeout: 45000 });
         await expect(page.getByText("Puyer Demam Anak").first()).toBeVisible({ timeout: 20000 });
 
-        // Wait for "Laci Kasir — Shift Aktif" modal (auto-opens after /v1/cash-drawer/current resolves) and close it
-        const shiftDialog = page.locator('[role="dialog"]', { hasText: "Laci Kasir — Shift Aktif" });
-        const shiftOpened = await shiftDialog
-            .waitFor({ state: "visible", timeout: 15000 })
-            .then(() => true)
-            .catch(() => false);
-        if (shiftOpened) {
-            await shiftDialog.getByRole("button", { name: /Tutup/i }).first().click();
-            await expect(shiftDialog).toBeHidden({ timeout: 5000 });
-        }
+        // Active shift modal must NOT auto-open when returning from compounding (Opsi B)
+        await page.waitForTimeout(1000);
+        await expect(page.getByText("Laci Kasir — Shift Aktif")).toHaveCount(0);
 
         // Hold & Recall MUST preserve compounded item!
         await page.keyboard.press("F5");

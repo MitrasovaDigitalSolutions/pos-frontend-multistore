@@ -26,7 +26,15 @@ test.describe("Wave 2 — Cash Drawer & Shift Lifecycle", () => {
         await page.locator('input[name="opening_note"]').fill("Modal shift pagi");
         await page.locator("#cash-drawer-start-shift-btn").click();
 
-        // Info sesi aktif opens with Rp 500.000
+        // Shift starts cleanly without auto-opening InfoSesiAktifModal (Opsi B)
+        await expect(page.getByText("Buka Shift Laci Kasir")).toBeHidden({ timeout: 20000 });
+        await expect(page.locator("#topbar-cash-drawer-btn")).toContainText("Info Laci Kasir", {
+            timeout: 20000,
+        });
+        await expect(page.getByText("Laci Kasir — Shift Aktif")).toHaveCount(0);
+
+        // Open Info Sesi Aktif manually via topbar button
+        await page.locator("#topbar-cash-drawer-btn").click();
         await expect(page.getByText("Laci Kasir — Shift Aktif")).toBeVisible({ timeout: 20000 });
         await expect(page.getByText("Rp 500.000").first()).toBeVisible();
 
