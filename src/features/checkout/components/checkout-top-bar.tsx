@@ -108,6 +108,12 @@ export function CheckoutTopBar({
                     )}
                 >
                     <IconCash size={15} />
+                    {activeDrawerSession && (
+                        <span
+                            className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"
+                            aria-hidden="true"
+                        />
+                    )}
                     <span className="hidden sm:inline">
                         {activeDrawerSession ? "Info Laci Kasir" : "Buka Shift Kasir"}
                     </span>

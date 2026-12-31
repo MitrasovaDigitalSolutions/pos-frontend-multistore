@@ -13,8 +13,11 @@ async function openShiftOnCheckout(page: Page, openingBalance = "500000") {
     await expect(page.getByText("Buka Shift Laci Kasir")).toBeVisible({ timeout: 30000 });
     await page.locator("#cash-drawer-opening-balance input").fill(openingBalance);
     await page.locator("#cash-drawer-start-shift-btn").click();
-    await expect(page.getByText("Laci Kasir — Shift Aktif")).toBeVisible({ timeout: 20000 });
-    await page.keyboard.press("Escape");
+    await expect(page.getByText("Buka Shift Laci Kasir")).toBeHidden({ timeout: 20000 });
+    await expect(page.locator("#topbar-cash-drawer-btn")).toContainText("Info Laci Kasir", {
+        timeout: 20000,
+    });
+    await expect(page.getByText("Laci Kasir — Shift Aktif")).toHaveCount(0);
 }
 
 function getBarcodeInput(page: Page) {

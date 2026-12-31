@@ -16,6 +16,10 @@ import { useNetworkStatus } from "@/hooks/use-network-status";
 import { useOfflineReadiness } from "@/hooks/use-offline-readiness";
 import { toast } from "sonner";
 import { useSyncEngine } from "@/features/checkout/hooks/use-sync-engine";
+import {
+    CASH_DRAWER_OVERDUE_SHOWN_KEY,
+    isOverdueCashDrawerSession,
+} from "@/features/checkout/utils/cash-drawer-utils";
 import type { CashDrawerSession } from "@/features/checkout/types";
 import { db } from "@/lib/db";
 import { formatRupiah } from "@/hooks/use-format-rupiah";
@@ -60,7 +64,6 @@ function CheckoutContent() {
 
     // Cash Drawer Sesi States
     const [isInfoSesiOpen, setIsInfoSesiOpen] = useState(false);
-    const [hasAutoOpened, setHasAutoOpened] = useState(false);
     const [isBukaShiftOpen, setIsBukaShiftOpen] = useState(false);
     const [hasAutoOpenedShift, setHasAutoOpenedShift] = useState(false);
     const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
@@ -161,27 +164,35 @@ function CheckoutContent() {
             if (state.session && state.session.cashDrawerSessionId !== activeDrawerSession.uid) {
                 state.update({ cashDrawerSessionId: activeDrawerSession.uid });
             }
-            if (!hasAutoOpened) {
+            if (
+                typeof window !== "undefined" &&
+                isOverdueCashDrawerSession(activeDrawerSession.opened_at) &&
+                sessionStorage.getItem(CASH_DRAWER_OVERDUE_SHOWN_KEY) !== activeDrawerSession.uid
+            ) {
+                sessionStorage.setItem(CASH_DRAWER_OVERDUE_SHOWN_KEY, activeDrawerSession.uid);
+                toast.warning(
+                    "Shift laci kasir dari hari sebelumnya masih terbuka. Periksa atau tutup shift terlebih dahulu."
+                );
                 const timer = setTimeout(() => {
                     setIsInfoSesiOpen(true);
-                    setHasAutoOpened(true);
                 }, 0);
                 return () => clearTimeout(timer);
             }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [activeDrawerSession, state.session, state.update, hasAutoOpened]);
+    }, [activeDrawerSession, state.session, state.update]);
 
     const handleOpenShiftSuccess = async (sessionId: string) => {
         setIsBukaShiftOpen(false);
         await state.update({ cashDrawerSessionId: sessionId });
         refetchCurrentDrawer();
-        setIsInfoSesiOpen(true);
     };
 
     const handleCloseShiftSuccess = () => {
-        setHasAutoOpened(false);
         setHasAutoOpenedShift(false);
+        if (typeof window !== "undefined") {
+            sessionStorage.removeItem(CASH_DRAWER_OVERDUE_SHOWN_KEY);
+        }
         void state.update({ cashDrawerSessionId: null });
         refetchCurrentDrawer();
         setIsBukaShiftOpen(true);

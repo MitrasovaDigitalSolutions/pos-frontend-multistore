@@ -5,6 +5,7 @@ import {
     closeCashDrawerSchema,
     openCashDrawerSchema,
 } from "../schemas/cash-drawer-schema";
+import { isOverdueCashDrawerSession } from "../utils/cash-drawer-utils";
 
 describe("cash-drawer-schema", () => {
     it("validates openCashDrawerSchema", () => {
@@ -40,5 +41,15 @@ describe("cash-drawer-schema", () => {
         expect(closeCashDrawerSchema.safeParse({ actual_closing_balance: 750000 }).success).toBe(true);
         expect(closeCashDrawerSchema.safeParse({ actual_closing_balance: null }).success).toBe(false);
         expect(closeCashDrawerSchema.safeParse({ actual_closing_balance: -50 }).success).toBe(false);
+    });
+
+    it("detects overdue cash drawer sessions opened on an earlier WIB calendar day", () => {
+        expect(isOverdueCashDrawerSession("2026-12-31T08:00:00+07:00", "2026-12-31")).toBe(false);
+        expect(isOverdueCashDrawerSession("2026-12-30T23:59:59+07:00", "2026-12-31")).toBe(true);
+        expect(isOverdueCashDrawerSession("2026-12-30T17:00:00Z", "2026-12-31")).toBe(false);
+        expect(isOverdueCashDrawerSession("2026-12-30T16:59:59Z", "2026-12-31")).toBe(true);
+        expect(isOverdueCashDrawerSession(null, "2026-12-31")).toBe(false);
+        expect(isOverdueCashDrawerSession(undefined, "2026-12-31")).toBe(false);
+        expect(isOverdueCashDrawerSession("invalid-date", "2026-12-31")).toBe(false);
     });
 });
